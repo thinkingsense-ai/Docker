@@ -29,6 +29,9 @@ python3 demos/benchmark/tools/summarize.py /tmp/bench-out treasury_base_haiku-5-
 
 Optional flags: `--strip` removes the pack's own comments first, `--extra-sql FILE` applies more SQL after the seed (used for the column experiment). The model is set with `BENCH_MODEL`
 (default Haiku 5.5; the app's own default is `claude-sonnet-4-5`).
+`BENCH_TIMEOUT` sets the seconds one question may take (default 400; local models need more, e.g. 900). When the free edition is still
+answering an earlier question, `bench_run.py` waits and asks again rather than recording the concurrent-question error. `context_report.py`
+reads both Anthropic and OpenAI-format (local model) call logs.
 
 Run at least three times per variant. Report the range, not one number. Need Docker, Python 3 with the `anthropic` package, free ports 8080 and 9099.
 About 10 minutes per run for Treasury and 13 for BOM; Haiku 5.5 costs a few cents per run.
