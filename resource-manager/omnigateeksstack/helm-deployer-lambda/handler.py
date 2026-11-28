@@ -73,6 +73,13 @@ def agency_values(props, packs, dataset):
     return out
 
 
+def agency_url(props, host):
+    """The Agency address for the stack output: https on its own port (the chart's default TLS, 8097), or "" when Agency is not installed or its load balancer has no name yet."""
+    if str(props.get("InstallAgency", "false")).strip().lower() != "true" or not host:
+        return ""
+    return f"https://{host}:8097/"
+
+
 def send_response(event, context, status, reason="", data=None, physical_resource_id=None):
     response_body = json.dumps({
         "Status": status,
@@ -494,7 +501,9 @@ def lambda_handler(event, context):
                         os.remove(leftover)
             lb_host = get_lb_hostname(namespace, f"{release_name}-omnigate-http")
             ask_app_url = (f"https://{lb_host}/" if https_on else f"http://{lb_host}:8080/") if lb_host else ""
-            send_response(event, context, "SUCCESS", physical_resource_id=physical_id, data={"AskAppUrl": ask_app_url})
+            agency_host = get_lb_hostname(namespace, f"{release_name}-agency") if str(props.get("InstallAgency", "false")).strip().lower() == "true" else ""
+            send_response(event, context, "SUCCESS", physical_resource_id=physical_id,
+                          data={"AskAppUrl": ask_app_url, "AgencyUrl": agency_url(props, agency_host)})
 
         elif request_type == "Delete":
             try:
