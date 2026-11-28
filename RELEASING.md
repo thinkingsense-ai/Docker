@@ -101,6 +101,10 @@ phase uploads the EKS template with `scripts/upload-eks-template.sh` when AWS cr
 phase leaves the AWS page alone until that template is readable. `scripts/test-infra.sh` (in the Server repo) starts the services the
 container-dependent tests need, so the suite in the first step can run green.
 
+On a machine whose Docker VM is too small for Maven inside `docker build` (Colima's default 8 GiB), add `--prebuilt` to `app`: the images are
+built from the release's own `omnigate.jar` and UI bundle, using each Server Dockerfile's runtime stage unchanged. The `docs` phase works in a
+temporary worktree of the Landing repo, so the Landing checkout keeps its branch.
+
 ## Promotion: candidate, tested, released **[proposed]**
 
 An image reaches deployers by being promoted, not by being the newest build.

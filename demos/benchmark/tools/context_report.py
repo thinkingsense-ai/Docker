@@ -5,10 +5,13 @@ bench, know, resf, callsf = sys.argv[1:5]
 phr = [v[:45] for v in json.load(open(know))["entities"].values() if len(v) > 45]
 ref = {e["question"]: e["referenceSql"] for e in json.load(open(bench))}
 res = json.load(open(resf)); calls = [json.loads(l) for l in open(callsf)]
-def text(c):
-    s = c["request"].get("system"); s = s if isinstance(s, str) else json.dumps(s)
-    m = c["request"]["messages"][-1]["content"]; m = m if isinstance(m, str) else json.dumps(m)
-    return s + "\n" + m
+def flat(v):  # a message body: a string, or a list of content blocks
+    if isinstance(v, str): return v
+    if isinstance(v, list): return "\n".join(b.get("text", "") if isinstance(b, dict) else str(b) for b in v)
+    return "" if v is None else json.dumps(v)
+def text(c):  # Anthropic logs carry the prompt in "system"; OpenAI-format logs (local models) in a "system" message
+    r = c["request"]
+    return "\n".join([flat(r.get("system"))] + [flat(m.get("content")) for m in r.get("messages", [])])
 need = lambda sql: set(re.findall(r"(?:FROM|JOIN)\s+([A-Za-z_]\w*\.[A-Za-z_]\w*)", sql, re.I))
 full = desc = 0; shown_n = need_n = 0; missing = []
 for r in res:

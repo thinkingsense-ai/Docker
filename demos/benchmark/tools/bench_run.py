@@ -13,7 +13,7 @@ def nlines():
 def session():
     cj = http.cookiejar.CookieJar()
     op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj), urllib.request.HTTPSHandler(context=ctx))
-    def post(path, body, timeout=400):
+    def post(path, body, timeout=int(os.environ.get("BENCH_TIMEOUT", "400"))):
         r = urllib.request.Request(base + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "X-Requested-With": "t"})
         return op.open(r, timeout=timeout)
     post("/app/login", {"username": user, "password": pw}).read()
@@ -22,15 +22,19 @@ qs = json.load(open(qf)); qs = qs if isinstance(qs, list) else qs["questions"]
 res = []
 for i, q in enumerate(qs):
     text = q.get("ask") or q["question"]
-    post = session(); ev = []; t0 = time.time(); n0 = nlines()
-    try:
-        for line in post("/api/ask", {"question": text, "conversationId": None}):
-            line = line.decode().strip()
-            if line.startswith("data:"):
-                try: ev.append(json.loads(line[5:]))
-                except Exception: pass
-    except Exception as e:
-        ev.append({"step": "error", "error": str(e)[:300]})
+    t0 = time.time(); n0 = nlines()
+    for attempt in range(60):   # the free edition answers one question at a time: wait out a previous question still running server-side
+        post = session(); ev = []
+        try:
+            for line in post("/api/ask", {"question": text, "conversationId": None}):
+                line = line.decode().strip()
+                if line.startswith("data:"):
+                    try: ev.append(json.loads(line[5:]))
+                    except Exception: pass
+        except Exception as e:
+            ev.append({"step": "error", "error": str(e)[:300]})
+        if not any("concurrent-question limit" in str(e.get("error") or "") for e in ev): break
+        time.sleep(20); t0 = time.time(); n0 = nlines()
     n1 = nlines()
     sqls = [e.get("sql") for e in ev if e.get("sql")]  # any event carrying SQL (the answer's SQL is not always in a "sql" step)
     steps = [e.get("step") for e in ev]

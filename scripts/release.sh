@@ -2,11 +2,15 @@
 # One command per phase of an app release, in the order RELEASING.md describes. Every phase stops on the first failure
 # and each prints what it is about to do; --dry-run prints without changing anything.
 #
-#   scripts/release.sh app    0.10.15   bump + notes check, Server release, ghcr images, Docker release (jar + UI)
+#   scripts/release.sh app    0.10.15 [--prebuilt]
+#                                       bump + notes check, Server release, ghcr images, Docker release (jar + UI)
+#                                       --prebuilt builds the images from the released jar and UI bundle instead of compiling inside
+#                                       docker build (for a Docker VM too small for Maven, e.g. Colima's 8 GiB default)
 #   scripts/release.sh pins   0.10.15   wait for "Build images", merge the "Bump pins" PR, verify the pins
 #   scripts/release.sh stacks 0.10.15 --notes FILE
 #                                       self-pin PR (eks, aks), merge, then the four stack releases at the merge commit
-#   scripts/release.sh docs   0.10.15   deploy-page PR in the Landing repo (merged only with --merge)
+#   scripts/release.sh docs   0.10.15   deploy-page PR in the Landing repo (merged only with --merge), from a temporary
+#                                       worktree, so the Landing checkout's branch and files are left as they are
 #
 # Run `app` after writing Server/docs/releases/<version>.md. `pins` and `stacks` are separate on purpose: the clean-room
 # checks sit between them (RELEASING.md), and merging the pins PR is a person's decision.
@@ -21,14 +25,15 @@ SERVER_REPO=thinkingsense-ai/Server
 SERVER_REMOTE=${SERVER_REMOTE:-thinkingsense-server}
 
 phase=${1:-}; version=${2:-}
-[ -n "$phase" ] && [ -n "$version" ] || { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ -n "$phase" ] && [ -n "$version" ] || { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 shift 2
-dry=0; merge=0; skip_tests=0; notes_file=""
+dry=0; merge=0; skip_tests=0; prebuilt=0; notes_file=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry=1 ;;
     --merge) merge=1 ;;
     --skip-tests) skip_tests=1 ;;
+    --prebuilt) prebuilt=1 ;;
     --notes) notes_file=$2; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
@@ -42,6 +47,11 @@ say() { echo "==> $*"; }
 run() { if [ $dry = 1 ]; then echo "    [dry-run] $*"; else "$@"; fi; }
 previous_version() { # the latest app tag before this one
   git -C "$SERVER_DIR" tag --list 'v[0-9]*' --sort=-v:refname | grep -v -x "$tag" | head -1 | sed 's/^v//'
+}
+prebuilt_dockerfile() { # Server Dockerfile -> its runtime stage, copying the jar and UI from the build context instead of build stages
+  awk '/^FROM /{n=NR} {line[NR]=$0} END{for (i=n; i<=NR; i++) print line[i]}' "$1" \
+    | sed -e 's#^COPY --from=build /build/target/omnigate.jar omnigate.jar$#COPY omnigate.jar omnigate.jar#' \
+          -e 's#^COPY --from=web-build /web/dist ./web/dist$#COPY web-dist/ ./web/dist#'
 }
 next_stack() { # next patch of the newest <prefix>-stack-vX.Y.Z release
   local prefix=$1 last
@@ -94,7 +104,23 @@ PY
 
   say "build and push the ghcr images (commercial, :$minor, free)"
   local img=ghcr.io/thinkingsense-ai/server
-  run bash -c "cd '$SERVER_DIR' && docker build -f Dockerfile.commercial -t $img:$version -t $img:$minor . && docker build -f Dockerfile.free -t $img:$version-free ."
+  if [ $prebuilt = 1 ]; then
+    # The runtime stage of each Server Dockerfile, unchanged except that the jar and UI come from this release's own artifacts.
+    local ctx="$out/image-context" d
+    run mkdir -p "$ctx/web-dist"
+    run cp "$out/omnigate.jar" "$ctx/"
+    run tar -xzf "$out/web-dist.tar.gz" -C "$ctx/web-dist"
+    for d in commercial free; do
+      if [ $dry = 0 ]; then
+        prebuilt_dockerfile "$SERVER_DIR/Dockerfile.$d" > "$ctx/Dockerfile.$d"
+        ! grep -q -- '--from=' "$ctx/Dockerfile.$d" || { echo "Dockerfile.$d copies from a build stage --prebuilt does not know; update prebuilt_dockerfile" >&2; exit 1; }
+      fi
+    done
+    run docker build -f "$ctx/Dockerfile.commercial" -t $img:$version -t $img:$minor "$ctx"
+    run docker build -f "$ctx/Dockerfile.free" -t $img:$version-free "$ctx"
+  else
+    run bash -c "cd '$SERVER_DIR' && docker build -f Dockerfile.commercial -t $img:$version -t $img:$minor . && docker build -f Dockerfile.free -t $img:$version-free ."
+  fi
   if [ $dry = 0 ]; then
     [ "$(docker run --rm --entrypoint cat $img:$version /opt/omnigate/EDITION)" = commercial ] || { echo "commercial image has the wrong edition marker" >&2; exit 1; }
     [ "$(docker run --rm --entrypoint cat $img:$version-free /opt/omnigate/EDITION)" = free ] || { echo "free image has the wrong edition marker" >&2; exit 1; }
@@ -189,16 +215,16 @@ phase_stacks() {
 }
 
 phase_docs() {
-  cd "$LANDING_DIR"
+  local wt; wt="$(mktemp -d /tmp/landing-$version.XXXXXX)/Landing"
+  run git -C "$LANDING_DIR" fetch -q origin main
   local oke eks aks
   oke=$(gh release list --repo $DOCKER_REPO --limit 100 --json tagName --jq '.[].tagName' | grep '^oke-stack-v' | sed 's/^oke-stack-v//' | sort -V | tail -1)
   aks=$(gh release list --repo $DOCKER_REPO --limit 100 --json tagName --jq '.[].tagName' | grep '^aks-stack-v' | sed 's/^aks-stack-v//' | sort -V | tail -1)
   eks=$(gh release list --repo $DOCKER_REPO --limit 100 --json tagName --jq '.[].tagName' | grep '^eks-stack-v' | sed 's/^eks-stack-v//' | sort -V | tail -1)
   say "deploy pages: oke v$oke, aks v$aks, image v$version (eks v$eks only once its S3 template is uploaded)"
-  run git checkout -q main
-  run git pull -q origin main
-  run git checkout -q -b "deploy-$version"
+  run git -C "$LANDING_DIR" worktree add -q -b "deploy-$version" "$wt" origin/main
   if [ $dry = 0 ]; then
+    cd "$wt"
     sed -i.bak -E "s/oke-stack-v[0-9]+\.[0-9]+\.[0-9]+/oke-stack-v$oke/g; s/omnigateokestack-v[0-9]+\.[0-9]+\.[0-9]+/omnigateokestack-v$oke/g" deploy-oci.html
     sed -i.bak -E "s/aks-stack-v[0-9]+\.[0-9]+\.[0-9]+/aks-stack-v$aks/g" deploy-azure.html
     sed -i.bak -E "s#omnigate:v[0-9]+\.[0-9]+\.[0-9]+#omnigate:v$version#" deploy-docker.html
@@ -211,12 +237,15 @@ phase_docs() {
     rm -f ./*.bak
     if git diff --quiet; then
       say "the deploy pages already name oke v$oke, aks v$aks and image v$version: nothing to change, no PR opened"
-      git checkout -q main
+      cd "$LANDING_DIR"
+      git worktree remove --force "$wt"
       git branch -D "deploy-$version" -q
       return 0
     fi
     git commit -qam "Deploy pages: OKE stack v$oke, AKS stack v$aks, ARM image v$version"
   fi
+  cd "$LANDING_DIR"
+  run git worktree remove --force "$wt"   # first, so --delete-branch below can delete the local branch too
   run git push -q origin "deploy-$version"
   run gh pr create --base main --head "deploy-$version" --title "Deploy pages: OKE stack v$oke, AKS stack v$aks, ARM image v$version" --body "Points the deploy pages at the new stack releases and image."
   if [ $merge = 1 ]; then run gh pr merge "deploy-$version" --squash --delete-branch; else say "PR opened; merge it, or re-run with --merge"; fi
