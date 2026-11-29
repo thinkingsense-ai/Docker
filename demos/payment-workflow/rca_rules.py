@@ -141,8 +141,8 @@ def summarize(facts, gate=None, chosen=None):
     if gate and facts.get("links") is not None: out["judge"] = next((c["detail"] for c in gate["checks"] if c["rule"] == "grades_match_the_evidence"), "")
     if gate and gate.get("exposure"): out["exposure"] = gate["exposure"]["sentence"]
     for c in facts.get("controls", []): out["control_to_fix"] = "%s (%s); %s %s" % (c["owning_control"], c["owner_role"], c["framework"], c["category"])
-    if gate and gate.get("assignments"): out["assignment"] = "; ".join("%s to %s, due %s (%s)" % (a["control"], a["assign_to"], a["due_date"], a["because"]) for a in gate["assignments"])
-    if gate and gate.get("chains"):
-        act = chosen or (PUBLISH if PUBLISH in gate["allowed_actions"] else HOLD)
-        out["approval_chain"] = chain_text(gate["chains"][act]) + ("" if chosen else " (if published)")
+    act = (chosen or (PUBLISH if PUBLISH in gate["allowed_actions"] else HOLD)) if gate else None
+    if gate and gate.get("assignments") and act == PUBLISH:       # a hold assigns nothing, so it shows no assignment
+        out["assignment"] = "; ".join("%s to %s, due %s (%s)" % (a["control"], a["assign_to"], a["due_date"], a["because"]) for a in gate["assignments"])
+    if gate and gate.get("chains"): out["approval_chain"] = chain_text(gate["chains"][act]) + ("" if chosen else " (if published)" if act == PUBLISH else "")
     return out

@@ -20,6 +20,16 @@ def publishable(level_answers=None):
     return f
 
 class Assignment(unittest.TestCase):
+    def test_a_hold_shows_no_assignment_and_a_single_step_chain(self):
+        f = publishable(); f["incidents"][0]["sources"] = 0          # a confirmed cause with no source: the rules allow only a hold
+        g = R.gate(f, "alice", TODAY); self.assertEqual(g["allowed_actions"], [R.HOLD])
+        s = summarize(f, g, R.HOLD)
+        self.assertNotIn("assignment", s); self.assertEqual(s["approval_chain"], "1 Reviewer")
+    def test_a_publish_shows_the_assignment_and_the_full_chain(self):
+        f = publishable(); g = R.gate(f, "alice", TODAY)
+        s = summarize(f, g, R.PUBLISH)
+        self.assertIn("Head of technology risk, due 2026-12-29", s["assignment"]); self.assertEqual(s["approval_chain"], "1 Reviewer then 2 Control owner")
+        self.assertEqual(summarize(f, g)["approval_chain"], "1 Reviewer then 2 Control owner (if published)")
     def test_the_chain_reads_as_a_sentence(self):
         self.assertEqual(chain_text(R.gate(publishable(GOLD[0]["answers"]), "a", TODAY)["chains"][R.PUBLISH]), "1 Reviewer then 2 Control owner then 3 Head of risk")
     def test_a_brief_without_a_control_assigns_nothing_and_needs_one_approval(self):
