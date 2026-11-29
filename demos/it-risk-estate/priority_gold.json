@@ -1,5 +1,5 @@
 {
- "about": "Gold set for the Priorities list (agency/web/src/priorityModel.ts, demos/payment-workflow/priority_rules.py). The first three cases are the real rows from the simulated estate (demos/it-risk-estate) at start-up, with the exposure rating Critical, and after the replay; the expected orders and ratings were worked out by hand from the stated rules. PLANTED cases are the errors a careless rule would make.",
+ "about": "Gold set for the Priorities list (abba/web/src/priorityModel.ts, demos/payment-workflow/priority_rules.py). The first three cases are the real rows from the simulated estate (demos/it-risk-estate) at start-up, with the exposure rating Critical, and after the replay; the expected orders and ratings were worked out by hand from the stated rules. PLANTED cases are the errors a careless rule would make.",
  "cases": [
   {
    "name": "start-up estate: the domain controllers are Critical, the gateway High, five Medium, two Low",

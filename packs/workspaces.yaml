@@ -2,7 +2,7 @@
 # Load on the all-packs stack with: PUT /api/config/groups  body {"yaml": <this file>}  (admin session). It is a ConfigStore key, not an environment variable.
 # `all-data` is needed: once every backend belongs to a group the Server's Default workspace is empty, so All data would answer nothing.
 # A Workspace scopes by backend only: every pack on `pg` still sees every Postgres schema. Schema-level scope needs a Server change
-# (docs/agency-design.md, "A pack is a Workspace"); until then the catalogue's `sources[].schemas` is the intended scope.
+# (docs/abba-design.md, "A pack is a Workspace"); until then the catalogue's `sources[].schemas` is the intended scope.
 namespaces:
   - id: it-risk
     name: "IT and operational risk"

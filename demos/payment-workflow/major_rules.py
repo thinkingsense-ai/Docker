@@ -1,4 +1,4 @@
-"""The gate for the major-incident decision (docs/agency-risk-register-plan.md, section 5). Pure functions, no I/O.
+"""The gate for the major-incident decision (docs/abba-it-risk-register-plan.md, section 5). Pure functions, no I/O.
 A first-line person starts a run for ONE incident; a second-line person records that it is MAJOR, or sends it back. NO rule decides that an incident is major or material: this run only records a person's
 decision, and the decision is what starts the notification clocks (clock_rules.py). Approving adds one row to register.major_incident_decisions (append-only); rejecting adds nothing and no clock starts.
 Actions: "record" and "hold". Recording is allowed only when the incident exists, is not already recorded, and at least one regulator is declared (otherwise there would be no clock to start).

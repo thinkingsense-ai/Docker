@@ -37,32 +37,32 @@ class T(unittest.TestCase):
         o = json.load(open(os.path.join(HERE, "..", "..", "..", "packs", "deploy-options.json")))
         self.assertEqual(sorted(handler.KNOWN_PACKS), sorted(p["id"] for p in o["packs"]))
 
-    def test_agency_off_changes_nothing(self):
-        self.assertEqual(handler.agency_values({}, None, "supply-chain"), {})
-        self.assertEqual(handler.agency_values({"InstallAgency": "false"}, "{bom}", "supply-chain"), {})
+    def test_abba_off_changes_nothing(self):
+        self.assertEqual(handler.abba_values({}, None, "supply-chain"), {})
+        self.assertEqual(handler.abba_values({"InstallABBA": "false"}, "{bom}", "supply-chain"), {})
 
-    def test_agency_adds_its_pack_to_the_choice(self):
-        on = {"InstallAgency": "true"}
-        self.assertEqual(handler.agency_values(on, None, "supply-chain"), {"agency.enabled": "true", "demoDatasets": "{supply-chain,agency-risk}"})
-        self.assertEqual(handler.agency_values(on, "{bom,treasury}", "supply-chain")["demoDatasets"], "{bom,treasury,agency-risk}")
-        self.assertEqual(handler.agency_values(on, None, "all-packs")["demoDatasets"], "{" + ",".join(handler.SIX_PACKS) + ",agency-risk}")
-        self.assertEqual(handler.agency_values(on, "{it-risk,agency-risk}", "x")["demoDatasets"], "{it-risk,agency-risk}")
+    def test_abba_adds_its_pack_to_the_choice(self):
+        on = {"InstallABBA": "true"}
+        self.assertEqual(handler.abba_values(on, None, "supply-chain"), {"abba.enabled": "true", "demoDatasets": "{supply-chain,abba-it-risk}"})
+        self.assertEqual(handler.abba_values(on, "{bom,treasury}", "supply-chain")["demoDatasets"], "{bom,treasury,abba-it-risk}")
+        self.assertEqual(handler.abba_values(on, None, "all-packs")["demoDatasets"], "{" + ",".join(handler.SIX_PACKS) + ",abba-it-risk}")
+        self.assertEqual(handler.abba_values(on, "{it-risk,abba-it-risk}", "x")["demoDatasets"], "{it-risk,abba-it-risk}")
 
-    def test_agency_feed_needs_agency_and_is_off_by_default(self):
-        on = {"InstallAgency": "true"}
-        self.assertNotIn("agency.feed.enabled", handler.agency_values(on, None, "it-risk"))
-        self.assertEqual(handler.agency_values({**on, "AgencyFeed": "true"}, None, "it-risk")["agency.feed.enabled"], "true")
-        with self.assertRaises(ValueError): handler.agency_values({"AgencyFeed": "true"}, None, "it-risk")
+    def test_abba_feed_needs_abba_and_is_off_by_default(self):
+        on = {"InstallABBA": "true"}
+        self.assertNotIn("abba.feed.enabled", handler.abba_values(on, None, "it-risk"))
+        self.assertEqual(handler.abba_values({**on, "ABBAFeed": "true"}, None, "it-risk")["abba.feed.enabled"], "true")
+        with self.assertRaises(ValueError): handler.abba_values({"ABBAFeed": "true"}, None, "it-risk")
 
-    def test_agency_tour_needs_agency_and_is_off_by_default(self):
-        on = {"InstallAgency": "true"}
-        self.assertNotIn("agency.tour.readOnly", handler.agency_values(on, None, "it-risk"))
-        self.assertEqual(handler.agency_values({**on, "AgencyTour": "true"}, None, "it-risk")["agency.tour.readOnly"], "true")
-        with self.assertRaises(ValueError): handler.agency_values({"AgencyTour": "true"}, None, "it-risk")
+    def test_abba_tour_needs_abba_and_is_off_by_default(self):
+        on = {"InstallABBA": "true"}
+        self.assertNotIn("abba.tour.readOnly", handler.abba_values(on, None, "it-risk"))
+        self.assertEqual(handler.abba_values({**on, "ABBATour": "true"}, None, "it-risk")["abba.tour.readOnly"], "true")
+        with self.assertRaises(ValueError): handler.abba_values({"ABBATour": "true"}, None, "it-risk")
 
-    def test_agency_workflows_need_agency(self):
-        self.assertEqual(handler.agency_values({"InstallAgency": "true", "AgencyWorkflows": "true"}, None, "it-risk")["agency.workflows.enabled"], "true")
-        with self.assertRaises(ValueError): handler.agency_values({"AgencyWorkflows": "true"}, None, "it-risk")
+    def test_abba_workflows_need_abba(self):
+        self.assertEqual(handler.abba_values({"InstallABBA": "true", "ABBAWorkflows": "true"}, None, "it-risk")["abba.workflows.enabled"], "true")
+        with self.assertRaises(ValueError): handler.abba_values({"ABBAWorkflows": "true"}, None, "it-risk")
 
     def test_secret_values_are_redacted_from_an_error_message(self):
         a = ["upgrade", "--set", "omnigate.llmApiKey=sk-ant-SECRET", "--set", "omnigate.adminApiToken=tok", "--set", "omnigate.appUsers=demo:hash::", "--set", "demoDataset=it-risk",
@@ -71,13 +71,13 @@ class T(unittest.TestCase):
         for secret in ("sk-ant-SECRET", "=tok", "demo:hash", "/tmp/omnigate-license"): self.assertNotIn(secret, r)
         for kept in ("demoDataset=it-risk", "tls.httpsOnly=true", "--set-file"): self.assertIn(kept, r)
 
-    def test_agency_image_override(self):
-        self.assertEqual(handler.agency_values({"InstallAgency": "true", "AgencyImage": " 123.dkr.ecr.us-east-1.amazonaws.com/agency:x "}, None, "it-risk")["agency.image"], "123.dkr.ecr.us-east-1.amazonaws.com/agency:x")
-        self.assertNotIn("agency.image", handler.agency_values({"InstallAgency": "true", "AgencyImage": ""}, None, "it-risk"))
+    def test_abba_image_override(self):
+        self.assertEqual(handler.abba_values({"InstallABBA": "true", "ABBAImage": " 123.dkr.ecr.us-east-1.amazonaws.com/abba:x "}, None, "it-risk")["abba.image"], "123.dkr.ecr.us-east-1.amazonaws.com/abba:x")
+        self.assertNotIn("abba.image", handler.abba_values({"InstallABBA": "true", "ABBAImage": ""}, None, "it-risk"))
 
-    def test_agency_workflows_image_override(self):
-        v = handler.agency_values({"InstallAgency": "true", "AgencyWorkflows": "true", "AgencyWorkflowsImage": " r.example/wf:1 "}, None, "it-risk")
-        self.assertEqual(v["agency.workflows.image"], "r.example/wf:1")
+    def test_abba_workflows_image_override(self):
+        v = handler.abba_values({"InstallABBA": "true", "ABBAWorkflows": "true", "ABBAWorkflowsImage": " r.example/wf:1 "}, None, "it-risk")
+        self.assertEqual(v["abba.workflows.image"], "r.example/wf:1")
 
 
 if __name__ == "__main__": unittest.main()

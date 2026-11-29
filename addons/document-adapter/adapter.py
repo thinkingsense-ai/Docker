@@ -1,4 +1,4 @@
-"""A document (PDF, DOCX, Markdown, text) seen as a thinking-layer adapter (docs/agency-spec.md section 4). Reads and describes the file; keeps nothing."""
+"""A document (PDF, DOCX, Markdown, text) seen as a thinking-layer adapter (docs/abba-spec.md section 4). Reads and describes the file; keeps nothing."""
 import docs
 
 EXTS = [".pdf", ".docx", ".md", ".markdown", ".txt"]

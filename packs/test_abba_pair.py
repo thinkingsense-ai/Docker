@@ -15,7 +15,7 @@ class PairCheck(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.pair = json.loads((ROOT / "abba-pair.json").read_text())
-        self.sync_text = (ROOT / "scripts" / "sync-agency-addon.py").read_text()
+        self.sync_text = (ROOT / "scripts" / "sync-abba-addon.py").read_text()
         self.saved = (abba.PAIR, abba.SYNC, abba.app_pin)
         abba.PAIR, abba.SYNC = self.tmp / "pair.json", self.tmp / "sync.py"
         abba.app_pin = lambda: self.pair["app"]
@@ -32,12 +32,12 @@ class PairCheck(unittest.TestCase):
         self.assertEqual(abba.check(), 0)
 
     def test_a_changed_digest_is_caught(self):
-        self.pair["images"]["agency"] = self.pair["images"]["agency"][:-4] + "0000"
+        self.pair["images"]["abba"] = self.pair["images"]["abba"][:-4] + "0000"
         self.write()
         self.assertEqual(abba.check(), 1)
 
     def test_a_tag_only_reference_is_refused(self):
-        self.pair["images"]["agency-feed"] = abba.REGISTRY + "/agency-feed:0.1.2"
+        self.pair["images"]["abba-feeds"] = abba.REGISTRY + "/abba-feeds:0.1.2"
         self.write()
         self.assertEqual(abba.check(), 1)
 

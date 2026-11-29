@@ -34,11 +34,11 @@ spec:
               app.kubernetes.io/instance: {{ .Release.Name }}
               app.kubernetes.io/component: packs-loader
 {{- end }}
-{{- if include "omnigate.agencyWorkflows" . }}
+{{- if include "omnigate.abbaWorkflows" . }}
         - podSelector:               # the ABBA workflow pod adds rows to the risk register (its own INSERT-only role) and creates that role at start
             matchLabels:
               app.kubernetes.io/instance: {{ .Release.Name }}
-              app.kubernetes.io/component: agency-workflows
+              app.kubernetes.io/component: abba-agents
 {{- end }}
       ports:
         - protocol: TCP

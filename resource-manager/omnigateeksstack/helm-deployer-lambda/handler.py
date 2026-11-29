@@ -39,37 +39,37 @@ def pack_selection(raw):
 SIX_PACKS = ("supply-chain", "manufacturing", "it-risk", "smithsonian", "bom", "treasury")
 
 
-def agency_values(props, packs, dataset):
-    """The form's `InstallAgency`, `AgencyWorkflows`, `AgencyFeed` and `AgencyTour` as chart values. ABBA needs the chart-only `agency-risk` pack (the IT-risk investigation data), which is added to whatever
+def abba_values(props, packs, dataset):
+    """The form's `InstallABBA`, `ABBAWorkflows`, `ABBAFeed` and `ABBATour` as chart values. ABBA needs the chart-only `abba-it-risk` pack (the IT-risk investigation data), which is added to whatever
     the form chose: the DemoPacks list if it has one, else the single Demo data (all-packs means all six). Returns {} when ABBA is not installed. `packs` is pack_selection()'s
     "{a,b}" string or None."""
-    install = str(props.get("InstallAgency", "false")).strip().lower() == "true"
-    workflows = str(props.get("AgencyWorkflows", "false")).strip().lower() == "true"
-    feed = str(props.get("AgencyFeed", "false")).strip().lower() == "true"
-    tour = str(props.get("AgencyTour", "false")).strip().lower() == "true"
+    install = str(props.get("InstallABBA", "false")).strip().lower() == "true"
+    workflows = str(props.get("ABBAWorkflows", "false")).strip().lower() == "true"
+    feed = str(props.get("ABBAFeed", "false")).strip().lower() == "true"
+    tour = str(props.get("ABBATour", "false")).strip().lower() == "true"
     if workflows and not install:
-        raise ValueError("AgencyWorkflows needs InstallAgency=true")
+        raise ValueError("ABBAWorkflows needs InstallABBA=true")
     if feed and not install:
-        raise ValueError("AgencyFeed needs InstallAgency=true")
+        raise ValueError("ABBAFeed needs InstallABBA=true")
     if tour and not install:
-        raise ValueError("AgencyTour needs InstallAgency=true")
+        raise ValueError("ABBATour needs InstallABBA=true")
     if not install:
         return {}
     base = packs[1:-1].split(",") if packs else (list(SIX_PACKS) if dataset == "all-packs" else [dataset or "supply-chain"])
-    sel = base + [p for p in ("agency-risk",) if p not in base]
-    out = {"agency.enabled": "true", "demoDatasets": "{" + ",".join(sel) + "}"}
+    sel = base + [p for p in ("abba-it-risk",) if p not in base]
+    out = {"abba.enabled": "true", "demoDatasets": "{" + ",".join(sel) + "}"}
     if workflows:
-        out["agency.workflows.enabled"] = "true"
+        out["abba.workflows.enabled"] = "true"
     if feed:
-        out["agency.feed.enabled"] = "true"
+        out["abba.feed.enabled"] = "true"
     if tour:
-        out["agency.tour.readOnly"] = "true"
-    image = str(props.get("AgencyImage") or "").strip()
+        out["abba.tour.readOnly"] = "true"
+    image = str(props.get("ABBAImage") or "").strip()
     if image:
-        out["agency.image"] = image
-    wf_image = str(props.get("AgencyWorkflowsImage") or "").strip()
+        out["abba.image"] = image
+    wf_image = str(props.get("ABBAWorkflowsImage") or "").strip()
     if wf_image:
-        out["agency.workflows.image"] = wf_image
+        out["abba.workflows.image"] = wf_image
     return out
 
 
@@ -383,7 +383,7 @@ def lambda_handler(event, context):
             set_values = dict(props.get("HelmSetValues", {}))
             set_values.setdefault("storageClassName", "gp3")
             if packs: set_values["demoDatasets"] = packs             # wins over demoDataset in the chart; the Rules on the form stop both being used
-            set_values.update(agency_values(props, packs, set_values.get("demoDataset")))     # ABBA adds its own pack to the choice
+            set_values.update(abba_values(props, packs, set_values.get("demoDataset")))     # ABBA adds its own pack to the choice
             # Local admin login for the admin console, admin API and /mcp: without it those are open
             # to anyone who can reach the load balancer.
             set_sensitive_values = {

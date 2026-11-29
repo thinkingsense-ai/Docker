@@ -1,10 +1,10 @@
-"""The exposure rating for the incident-brief workflow (docs/agency-it-risk-flow.md, section 6.3). A Python port of agency/web/src/exposureModel.ts: the same rules, tested against the same
+"""The exposure rating for the incident-brief workflow (docs/abba-it-risk-flow.md, section 6.3). A Python port of abba/web/src/exposureModel.ts: the same rules, tested against the same
 gold set (demos/it-risk-estate/exposure_gold.json), so the screen and the approval gate cannot disagree. Pure functions, no I/O.
 Each of five answers scores 0 to 3; the overall rating is the HIGHEST score, never an average, with the question(s) that set it. A question that cannot be answered is unknown, never 0.
 Answers are tables {"columns": [...], "rows": [[...]]} as the five approved questions return them."""
 THRESHOLDS = {"patchDays": 15, "recoveryDays": 180, "retestSoonDays": 90, "widePeople": 100}      # demo constants; the head of technology risk owns them in a real deployment
 KEYS = ("systems", "access", "places", "exposures", "recovery")
-LEVELS = ("Low", "Medium", "High", "Critical")      # the one rating scale (agency/web/src/rating.ts)
+LEVELS = ("Low", "Medium", "High", "Critical")      # the one rating scale (abba/web/src/rating.ts)
 SCORE_LABEL = ("No concern", "Watch", "Concern", "Critical")
 NEEDS = {"systems": ["system", "technology", "tier"], "access": ["resource", "data_class", "reachable_by", "people", "reach"], "places": ["system", "location", "kind", "visible_to", "people"],
          "exposures": ["system", "finding", "detail", "days"], "recovery": ["system", "tier", "dependents", "result", "days_since_test"]}

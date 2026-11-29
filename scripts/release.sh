@@ -7,8 +7,8 @@
 #                                       --prebuilt builds the images from the released jar and UI bundle instead of compiling inside
 #                                       docker build (for a Docker VM too small for Maven, e.g. Colima's 8 GiB default)
 #   scripts/release.sh pins   0.10.15   wait for "Build images", merge the "Bump pins" PR, verify the pins
-#   scripts/release.sh abba   0.10.15   wait for "Build Agency image" (it runs on the same release), pin the three ABBA image digests, open the PR
-#                                       (never merged here: the clean-room run with verify-secure-deploy.sh and verify-agency.sh comes first)
+#   scripts/release.sh abba   0.10.15   wait for "Build ABBA image" (it runs on the same release), pin the three ABBA image digests, open the PR
+#                                       (never merged here: the clean-room run with verify-secure-deploy.sh and verify-abba.sh comes first)
 #   scripts/release.sh stacks 0.10.15 --notes FILE
 #                                       self-pin PR (eks, aks), merge, then the four stack releases at the merge commit
 #   scripts/release.sh docs   0.10.15   deploy-page PR in the Landing repo (merged only with --merge), from a temporary
@@ -160,20 +160,20 @@ phase_pins() {
 }
 
 phase_abba() {
-  say "waiting for the Build Agency image run for $tag"
+  say "waiting for the Build ABBA image run for $tag"
   local id status
   for _ in $(seq 1 60); do
-    id=$(gh run list --repo $DOCKER_REPO --workflow "Build Agency image" --json databaseId,headBranch,event --jq "[.[] | select(.headBranch==\"$tag\" and .event==\"release\")][0].databaseId")
+    id=$(gh run list --repo $DOCKER_REPO --workflow "Build ABBA image" --json databaseId,headBranch,event --jq "[.[] | select(.headBranch==\"$tag\" and .event==\"release\")][0].databaseId")
     [ -n "$id" ] && [ "$id" != null ] && break
     sleep 10
   done
-  [ -n "${id:-}" ] && [ "$id" != null ] || { echo "no Build Agency image run found for $tag (it runs only for app releases published after this workflow change)" >&2; exit 1; }
+  [ -n "${id:-}" ] && [ "$id" != null ] || { echo "no Build ABBA image run found for $tag (it runs only for app releases published after this workflow change)" >&2; exit 1; }
   for _ in $(seq 1 120); do
     status=$(gh run view "$id" --repo $DOCKER_REPO --json status,conclusion --jq '.status+" "+(.conclusion // "")')
     case "$status" in completed*) break ;; esac
     sleep 15
   done
-  [ "$status" = "completed success" ] || { echo "Build Agency image ended with: $status" >&2; exit 1; }
+  [ "$status" = "completed success" ] || { echo "Build ABBA image ended with: $status" >&2; exit 1; }
   cd "$DOCKER_DIR"
   run git checkout -q main
   run git pull -q origin main
@@ -181,12 +181,12 @@ phase_abba() {
   run git checkout -q -b "$branch"
   run python3 scripts/abba-pair.py pin "$version"
   run python3 scripts/abba-pair.py check
-  run python3 scripts/sync-agency-addon.py --check
-  run git add abba-pair.json scripts/sync-agency-addon.py resource-manager
+  run python3 scripts/sync-abba-addon.py --check
+  run git add abba-pair.json scripts/sync-abba-addon.py resource-manager
   run git commit -qm "Pin the ABBA images built for app $tag"
   run git push -q origin "$branch"
   run gh pr create --repo $DOCKER_REPO --base main --head "$branch" --title "Pin the ABBA images built for app $tag" \
-    --body "The three ABBA images (agency, agency-workflows, agency-feed) tagged $version by the Build Agency image run, pinned by digest in the four charts and in abba-pair.json. \`verified\` stays empty: merge after the clean-room run (scripts/verify-secure-deploy.sh, scripts/verify-agency.sh)."
+    --body "The three ABBA images (abba, abba-agents, abba-feeds) tagged $version by the Build ABBA image run, pinned by digest in the four charts and in abba-pair.json. \`verified\` stays empty: merge after the clean-room run (scripts/verify-secure-deploy.sh, scripts/verify-abba.sh)."
   say "PR opened, not merged. After the clean-room run, set verified in abba-pair.json and merge; then scripts/release.sh stacks $version"
 }
 

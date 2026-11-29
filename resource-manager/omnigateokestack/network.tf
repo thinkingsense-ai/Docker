@@ -163,9 +163,9 @@ resource "oci_core_security_list" "lb" {
       }
     }
   }
-  # ABBA (var.install_agency) has its own load balancer Service on 8097 (HTTPS), in this same subnet, so it needs the same source restriction as 443.
+  # ABBA (var.install_abba) has its own load balancer Service on 8097 (HTTPS), in this same subnet, so it needs the same source restriction as 443.
   dynamic "ingress_security_rules" {
-    for_each = var.install_agency ? local.client_cidrs : []
+    for_each = var.install_abba ? local.client_cidrs : []
     content {
       protocol = "6"
       source   = ingress_security_rules.value

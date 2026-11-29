@@ -1,0 +1,144 @@
+{{- if .Values.abba.enabled }}
+{{- $fullname := include "omnigate.fullname" . }}
+# ABBA, the second front end (React UI plus the "thinking layer", standard-library Python) installed beside the Ask app. Single source: abba/chart/abba.yaml in the Docker
+# repository, copied into the four stack charts by scripts/sync-abba-addon.py. It runs from ONE small image (addons/thinking-layer/Dockerfile, built by the Build images workflow
+# and published to ghcr; abba.image names it). The code is deliberately NOT carried in the chart: a Helm release is stored in a single Secret capped at 1 MiB, and the built UI plus
+# the layer's code, stored once as chart files and again in the rendered manifest, took the release past it (found in the first AWS clean-room).
+#
+# The layer holds nothing but sessions in memory. It signs people in with the app's own business-user logins (it keeps no passwords), asks the app's internal address, and lets
+# the app decide who may see what. It is a client of the released app: nothing from the app's source is copied.
+#   - Public address: its own Service (type from abba.service.type, same allowed client addresses as the Ask app), on port abba.service.port. HTTPS by default (abba.tls.enabled):
+#     like the Ask app it uses a self-signed certificate made at install (kept across upgrades), so browsers warn until you supply your own (abba.tls.secretName names a kubernetes.io/tls Secret).
+#   - A restart signs everyone out (sessions, uploads and preferences are in memory).
+#   - Workflow screens need the commercial edition and the workflow engine (abba.workflows); on the free edition the layer reports workflows as off and the screens stay hidden.
+{{- $tlsSecret := .Values.abba.tls.secretName | default (printf "%s-abba-tls" $fullname) }}
+{{- if and .Values.abba.tls.enabled (not .Values.abba.tls.secretName) }}
+{{- $old := lookup "v1" "Secret" .Release.Namespace $tlsSecret }}
+{{- $crt := "" }}{{- $key := "" }}
+{{- if and $old $old.data (hasKey $old.data "tls.crt") }}
+{{- $crt = index $old.data "tls.crt" }}{{- $key = index $old.data "tls.key" }}
+{{- else }}
+{{- $cert := genSelfSignedCert "abba" nil (list "abba" (printf "%s-abba" $fullname)) 3650 }}
+{{- $crt = $cert.Cert | b64enc }}{{- $key = $cert.Key | b64enc }}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $tlsSecret }}
+  labels:
+    {{- include "omnigate.labels" . | nindent 4 }}
+    app.kubernetes.io/component: abba
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ $crt }}
+  tls.key: {{ $key }}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-abba
+  labels:
+    {{- include "omnigate.labels" . | nindent 4 }}
+    app.kubernetes.io/component: abba
+spec:
+  replicas: 1                                   # sessions are in memory, so one replica; a second would sign people out at random
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: abba
+  template:
+    metadata:
+      labels:
+        {{- include "omnigate.labels" . | nindent 8 }}
+        app.kubernetes.io/component: abba
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      # GKE taints its arm64 nodes (kubernetes.io/arch=arm64:NoSchedule); without this the pod sits Pending.
+      tolerations:
+        - key: "kubernetes.io/arch"
+          operator: "Equal"
+          value: "arm64"
+          effect: "NoSchedule"
+      containers:
+        - name: abba
+          image: {{ .Values.abba.image }}
+          ports:
+            - { name: http, containerPort: 8097 }
+          env:
+            - { name: SERVER_URL, value: "http://{{ $fullname }}-omnigate-internal:8080" }
+            - { name: PORT, value: "8097" }
+            - { name: PYTHONDONTWRITEBYTECODE, value: "1" }
+            - { name: ABBA_PUBLIC_URL, value: {{ .Values.abba.publicUrl | quote }} }
+            - { name: ABBA_ADMIN_URL, value: {{ .Values.abba.adminUrl | quote }} }
+            - { name: ABBA_SCOPE_HINT, value: "off" }
+{{- if .Values.abba.tour.readOnly }}
+            - { name: ABBA_DEMO_TOUR, value: "readonly" }          # a "Quickstart tour" button for the screens that only read: no demo person is signed in and no run is started
+{{- end }}
+{{- if .Values.abba.tls.enabled }}
+            - { name: ABBA_TLS_CERT, value: /etc/abba-tls/tls.crt }
+            - { name: ABBA_TLS_KEY, value: /etc/abba-tls/tls.key }
+{{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet: { path: /health, port: http, scheme: {{ ternary "HTTPS" "HTTP" .Values.abba.tls.enabled }} }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: http, scheme: {{ ternary "HTTPS" "HTTP" .Values.abba.tls.enabled }} }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+{{- if .Values.abba.tls.enabled }}
+            - { name: tls, mountPath: /etc/abba-tls, readOnly: true }
+{{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+{{- if .Values.abba.tls.enabled }}
+        - name: tls
+          secret: { secretName: {{ $tlsSecret }} }
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullname }}-abba
+  labels:
+    {{- include "omnigate.labels" . | nindent 4 }}
+    app.kubernetes.io/component: abba
+  {{- with .Values.abba.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.abba.service.type }}
+  {{- if eq .Values.abba.service.type "LoadBalancer" }}
+  {{- with compact (.Values.service.loadBalancerSourceRanges | default list) }}
+  loadBalancerSourceRanges:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- end }}
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: abba
+  ports:
+    - name: http
+      port: {{ .Values.abba.service.port }}
+      targetPort: http
+{{- end }}

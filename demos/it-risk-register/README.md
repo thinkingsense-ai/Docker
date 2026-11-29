@@ -1,9 +1,9 @@
 # IT-risk register vocabulary (schema `register`)
 
-Step 8a of `docs/agency-risk-register-plan.md`. Three tables the screens and approved questions read:
+Step 8a of `docs/abba-it-risk-register-plan.md`. Three tables the screens and approved questions read:
 
 - `taxonomy`: the category tree, L1 to L3 (34 rows), each with the nearest NIST CSF 2.0 category, ITIL 4 practice and CIS Controls v8 control. `status` says whether a category came from the meeting notes, from a public example, or is our proposal. **The framework mapping is ours, from general knowledge, not checked clause by clause.**
-- `rating_scale`: Low, Medium, High, Critical. The one scale on every screen (`agency/web/src/rating.ts`; the Python port of the exposure rating uses the same four words).
+- `rating_scale`: Low, Medium, High, Critical. The one scale on every screen (`abba/web/src/rating.ts`; the Python port of the exposure rating uses the same four words).
 - `definitions`: the words the screens use (event under review, problem record, loss event, inherent and residual risk, TRP, BRP, material) with where each comes from and whether it is given, ours, not confirmed or deferred.
 
 Step 8b adds the register itself:
@@ -18,17 +18,17 @@ Everything is read-only for the app user.
 
 ## Run it
 
-`agency/local/up.sh` adds it to the sandbox stack and merges `demo-questions-register.json` into the question seeder. Postgres runs init files only on a fresh volume. To add it to a running sandbox without wiping:
+`abba/local/up.sh` adds it to the sandbox stack and merges `demo-questions-register.json` into the question seeder. Postgres runs init files only on a fresh volume. To add it to a running sandbox without wiping:
 
 ```bash
-docker exec -i agency-risk-postgres-1 psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q < demos/it-risk-register/seed-register-postgres.sql
-docker exec -i agency-risk-postgres-1 psql -U postgres -d postgres -q < demos/it-risk-register/grant-register.sql
+docker exec -i abba-it-risk-postgres-1 psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q < demos/it-risk-register/seed-register-postgres.sql
+docker exec -i abba-it-risk-postgres-1 psql -U postgres -d postgres -q < demos/it-risk-register/grant-register.sql
 ```
 
 then tell the Server about the new schema. **Send `enabled: true` and the whole list**: a body without `enabled` turns schema discovery off (found by doing it):
 
 ```bash
-curl -X PUT localhost:8080/api/config/schema-discovery -H "Authorization: Bearer $AGENCY_ADMIN_API_TOKEN" -H 'Content-Type: application/json' \
+curl -X PUT localhost:8080/api/config/schema-discovery -H "Authorization: Bearer $ABBA_ADMIN_API_TOKEN" -H 'Content-Type: application/json' \
   -d '{"enabled":true,"include":"suppliers,inventory,procurement,risk,smithsonian,security,museums,bom,treasury,erp,rca,estate,register","exclude":""}'
 ```
 
@@ -45,7 +45,7 @@ Verified 2026-11-21 against the sandbox: a schema created while the Server was r
 
 Roles on screen are inferred from the grants (start = first line, approve = second line, neither = read only, the third line); a read-only audit grant does not exist in the Server yet. The recommendation is from the rules alone (`rules-only`); no model drafts anything. Limits: one run per system ever (as with the other definitions), so a second assessment of the same system needs a new run id (not built); the treatment decision (accept, mitigate, transfer, avoid) is not part of this run; the cloud charts do not carry the register or this definition.
 
-The worker needs `psql` (the image now installs `postgresql-client`) and `REGISTER_DB_HOST`, `REGISTER_DB_PASSWORD` (and optionally `_USER`, `_NAME`, `_PORT`); the local sandbox sets them in `agency/local/docker-compose.risk-gateway.yml`. After changing the manifest, restart the app. Existing stacks need the register schema reloaded (run `grant-register.sql` AFTER every reload) and the changed Priorities question replaced in the question bank (the seeder skips a question whose text is already there: delete the old entry with `POST /api/question-bank/delete`, then re-run the seed container).
+The worker needs `psql` (the image now installs `postgresql-client`) and `REGISTER_DB_HOST`, `REGISTER_DB_PASSWORD` (and optionally `_USER`, `_NAME`, `_PORT`); the local sandbox sets them in `abba/local/docker-compose.risk-gateway.yml`. After changing the manifest, restart the app. Existing stacks need the register schema reloaded (run `grant-register.sql` AFTER every reload) and the changed Priorities question replaced in the question bank (the seeder skips a question whose text is already there: delete the old entry with `POST /api/question-bank/delete`, then re-run the seed container).
 
 ## Notification clocks (step 8e)
 
@@ -58,6 +58,6 @@ What a regulator asks for after a **major** incident, and when. The clocks exist
 
 **Workflow `major-incident`** (run id `major-<incident_id>`, `demos/payment-workflow/major_*.py`): a first-line person proposes, a second-line person records it or says "not major". No recommendation step on purpose: approving IS the decision. The initiator and AI identities cannot approve; the approval is bound to a digest of the incident, the declared regulators and the rules in force. The card previews the clocks the decision would start. `classified_at` is when the approval completed, which is when the clocks start.
 
-**Clock rules** (`clock_rules.py`, twin `agency/web/src/clockModel.ts`, shared hand-worked gold set `clocks_gold.json`, 9 cases): each rule counts hours from `classified`, `awareness` or `previous_report`; the later DORA stages are the **latest possible** times, assuming each earlier report goes at its own deadline (nothing is sent here, so the real send time is unknown); a rule's second limit makes the earlier of the two apply; a deadline already past when the decision was recorded is flagged; only declared regulators get clocks; no decision means no clock. Timestamps are UTC: the Server returns them without a zone, so they are read as UTC (true while the Postgres session is UTC).
+**Clock rules** (`clock_rules.py`, twin `abba/web/src/clockModel.ts`, shared hand-worked gold set `clocks_gold.json`, 9 cases): each rule counts hours from `classified`, `awareness` or `previous_report`; the later DORA stages are the **latest possible** times, assuming each earlier report goes at its own deadline (nothing is sent here, so the real send time is unknown); a rule's second limit makes the earlier of the two apply; a deadline already past when the decision was recorded is flagged; only declared regulators get clocks; no decision means no clock. Timestamps are UTC: the Server returns them without a zone, so they are read as UTC (true while the Postgres session is UTC).
 
 ABBA has a **Notifications** screen: two approved questions, the incidents with their status, the clocks with time left or overdue, a "Send for a major-incident decision" button and the run card. After reloading the schema run `grant-register.sql`, replace nothing (the two questions are new), restart the app after the manifest change, and rebuild the worker image.

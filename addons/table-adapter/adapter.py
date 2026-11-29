@@ -1,4 +1,4 @@
-"""A table (CSV or XLSX) seen as a thinking-layer adapter (docs/agency-spec.md section 4). Reads and describes the file; keeps nothing."""
+"""A table (CSV or XLSX) seen as a thinking-layer adapter (docs/abba-spec.md section 4). Reads and describes the file; keeps nothing."""
 import tables
 
 EXTS = [".csv", ".tsv", ".xlsx"]

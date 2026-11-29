@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Thinking layer, phase 2 skeleton (docs/agency-spec.md section 4): signs the user in to the OmniGate Server, lists packs, asks in a pack's Workspace and returns the
+"""Thinking layer, phase 2 skeleton (docs/abba-spec.md section 4): signs the user in to the OmniGate Server, lists packs, asks in a pack's Workspace and returns the
 answer with an evidence block, reads the decision record, and lists the MCP tools generated from contract.json. Standard library only.
 
-Environment: SERVER_URL (default http://omnigate:8080), PACKS_CATALOGUE, AGENCY_DECISION_FILE (only for a Server older than 0.10.20: its OMNIGATE_WORKFLOW_DECISION_FILE, shared read-only),
-AGENCY_SCOPE_HINT=on to add the pack's data sets to the question when no Workspace exists (off by default: its effect on accuracy is not measured),
-AGENCY_SESSION_HOURS (default 8), AGENCY_WEB_DIST (the built ABBA UI, served at / when the folder exists), AGENCY_PREFS_FILE (per-user preferences, kept in
-memory when unset), AGENCY_ADAPTERS (comma-separated adapter base URLs), AGENCY_UPLOAD_HOURS (record lifetime, default 1), AGENCY_UPLOAD_SHARING (off, the default, or workspace), AGENCY_UPLOAD_ADMINS (comma-separated Server usernames who may unshare or delete shared records), AGENCY_ADMIN_URL (the admin console, shown as a quiet Manage link) and AGENCY_ADMIN_USERS (optional: only these usernames see it), AGENCY_PUBLIC_URL (where browsers reach the layer; turns on single sign-on, and PUBLIC_URL/app/oidc/callback must be registered with the identity provider), PORT (default 8097).
+Environment: SERVER_URL (default http://omnigate:8080), PACKS_CATALOGUE, ABBA_DECISION_FILE (only for a Server older than 0.10.20: its OMNIGATE_WORKFLOW_DECISION_FILE, shared read-only),
+ABBA_SCOPE_HINT=on to add the pack's data sets to the question when no Workspace exists (off by default: its effect on accuracy is not measured),
+ABBA_SESSION_HOURS (default 8), ABBA_WEB_DIST (the built ABBA UI, served at / when the folder exists), ABBA_PREFS_FILE (per-user preferences, kept in
+memory when unset), ABBA_ADAPTERS (comma-separated adapter base URLs), ABBA_UPLOAD_HOURS (record lifetime, default 1), ABBA_UPLOAD_SHARING (off, the default, or workspace), ABBA_UPLOAD_ADMINS (comma-separated Server usernames who may unshare or delete shared records), ABBA_ADMIN_URL (the admin console, shown as a quiet Manage link) and ABBA_ADMIN_USERS (optional: only these usernames see it), ABBA_PUBLIC_URL (where browsers reach the layer; turns on single sign-on, and PUBLIC_URL/app/oidc/callback must be registered with the identity provider), PORT (default 8097).
 The layer logs no question text and no file content."""
 import json, mimetypes, os, re, secrets, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,31 +15,31 @@ from evidence import Evidence
 from upstream import Upstream, Unauthorized
 
 VERSION = "0.1.0"
-COOKIE = "agency_session"
+COOKIE = "abba_session"
 ALL_DATA = "all-data"
 SERVER = Upstream(os.environ.get("SERVER_URL", "http://omnigate:8080"))
-SESSION_SECONDS = float(os.environ.get("AGENCY_SESSION_HOURS", "8")) * 3600
+SESSION_SECONDS = float(os.environ.get("ABBA_SESSION_HOURS", "8")) * 3600
 MAX_SESSIONS = 500
 SESSIONS = {}; SESSIONS_LOCK = threading.Lock()
-WEB_DIST = os.environ.get("AGENCY_WEB_DIST", "/app/web")
+WEB_DIST = os.environ.get("ABBA_WEB_DIST", "/app/web")
 ADAPTERS = adapters.Registry()
-UPLOADS = uploads.Store(float(os.environ.get("AGENCY_UPLOAD_HOURS", "1")))
-def sharing(): return "workspace" if os.environ.get("AGENCY_UPLOAD_SHARING", "off").strip().lower() == "workspace" else "off"
-def upload_admin(user): return user in {u.strip() for u in os.environ.get("AGENCY_UPLOAD_ADMINS", "").split(",") if u.strip()}
+UPLOADS = uploads.Store(float(os.environ.get("ABBA_UPLOAD_HOURS", "1")))
+def sharing(): return "workspace" if os.environ.get("ABBA_UPLOAD_SHARING", "off").strip().lower() == "workspace" else "off"
+def upload_admin(user): return user in {u.strip() for u in os.environ.get("ABBA_UPLOAD_ADMINS", "").split(",") if u.strip()}
 
 
 PREFS = {}; PREFS_LOCK = threading.Lock(); PREF_KEYS = {"pack": 80}                         # the only preferences kept, with a length limit each
 
 
 def load_prefs():
-    path = os.environ.get("AGENCY_PREFS_FILE")
+    path = os.environ.get("ABBA_PREFS_FILE")
     if path and os.path.isfile(path):
         try: PREFS.update(json.load(open(path)))
         except (OSError, ValueError): pass
 
 
 def save_prefs():
-    path = os.environ.get("AGENCY_PREFS_FILE")
+    path = os.environ.get("ABBA_PREFS_FILE")
     if path:
         try: tmp = path + ".tmp"; json.dump(PREFS, open(tmp, "w")); os.replace(tmp, path)
         except OSError: pass
@@ -72,9 +72,9 @@ def new_session(username, cookie):
         token = secrets.token_urlsafe(32); SESSIONS[token] = Session(username, cookie); return token
 
 
-PUBLIC = os.environ.get("AGENCY_PUBLIC_URL", "").strip().rstrip("/")                    # where browsers reach the layer: single sign-on needs it (the provider's redirect address)
+PUBLIC = os.environ.get("ABBA_PUBLIC_URL", "").strip().rstrip("/")                    # where browsers reach the layer: single sign-on needs it (the provider's redirect address)
 SSO_PENDING = {}; SSO_TTL = 600                                                          # browser binding id -> (the Server's state cookie, the state, expiry)
-SSO_COOKIE = "agency_sso"
+SSO_COOKIE = "abba_sso"
 SSO_MESSAGES = {"failed": "Single sign-on did not complete. Try again.", "unknown": "Your identity provider signed you in, but there is no OmniGate account for you. Ask an administrator."}
 
 
@@ -82,35 +82,35 @@ def sso_enabled(): return bool(PUBLIC) and urlparse(PUBLIC).scheme in ("http", "
 
 
 def admin_link(user):
-    """The 'Manage' link: AGENCY_ADMIN_URL (http or https), shown only to AGENCY_ADMIN_USERS when that is set. A convenience, not a control: the admin console has its own sign-in and roles."""
-    url = os.environ.get("AGENCY_ADMIN_URL", "").strip(); p = urlparse(url)
+    """The 'Manage' link: ABBA_ADMIN_URL (http or https), shown only to ABBA_ADMIN_USERS when that is set. A convenience, not a control: the admin console has its own sign-in and roles."""
+    url = os.environ.get("ABBA_ADMIN_URL", "").strip(); p = urlparse(url)
     if p.scheme not in ("http", "https") or not p.netloc: return None
-    only = {u.strip() for u in os.environ.get("AGENCY_ADMIN_USERS", "").split(",") if u.strip()}
+    only = {u.strip() for u in os.environ.get("ABBA_ADMIN_USERS", "").split(",") if u.strip()}
     return url if not only or user in only else None
 
 
 def tour_readonly():
-    """AGENCY_DEMO_TOUR=readonly: the click-through of the screens that only READ (no demo person is signed in, no password is held here, no workflow run is started). Safe on a shared stack."""
-    return os.environ.get("AGENCY_DEMO_TOUR") == "readonly"
+    """ABBA_DEMO_TOUR=readonly: the click-through of the screens that only READ (no demo person is signed in, no password is held here, no workflow run is started). Safe on a shared stack."""
+    return os.environ.get("ABBA_DEMO_TOUR") == "readonly"
 
 
 def tour_personas():
-    """The demo people the tour may sign in as: AGENCY_DEMO_PERSONAS="alice:pw,bob:pw", honoured only when AGENCY_DEMO_TOUR=on. Local demo sandbox only."""
-    if os.environ.get("AGENCY_DEMO_TOUR") != "on": return {}
+    """The demo people the tour may sign in as: ABBA_DEMO_PERSONAS="alice:pw,bob:pw", honoured only when ABBA_DEMO_TOUR=on. Local demo sandbox only."""
+    if os.environ.get("ABBA_DEMO_TOUR") != "on": return {}
     out = {}
-    for part in os.environ.get("AGENCY_DEMO_PERSONAS", "").split(","):
+    for part in os.environ.get("ABBA_DEMO_PERSONAS", "").split(","):
         n, _, pw = part.strip().partition(":")
         if n and pw: out[n] = pw
     return out
 
 
-def audit_enabled(): return bool(os.environ.get("AGENCY_AUDIT_FILE", "").strip())
+def audit_enabled(): return bool(os.environ.get("ABBA_AUDIT_FILE", "").strip())
 
 
 def audit_allowed(user):
-    """May this signed-in person read the workflow decision record? Only the users listed in AGENCY_AUDIT_USERS, and only when AGENCY_AUDIT_FILE is set. A convenience, NOT a Server-enforced control:
+    """May this signed-in person read the workflow decision record? Only the users listed in ABBA_AUDIT_USERS, and only when ABBA_AUDIT_FILE is set. A convenience, NOT a Server-enforced control:
     the Server has no read-only audit grant yet (design note S1), so the layer keeps its own list and says so."""
-    only = {u.strip() for u in os.environ.get("AGENCY_AUDIT_USERS", "").split(",") if u.strip()}
+    only = {u.strip() for u in os.environ.get("ABBA_AUDIT_USERS", "").split(",") if u.strip()}
     return audit_enabled() and user in only
 
 
@@ -254,7 +254,7 @@ class H(BaseHTTPRequestHandler):
         on = body.get("shared")
         if not isinstance(on, bool): return self.err(400, "bad_request", "shared must be true or false.")
         admin = upload_admin(s.username)
-        if sharing() != "workspace" and on: return self.err(409, "sharing_off", "Sharing uploads is off on this deployment (AGENCY_UPLOAD_SHARING).")
+        if sharing() != "workspace" and on: return self.err(409, "sharing_off", "Sharing uploads is off on this deployment (ABBA_UPLOAD_SHARING).")
         rec = UPLOADS.owned(s.username, rid)
         if on:
             if rec is None: return self.err(404, "upload_not_found", "No such upload.")
@@ -285,7 +285,7 @@ class H(BaseHTTPRequestHandler):
         try: ing = ADAPTERS.ingest(url, name, mime, data)
         except adapters.AdapterError as e: data = None; return self.err(e.status, "adapter_refused" if e.status != 502 else "adapter_unavailable", e.message)
         server = None
-        if manifest.get("kind") == "table" and os.environ.get("AGENCY_TABLE_TO_SERVER", "on") != "off": server, ing = self.push_table(s, name, data, ing)
+        if manifest.get("kind") == "table" and os.environ.get("ABBA_TABLE_TO_SERVER", "on") != "off": server, ing = self.push_table(s, name, data, ing)
         data = None                                                         # the file is not kept
         if wid is None and sharing() == "workspace":                               # All data is a Workspace of its own when the stack has one (see ask())
             try: wid = ALL_DATA if ALL_DATA in self.my_workspaces(t, s) else None
@@ -366,13 +366,13 @@ class H(BaseHTTPRequestHandler):
         if not isinstance(u, str) or not isinstance(p, str) or not u: return self.err(400, "bad_request", "username and password are required.")
         self.sign_in(u, p)
 
-    # -- demo tour: switch between the demo people without typing a password. Only when AGENCY_DEMO_TOUR=on; the passwords stay here and are never sent to the browser. ---
+    # -- demo tour: switch between the demo people without typing a password. Only when ABBA_DEMO_TOUR=on; the passwords stay here and are never sent to the browser. ---
     def tour_info(self):
         ps = tour_personas(); self.send(200, {"enabled": bool(ps) or tour_readonly(), "personas": list(ps), "readOnly": tour_readonly()})
 
     def tour_signin(self, body):
         ps = tour_personas(); name = body.get("persona")
-        if not ps: return self.err(404, "not_found", "The demo tour is not switched on (AGENCY_DEMO_TOUR=on).")
+        if not ps: return self.err(404, "not_found", "The demo tour is not switched on (ABBA_DEMO_TOUR=on).")
         if not isinstance(name, str) or name not in ps: return self.err(400, "unknown_persona", "Unknown demo person. Choose one of: %s." % ", ".join(ps))
         self.sign_in(name, ps[name], retire=self.session())      # the new session exists before the old one ends, so a request already in flight is not refused in between
 
@@ -390,7 +390,7 @@ class H(BaseHTTPRequestHandler):
         self.send(200, {"success": True, "username": u}, [("Set-Cookie", "%s=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=%d%s" % (COOKIE, token, int(SESSION_SECONDS), SECURE))])
 
     # -- single sign-on: the Server's own OIDC redirect, relayed. The Server sets its session cookie on whoever finishes the callback, so the layer finishes it (the provider returns
-    # to AGENCY_PUBLIC_URL + /app/oidc/callback, which must be registered with the provider) and keeps that cookie, as it does after a password sign-in. ------------------------
+    # to ABBA_PUBLIC_URL + /app/oidc/callback, which must be registered with the provider) and keeps that cookie, as it does after a password sign-in. ------------------------
     def sso_config(self):
         if not sso_enabled(): return self.send(200, {"enabled": False})
         try: code, d = SERVER.json("GET", "/app/auth-config")
@@ -404,7 +404,7 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
 
     def sso_login(self):
-        if not sso_enabled(): return self.err(404, "not_found", "Single sign-on is not set up for ABBA (AGENCY_PUBLIC_URL).")
+        if not sso_enabled(): return self.err(404, "not_found", "Single sign-on is not set up for ABBA (ABBA_PUBLIC_URL).")
         pu = urlparse(PUBLIC)
         try: code, where, ck = SERVER.sso_start(pu.netloc, pu.scheme)
         except OSError: return self.redirect("/?sso=failed")
@@ -460,7 +460,7 @@ class H(BaseHTTPRequestHandler):
     # -- status and packs ----------------------------------------------------------------------------------------------------------------------------------
     def status(self):
         out = {"layer": {"version": VERSION}, "server": {"url": SERVER.base, "reachable": False},
-               "decisions": {"readable": bool(os.environ.get("AGENCY_DECISION_FILE"))}, "scopeHint": os.environ.get("AGENCY_SCOPE_HINT") == "on"}
+               "decisions": {"readable": bool(os.environ.get("ABBA_DECISION_FILE"))}, "scopeHint": os.environ.get("ABBA_SCOPE_HINT") == "on"}
         try:
             code, cfg = SERVER.json("GET", "/app/public-config"); out["server"].update(reachable=code == 200, llmConfigured=cfg.get("llmConfigured"))
         except (OSError, Unauthorized): pass
@@ -511,7 +511,7 @@ class H(BaseHTTPRequestHandler):
                 _, a = SERVER.json("GET", "/app/namespaces", s.cookie); have = {n["id"] for n in a.get("namespaces", [])}
                 if pack:
                     if pack["id"] in have: target, scope = pack["id"], "server-backends"
-                    elif os.environ.get("AGENCY_SCOPE_HINT") == "on": scope = "agency-hint"; question = question.strip() + hint_for(pack)
+                    elif os.environ.get("ABBA_SCOPE_HINT") == "on": scope = "abba-hint"; question = question.strip() + hint_for(pack)
                 elif ALL_DATA in have: target = ALL_DATA              # once packs are Workspaces the Server's Default one is empty; All data is its own Workspace
                 body = {"question": question, "conversationId": b.get("conversationId")}
                 tgt = None
@@ -650,7 +650,7 @@ class H(BaseHTTPRequestHandler):
     # -- decisions -----------------------------------------------------------------------------------------------------------------------------------------
     def decisions(self, run_id):
         """The decision record of one run. App 0.10.20 and later answer it themselves (GET /app/workflows/runs/{id}/decisions, Server#112) with the same access as reading the run; the layer
-        also recomputes every returned entry's hash. An older Server has no such route: then the shared decision file (AGENCY_DECISION_FILE) is read, as before."""
+        also recomputes every returned entry's hash. An older Server has no such route: then the shared decision file (ABBA_DECISION_FILE) is read, as before."""
         t, s = self.need_session()
         if not s: return
         if not run_id: return self.err(400, "bad_request", "runId is required.")
@@ -663,8 +663,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"runId": run_id, "source": "server", "chainValid": bool(d.get("chainValid")), "firstBadSeq": d.get("chainBrokenAtSeq"), "totalEntries": None, "count": len(es),
                                    "entriesVerified": all(decisions.entry_hash(e) == e.get("hash") for e in es), "entries": es})
         if code in (401, 403) or (code == 404 and isinstance(d, dict) and d.get("code") == "unknown_run"): return self.err(403 if code in (401, 403) else 404, "run_not_visible", "That run is not visible to you.")
-        path = os.environ.get("AGENCY_DECISION_FILE")                          # no such route (an older Server, or workflows off): the file, if one is shared
-        if not path: return self.err(501, "decisions_unavailable", "This Server does not serve the decision record (it is older than 0.10.20): set AGENCY_DECISION_FILE to its decision file, shared read-only.")
+        path = os.environ.get("ABBA_DECISION_FILE")                          # no such route (an older Server, or workflows off): the file, if one is shared
+        if not path: return self.err(501, "decisions_unavailable", "This Server does not serve the decision record (it is older than 0.10.20): set ABBA_DECISION_FILE to its decision file, shared read-only.")
         try: code, _ = SERVER.json("GET", "/app/workflows/runs/" + run_id, s.cookie)     # the Server decides whether this user may see the run
         except Unauthorized: return self.lost(t)
         except OSError: return self.err(502, "server_unreachable", "The OmniGate Server could not be reached.")
@@ -682,7 +682,7 @@ class H(BaseHTTPRequestHandler):
         """The workflow decision record with filters, or its export. Not an MCP tool on purpose: the record holds the facts each decision was made on. Every read is logged (user, route, filters) to the layer's output."""
         t, s = self.need_session()
         if not s: return
-        if not audit_enabled(): return self.err(404, "audit_off", "The audit view is not set up on this deployment (AGENCY_AUDIT_FILE is unset).")
+        if not audit_enabled(): return self.err(404, "audit_off", "The audit view is not set up on this deployment (ABBA_AUDIT_FILE is unset).")
         if not audit_allowed(s.username): return self.err(403, "not_an_auditor", "Your account is not on this deployment's audit list.")
         f = {k: (q.get(k) or [""])[0].strip() for k in ("definition", "actor", "outcome", "control", "run", "since", "until")}
         if any(len(v) > 100 for v in f.values()): return self.err(400, "bad_request", "A filter is too long.")
@@ -691,7 +691,7 @@ class H(BaseHTTPRequestHandler):
             if f[k] and not self.DATE.match(f[k]): return self.err(400, "bad_request", "%s must be a date, YYYY-MM-DD." % k)
         f = {k: v or None for k, v in f.items()}
         sys.stderr.write("AUDIT %s user=%s filters=%s\n" % ("export" if download else "view", s.username, json.dumps({k: v for k, v in f.items() if v}))); sys.stderr.flush()
-        path = os.environ["AGENCY_AUDIT_FILE"].strip()
+        path = os.environ["ABBA_AUDIT_FILE"].strip()
         if not os.path.exists(path):          # not damaged, and not a verified empty chain either (a deleted file must not read as "all clear"): the file has not been created yet, or is gone
             if download: return self.err(404, "no_record_yet", "There is no decision record file yet: no run has finished since it was created (or it was removed).")
             return self.send(200, {"missing": True, "chainValid": None, "firstBadEntry": None, "head": None, "total": 0, "rows": [], "definitions": [], "controls": []})
@@ -706,12 +706,12 @@ def main():
 
 
 
-TLS_CERT, TLS_KEY = os.environ.get("AGENCY_TLS_CERT", "").strip(), os.environ.get("AGENCY_TLS_KEY", "").strip()
+TLS_CERT, TLS_KEY = os.environ.get("ABBA_TLS_CERT", "").strip(), os.environ.get("ABBA_TLS_KEY", "").strip()
 SECURE = "; Secure" if TLS_CERT and TLS_KEY else ""                  # a session cookie travels over HTTPS only when the layer itself serves HTTPS
 
 
 def make_server(port):
-    """The HTTP server; with AGENCY_TLS_CERT and AGENCY_TLS_KEY set it serves HTTPS (TLS 1.2 or later). Each connection is wrapped without handshaking, so the handshake runs in that connection's
+    """The HTTP server; with ABBA_TLS_CERT and ABBA_TLS_KEY set it serves HTTPS (TLS 1.2 or later). Each connection is wrapped without handshaking, so the handshake runs in that connection's
     own thread: a client that stalls in it cannot block the accept loop."""
     if not (TLS_CERT and TLS_KEY): return ThreadingHTTPServer(("0.0.0.0", port), H)
     import ssl

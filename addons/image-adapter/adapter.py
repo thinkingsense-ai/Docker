@@ -1,4 +1,4 @@
-"""An image (JPEG, PNG, GIF, WebP) seen as a thinking-layer adapter (docs/agency-spec.md section 4). Describes the file; keeps nothing; no model sees the picture."""
+"""An image (JPEG, PNG, GIF, WebP) seen as a thinking-layer adapter (docs/abba-spec.md section 4). Describes the file; keeps nothing; no model sees the picture."""
 import images
 
 EXTS = [".jpg", ".jpeg", ".png", ".gif", ".webp"]

@@ -1,13 +1,13 @@
 # IT-risk pilot (step 8h)
 
-Measures how often a risk partner agrees with what the rules did. `docs/agency-risk-register-plan.md` section 7; the rules themselves are described in `docs/it-risk-rules-description.md`.
+Measures how often a risk partner agrees with what the rules did. `docs/abba-it-risk-register-plan.md` section 7; the rules themselves are described in `docs/it-risk-rules-description.md`.
 
 ## Run it
 
 Needs the sandbox (or any stack with the `rca`, `estate` and `register` schemas) and an admin API token for the Server's governed query path:
 
 ```bash
-set -a; . agency/local/.runtime/tokens.env; set +a; export ASK_ADMIN_TOKEN=$AGENCY_ADMIN_API_TOKEN
+set -a; . abba/local/.runtime/tokens.env; set +a; export ASK_ADMIN_TOKEN=$ABBA_ADMIN_API_TOKEN
 python3 demos/it-risk-pilot/pilot.py export --out demos/it-risk-pilot/out --sample 40 --seed 1
 ```
 

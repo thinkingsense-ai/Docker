@@ -150,12 +150,12 @@ data:
   04-seed-treasury-postgres.sql: |
 {{ .Files.Get "files/seed-treasury-postgres.sql" | indent 4 }}
 {{- end }}
-{{- if include "omnigate.has" (dict "ctx" . "pack" "agency-risk") }}
-  05-seed-agency-rca.sql: |
+{{- if include "omnigate.has" (dict "ctx" . "pack" "abba-it-risk") }}
+  05-seed-abba-rca.sql: |
 {{ .Files.Get "files/seed-rca-postgres.sql" | indent 4 }}
-  06-seed-agency-estate.sql: |
+  06-seed-abba-estate.sql: |
 {{ .Files.Get "files/seed-estate-postgres.sql" | indent 4 }}
-  07-seed-agency-register.sql: |
+  07-seed-abba-register.sql: |
 {{ .Files.Get "files/seed-register-postgres.sql" | indent 4 }}
 {{- end }}
 {{- end }}

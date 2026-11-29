@@ -1,4 +1,4 @@
-"""Adapter registry (docs/agency-spec.md section 4). Adapters are separate services named in AGENCY_ADAPTERS (comma-separated base URLs). Request bodies never
+"""Adapter registry (docs/abba-spec.md section 4). Adapters are separate services named in ABBA_ADAPTERS (comma-separated base URLs). Request bodies never
 name an adapter URL, so a caller cannot make the layer fetch an address of their choosing. An adapter exposes GET /adapter (manifest) and POST /ingest (raw file body,
 X-Filename header) and answers {result, notes, licence, askPrompts}."""
 import json, os, time, urllib.request, urllib.error
@@ -12,7 +12,7 @@ class AdapterError(Exception):
 
 class Registry:
     def __init__(self, urls=None, timeout=300):
-        raw = os.environ.get("AGENCY_ADAPTERS", "") if urls is None else urls
+        raw = os.environ.get("ABBA_ADAPTERS", "") if urls is None else urls
         self.urls = [u.strip().rstrip("/") for u in (raw.split(",") if isinstance(raw, str) else raw) if u.strip()]
         self.timeout, self._cache = timeout, {}
 

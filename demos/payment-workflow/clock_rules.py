@@ -1,4 +1,4 @@
-"""The notification clocks after a MAJOR incident (docs/agency-risk-register-plan.md, section 5, step 8e). Pure functions, no I/O. A Python port of agency/web/src/clockModel.ts, tested against the shared
+"""The notification clocks after a MAJOR incident (docs/abba-it-risk-register-plan.md, section 5, step 8e). Pure functions, no I/O. A Python port of abba/web/src/clockModel.ts, tested against the shared
 gold set (demos/it-risk-register/clocks_gold.json), so the screen and the workflow cannot disagree.
 
 Nothing here decides that an incident is major or material: a person records that decision (the workflow major-incident), and only then do clocks exist. Nothing is sent to any regulator.

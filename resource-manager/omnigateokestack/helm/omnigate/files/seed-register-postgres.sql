@@ -1,4 +1,4 @@
--- IT-risk register vocabulary, Postgres (docs/agency-risk-register-plan.md, step 8a). Schema `register`: the category tree (L1 to L3), the four-value rating scale and the terms the screens use.
+-- IT-risk register vocabulary, Postgres (docs/abba-it-risk-register-plan.md, step 8a). Schema `register`: the category tree (L1 to L3), the four-value rating scale and the terms the screens use.
 -- Everything here is our reading of the meeting notes with Leo and of public frameworks. The framework columns (NIST CSF 2.0, ITIL 4, CIS Controls v8) are OUR mapping from general knowledge,
 -- NOT checked clause by clause: a risk partner should correct them. `status` says where each category came from: notes (the meeting tree), example (a public L1 to L3 example Leo pointed to),
 -- proposal (ours, for Leo to accept or move). Later steps add assessments (8b) to this schema. Read-only for the app user. Reload by dropping the schema.

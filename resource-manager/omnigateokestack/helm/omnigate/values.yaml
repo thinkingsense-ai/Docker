@@ -184,9 +184,9 @@ manufacturingDemo:
 # means demoDataset below rules, exactly as before. One pack, or all six, gives the same stack as the matching demoDataset; any other mix is deployed
 # the all-packs way (one connector per kind, schemas discovered) holding only the chosen packs. `python3 scripts/deploy_options.py resolve <packs>` says
 # what a selection costs.
-# `agency-risk` is a seventh, chart-only pack for the ABBA IT-risk screens: the schemas rca (incident cases), estate (a simulated estate) and register (the risk
+# `abba-it-risk` is a seventh, chart-only pack for the ABBA IT-risk screens: the schemas rca (incident cases), estate (a simulated estate) and register (the risk
 # taxonomy, register and notification rules), 27 more approved questions, and the embedding model so those questions are answered from the bank. It reads beside the IT &
-# operational risk pack and brings it in, so `demoDatasets: [agency-risk]` is IT risk plus the ABBA data. All invented data; it is not part of all-packs.
+# operational risk pack and brings it in, so `demoDatasets: [abba-it-risk]` is IT risk plus the ABBA data. All invented data; it is not part of all-packs.
 demoDatasets: []
 demoDataset: supply-chain
 # "all-packs" loads every demo pack at once -- supply chain, manufacturing, IT & operational risk, the Smithsonian Open Access sample, BOM & sourcing and Treasury -- behind
@@ -324,10 +324,10 @@ paymentWorkflow:
 # Opt-in second front end (off by default): ABBA, installed beside the Ask app. The layer's code and the built UI come from ConfigMaps and run on the stock python image, so there is
 # no image to publish. It signs people in with the app's own business-user logins and asks the app's internal address; a restart signs everyone out (sessions are in memory).
 # It gets its own public Service (the same allowed client addresses as the Ask app apply). The workflow screens need the commercial edition and the workflow engine (not wired here yet).
-agency:
+abba:
   enabled: false
   pythonImage: docker.io/library/python:3.12-slim   # the bootstrap Job and the workflow pod run on this
-  # The ABBA image (addons/thinking-layer/Dockerfile: the layer and the built UI), built by the Build Agency image workflow.
+  # The ABBA image (addons/thinking-layer/Dockerfile: the layer and the built UI), built by the Build ABBA image workflow.
   image: us-docker.pkg.dev/thinkingsense/omnigate/agency:0.1.3@sha256:adf81dd24da9161ea0748c0060670e7c9328427651f5771a87de6009f336e87a
   # HTTPS for ABBA, like the Ask app: a self-signed certificate is made at install (and kept across upgrades) unless secretName names your own kubernetes.io/tls Secret.
   tls:
@@ -344,11 +344,11 @@ agency:
     enabled: true
     grants: []
   # Commercial edition only. The ABBA workflows (incident brief, vulnerability exception, risk assessment, major-incident decision; the payment exception too with the Treasury pack)
-  # behind the app's own workflow API: one pod with a Temporal dev server, the worker and the gateway. Needs agency.enabled, the agency-risk pack, a signed licence and
+  # behind the app's own workflow API: one pod with a Temporal dev server, the worker and the gateway. Needs abba.enabled, the abba-it-risk pack, a signed licence and
   # omnigate.adminApiToken; excludes paymentWorkflow.gateway. Write-back is a dry run; recommendations come from the rules unless set to "model" (then omnigate.llmApiKey is used).
   workflows:
     enabled: false
-    # Built from demos/payment-workflow/Dockerfile by the Build Agency image workflow (the code, the Temporal SDK and the psql client).
+    # Built from demos/payment-workflow/Dockerfile by the Build ABBA image workflow (the code, the Temporal SDK and the psql client).
     image: us-docker.pkg.dev/thinkingsense/omnigate/agency-workflows:0.1.1@sha256:1876a2d324ff6776bbef96ac9b199543ba37bebe6736e13b36c54f36140ae493
     writeBack: dry-run
     recommendations: rules-only
@@ -357,11 +357,11 @@ agency:
     gatewayToken: ""            # empty derives one from omnigate.adminApiToken
     registerWriterPassword: ""  # empty derives one from omnigate.adminApiToken
   # The live feed: a small read-only pod reads 12 public news and advisory feeds every intervalMinutes and writes headlines (metadata only, no article text) into the rca feed tables,
-  # so Watch shows events under review and Sources shows each feed's health. Needs agency.enabled and the agency-risk pack; the pod needs the public internet (port 443). The publishers'
+  # so Watch shows events under review and Sources shows each feed's health. Needs abba.enabled and the abba-it-risk pack; the pod needs the public internet (port 443). The publishers'
   # reuse terms have not been read, so it is OFF by default. dbPassword empty = a random one kept across upgrades.
   feed:
     enabled: false
-    # Built from addons/feed-adapter/Dockerfile by the Build Agency image workflow.
+    # Built from addons/feed-adapter/Dockerfile by the Build ABBA image workflow.
     image: us-docker.pkg.dev/thinkingsense/omnigate/agency-feed:0.1.2@sha256:5ce51badba99bf1cef96610aabb7055eebdcd89666f10865603d9cccb8406c09
     intervalMinutes: 30
     dbPassword: ""

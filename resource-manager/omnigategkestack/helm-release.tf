@@ -151,42 +151,42 @@ resource "helm_release" "omnigate" {
     name  = "demoDataset"
     value = var.demo_dataset
   }
-  # ABBA (optional): the chart-only agency-risk pack is added to whatever demo data was chosen (all-packs means all six).
+  # ABBA (optional): the chart-only abba-it-risk pack is added to whatever demo data was chosen (all-packs means all six).
   set {
-    name  = "agency.enabled"
-    value = var.install_agency
+    name  = "abba.enabled"
+    value = var.install_abba
   }
   set {
-    name  = "agency.workflows.enabled"
-    value = var.agency_workflows
+    name  = "abba.workflows.enabled"
+    value = var.abba_workflows
   }
   set {
-    name  = "agency.feed.enabled"
-    value = var.agency_feed
+    name  = "abba.feed.enabled"
+    value = var.abba_feed
   }
   set {
-    name  = "agency.tour.readOnly"
-    value = var.agency_tour
+    name  = "abba.tour.readOnly"
+    value = var.abba_tour
   }
   dynamic "set" {
-    for_each = var.install_agency && var.agency_workflows_image != "" ? [1] : []
+    for_each = var.install_abba && var.abba_workflows_image != "" ? [1] : []
     content {
-      name  = "agency.workflows.image"
-      value = var.agency_workflows_image
+      name  = "abba.workflows.image"
+      value = var.abba_workflows_image
     }
   }
   dynamic "set" {
-    for_each = var.install_agency && var.agency_image != "" ? [1] : []
+    for_each = var.install_abba && var.abba_image != "" ? [1] : []
     content {
-      name  = "agency.image"
-      value = var.agency_image
+      name  = "abba.image"
+      value = var.abba_image
     }
   }
   dynamic "set" {
-    for_each = var.install_agency ? [1] : []
+    for_each = var.install_abba ? [1] : []
     content {
       name  = "demoDatasets"
-      value = "{${var.demo_dataset == "all-packs" ? "supply-chain,manufacturing,it-risk,smithsonian,bom,treasury" : var.demo_dataset},agency-risk}"
+      value = "{${var.demo_dataset == "all-packs" ? "supply-chain,manufacturing,it-risk,smithsonian,bom,treasury" : var.demo_dataset},abba-it-risk}"
     }
   }
   set {

@@ -1,6 +1,6 @@
 # Feed adapter
 
-Reads public RSS and Atom feeds every 30 minutes, keeps what a short set of readable rules calls a possible AI-hacking story, groups headlines about one event into a **candidate**, and writes it all into the `rca` tables (design: `docs/agency-it-risk-flow.md`, section 5). **Watch** lists the candidates and **Sources** shows each feed's health, both through approved questions the Server answers as the signed-in person.
+Reads public RSS and Atom feeds every 30 minutes, keeps what a short set of readable rules calls a possible AI-hacking story, groups headlines about one event into a **candidate**, and writes it all into the `rca` tables (design: `docs/abba-it-risk-flow.md`, section 5). **Watch** lists the candidates and **Sources** shows each feed's health, both through approved questions the Server answers as the signed-in person.
 
 It is a lead finder, not an analyst. It never traces, grades or publishes anything: a person opens a candidate, and the trace step (find the primary source, grade each link) is **not built yet**. A news headline is only ever a lead, never evidence of a cause.
 
@@ -31,7 +31,7 @@ Off unless added (it reads the internet). From the repository root, with a stack
 docker compose --project-directory . -f <pack compose> -f demos/it-risk-rca/docker-compose.rca.yml -f addons/feed-adapter/docker-compose.feed.yml up --build
 ```
 
-The local sandbox adds it with `AGENCY_FEED=on agency/local/up.sh`. One pass without the loop: `python adapter.py --once`. Tests (no network, no database): `python3 -m unittest discover -s addons/feed-adapter/tests`.
+The local sandbox adds it with `ABBA_FEED=on abba/local/up.sh`. One pass without the loop: `python adapter.py --once`. Tests (no network, no database): `python3 -m unittest discover -s addons/feed-adapter/tests`.
 
 ## Known limits
 
