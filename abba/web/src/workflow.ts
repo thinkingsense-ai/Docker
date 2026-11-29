@@ -117,3 +117,20 @@ export function ruleLabel(r: Rule): string {
   if (r.name === 'allowed_actions') return 'Allowed:'
   return `${r.passed ? 'Passed' : 'Failed'} ${r.name.replace(/_/g, ' ')}:`
 }
+
+export interface ChainStep { n: number; role: string; by?: string; state: 'done' | 'next' | 'waiting' }
+/** The approval chain of an incident run, from the evidence line "1 Reviewer then 2 Control owner": who has approved each step so far, and which step is next. Empty for a run with no chain. */
+export function chainSteps(r: Run): ChainStep[] {
+  const raw = r.evidence?.approval_chain
+  if (typeof raw !== 'string' || !raw.trim()) return []
+  const roles = raw.replace(/\s*\(if published\)\s*$/, '').split(' then ').map((x) => x.replace(/^\d+\s+/, '').trim()).filter(Boolean)
+  return roles.map((role, i) => ({ n: i + 1, role, by: r.approvals[i]?.user, state: i < r.approvals.length ? 'done' as const : i === r.approvals.length && r.stage === 'awaiting_approval' ? 'next' as const : 'waiting' as const }))
+}
+
+export interface Assignment { control: string; to: string; due: string; because: string }
+/** The proposed assignments of an incident run, from the evidence line "control to owner, due 2026-12-29 (reason); ...". Unreadable pieces are skipped, not guessed. */
+export function assignments(r: Run): Assignment[] {
+  const raw = r.evidence?.assignment
+  if (typeof raw !== 'string') return []
+  return raw.split('; ').map((p) => /^(.+?) to (.+?), due (\d{4}-\d{2}-\d{2}) \((.*)\)$/.exec(p.trim())).filter((m): m is RegExpExecArray => !!m).map((m) => ({ control: m[1], to: m[2], due: m[3], because: m[4] }))
+}

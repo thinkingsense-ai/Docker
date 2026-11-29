@@ -68,10 +68,19 @@ def build_rca_call(action: dict) -> dict:
     body = {k: action[k] for k in ("claim_id", "case_id", "brief_digest", "exposure_level", "exposure_set_by", "payload_hash", "approvers", "waiting_for") if k in action}
     return {"method": "POST", "path": "/briefs/%s/%s" % (action["case_id"], path), "body": body, "idempotency_key": action["idempotency_key"]}
 
+def build_assignment_calls(action: dict) -> list:
+    """The calls that would assign each control fix to its owner role: one per assignment of an approved publish, none otherwise."""
+    if action.get("type") != "publish": return []
+    return [{"method": "POST", "path": "/assignments", "body": {"case_id": action["case_id"], "control": a["control"], "assign_to": a["assign_to"], "due_date": a["due_date"], "brief_digest": action["brief_digest"],
+             "approvers": action.get("approvers", [])}, "idempotency_key": "%s-assign-%d" % (action["idempotency_key"], i + 1)} for i, a in enumerate(action.get("assignments", []))]
+
 @activity.defn
 def rca_write_back(action: dict) -> dict:
-    """Always a dry run: no distribution or briefing tool is connected, so the exact call is recorded and nothing is sent, whatever WRITE_BACK says."""
-    return {"mode": "dry-run", "would_send": build_rca_call(action), "note": "not sent: no briefing or distribution tool is connected"}
+    """Always a dry run: no distribution, briefing or ticketing tool is connected, so the exact calls (the publish, then one assignment per control) are recorded and nothing is sent, whatever WRITE_BACK says."""
+    out = {"mode": "dry-run", "would_send": build_rca_call(action), "note": "not sent: no briefing, distribution or ticketing tool is connected"}
+    extra = build_assignment_calls(action)
+    if extra: out["also_would_send"] = extra
+    return out
 
 @activity.defn
 def assess_gather_facts(system_id: int) -> dict:

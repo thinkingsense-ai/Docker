@@ -59,7 +59,9 @@ def _rules(gate):
 def _call(wb):
     s = (wb or {}).get("would_send") or (wb or {}).get("sent") or {}
     target = s.get("path") or s.get("url") or ""
-    return ("%s %s" % (s.get("method", "POST"), target)).strip()
+    out = ("%s %s" % (s.get("method", "POST"), target)).strip()
+    for x in (wb or {}).get("also_would_send") or []: out += "; %s %s" % (x.get("method", "POST"), x.get("path", ""))
+    return out
 
 
 def to_run(rid, st, requested=2, created=None, updated=None):

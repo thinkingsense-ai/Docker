@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { Working, useBusySince } from './Elapsed'
 import { api, ask, ApiError } from './api'
 import { BRIEF_PACK, records, type Table } from './rcaBrief'
 import { CLOCKS_QUESTIONS, computeClocks, leftText, type ClockRule } from './clockModel'
@@ -13,6 +14,7 @@ export default function Clocks({ me, canStart, defs, answers, onAnswers, onSigne
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const abort = useRef<AbortController | null>(null)
+  const since = useBusySince(busy)
   const [runs, setRuns] = useState<Record<string, Run>>({})
   const [sending, setSending] = useState<string | null>(null)
   const [sendErr, setSendErr] = useState<Record<string, string>>({})
@@ -56,6 +58,7 @@ export default function Clocks({ me, canStart, defs, answers, onAnswers, onSigne
           <button className="primary" data-tour="clocks-load" onClick={load} disabled={busy}>{busy ? 'Loading…' : answers ? 'Refresh' : 'Load the incidents'}</button>
           {busy && <button onClick={() => abort.current?.abort()}>Cancel</button>}
         </div>
+        {busy && <Working what={'Loading the incidents'} since={since} />}
         {err && <p role="alert" className="error">{err}</p>}
       </header>
       {answers && declared.length > 0 && <p className="small">Regulators this firm declared: {declared.join(', ')}. A person declares applicability; the product does not work it out.</p>}

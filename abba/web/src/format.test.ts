@@ -63,3 +63,24 @@ describe('emptyNote', () => {
   it('says so when nothing at all came back', () => { expect(emptyNote([], [], '  ')).toMatch(/returned nothing/) })
   it('leaves text-only answers and real results alone', () => { expect(emptyNote([], [], 'I do not have data about that.')).toBeNull(); expect(emptyNote(['a'], [['1']], '')).toBeNull() })
 })
+
+import { elapsedText, slowHint } from './format'
+describe('elapsed time and the slow hint', () => {
+  it('shows no clock for a quick answer, then seconds, then minutes', () => {
+    expect(elapsedText(0)).toBe(''); expect(elapsedText(4)).toBe(''); expect(elapsedText(5)).toBe('5 s'); expect(elapsedText(59)).toBe('59 s'); expect(elapsedText(60)).toBe('1 min 0 s'); expect(elapsedText(125)).toBe('2 min 5 s')
+  })
+  it('stays quiet for 20 seconds, then says a slow load is not stuck, then offers to cancel', () => {
+    expect(slowHint(19)).toBe(''); expect(slowHint(20)).toMatch(/not stuck/); expect(slowHint(89)).toMatch(/not stuck/); expect(slowHint(90)).toMatch(/cancel or refresh/)
+  })
+})
+
+import { generalQuestion } from './format'
+describe('a general question that is not about data', () => {
+  it('is recognised from the Server\'s wording and keeps what the model said', () => {
+    const msg = 'the model did not return a SQL query for this question -- it said: "I cannot answer this from the given schema: the question asks about the system\'s capabilities."'
+    expect(generalQuestion(msg)).toEqual({ said: 'I cannot answer this from the given schema: the question asks about the system\'s capabilities.' })
+  })
+  it('leaves every other error alone', () => {
+    expect(generalQuestion('NL2SQL local LLM call failed: null')).toBeNull(); expect(generalQuestion('')).toBeNull()
+  })
+})

@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { Working, useBusySince } from './Elapsed'
 import { ask, ApiError } from './api'
 import { BRIEF_PACK, type Table } from './rcaBrief'
 import { LEVELS, QUESTIONS, RULES, THRESHOLDS, exposureText, rate, type Key, type QScore } from './exposureModel'
@@ -29,6 +30,7 @@ export default function Exposure({ answers, onAnswers, onSignedOut }: { answers:
   const [err, setErr] = useState('')
   const [copied, setCopied] = useState(false)
   const abort = useRef<AbortController | null>(null)
+  const since = useBusySince(step !== null)
 
   const run = useCallback(async () => {
     setErr(''); setCopied(false); abort.current = new AbortController()
@@ -62,6 +64,7 @@ export default function Exposure({ answers, onAnswers, onSignedOut }: { answers:
           {step !== null && <button onClick={() => abort.current?.abort()}>Cancel</button>}
           {r && <><button data-tour="exposure-done" onClick={copy}>{copied ? 'Copied' : 'Copy as text'}</button><button onClick={() => window.print()}>Print</button></>}
         </div>
+        {step !== null && <Working what={`Asking the approved questions as you: question ${(step ?? 0) + 1} of 5`} since={since} />}
         {err && <p role="alert" className="error">{err}</p>}
       </header>
       {!r && step === null && <ol className="plain muted">{QUESTIONS.map((q) => <li key={q.key}>{q.text}</li>)}</ol>}

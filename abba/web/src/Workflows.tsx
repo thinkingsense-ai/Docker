@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from './api'
-import { approvalLine, assessmentStage, assessmentWords, dryRunLine, incidentRejection, incidentStage, incidentWords, isAssessment, isIncident, isMajor, majorStage, majorWords, reasonText, ruleLabel, shortHash, stageLabel, TERMINAL, type Decisions, type Run } from './workflow'
+import { approvalLine, assignments, chainSteps, assessmentStage, assessmentWords, dryRunLine, incidentRejection, incidentStage, incidentWords, isAssessment, isIncident, isMajor, majorStage, majorWords, reasonText, ruleLabel, shortHash, stageLabel, TERMINAL, type Decisions, type Run } from './workflow'
 
 interface Props { initial: Run; me: string; onSignedOut: () => void; onChange?: (run: Run) => void }
 
@@ -51,7 +51,8 @@ export function RunCard({ initial, me, onSignedOut, onChange }: Props) {
   const asm = isAssessment(run); const mj = isMajor(run); const inc = isIncident(run) || asm || mj; const words = mj ? majorWords() : asm ? assessmentWords(run) : incidentWords(run)
   const stageText = (st: string) => (mj ? majorStage(run, st) : asm ? assessmentStage(run, st) : inc ? incidentStage(run, st) : stageLabel(st))
   const order = run.stageOrder?.length ? run.stageOrder : ['facts', 'rules', 'recommendation', 'awaiting_approval', 'approved', 'written_back']
-  const evidence = Object.entries(run.evidence ?? {}).filter(([k]) => k !== 'definition' && k !== 'key')
+  const evidence = Object.entries(run.evidence ?? {}).filter(([k]) => !['definition', 'key', 'assignment', 'approval_chain'].includes(k))
+  const chain = chainSteps(run); const assigned = assignments(run)
 
   return (
     <article className="run" data-tour="wf-card" data-stage={run.stage} aria-label={`${run.title} ${run.key}`}>
@@ -64,6 +65,24 @@ export function RunCard({ initial, me, onSignedOut, onChange }: Props) {
       </ol>
       {evidence.length > 0 && simulated && <p className="muted small">These values come from the local simulator's example data, not from this payment.</p>}
       {evidence.length > 0 && <dl className="facts small">{evidence.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl>}
+      {assigned.length > 0 && (
+        <div className="assignment" aria-label="Proposed action">
+          <strong>Proposed action</strong>
+          <ul className="plain small">{assigned.map((a) => <li key={a.control}>Assign <strong>{a.control}</strong> to <strong>{a.to}</strong>, due <strong>{a.due}</strong> <span className="muted">({a.because})</span></li>)}</ul>
+          <p className="muted small">Nothing is created in a ticketing tool: approving records the call as a dry run.</p>
+        </div>
+      )}
+      {chain.length > 0 && (
+        <div className="chain" aria-label="Approval chain" data-tour="wf-chain">
+          <strong>Approval chain</strong>
+          <ol className="chain-steps">{chain.map((s) => (
+            <li key={s.n} className={s.state} aria-current={s.state === 'next' ? 'step' : undefined}>
+              <span className="mark" aria-hidden>{s.state === 'done' ? '✓' : s.n}</span>
+              <span className="what"><strong>{s.role}</strong>{s.by ? <> approved: {s.by}</> : s.state === 'next' ? <> <span className="muted">next to approve</span></> : <> <span className="muted">after the step before</span></>}</span>
+            </li>))}
+          </ol>
+        </div>
+      )}
       {run.rules.length > 0 && <ul className="rules small" aria-label="Rules">{run.rules.map((r, i) => <li key={r.name + i}><strong>{ruleLabel(r)}</strong> {r.detail}</li>)}</ul>}
       {run.recommendation && (
         <p className="rec"><strong>Recommendation: {run.recommendation.action}.</strong> {run.recommendation.reason}{' '}

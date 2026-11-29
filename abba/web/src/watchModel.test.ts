@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CIA_QUESTION, actionFor, claimLabel, composeWatch, statusText } from './watchModel'
+import { CIA_QUESTION, actionFor, claimLabel, composeWatch, stageDots, statusText, watchSummary } from './watchModel'
 
 const cols = ['candidate_id', 'title', 'claim_type', 'status', 'first_seen', 'summary', 'verdict', 'open_incidents', 'incidents', 'sources']
 const rows = [
@@ -60,5 +60,17 @@ describe('a case is routed by its case id', () => {
   })
   it('still opens the brief for the November cluster', () => {
     expect(actionFor({ ...base, caseId: 'nov-2026-cluster' })).toEqual({ kind: 'brief' })
+  })
+})
+
+describe('watchSummary and stageDots', () => {
+  const c = (status: 'traced' | 'not_yet_traced', open = 0) => ({ id: 'x', caseId: '', title: '', claimType: 'ai-adjacent', status, firstSeen: '', summary: '', verdict: '', openIncidents: open, incidents: 0, sources: 0, leadSource: '', leadUrl: '' })
+  it('counts traced and untested events and the incidents still open', () => {
+    expect(watchSummary([c('traced', 2), c('traced', 0), c('not_yet_traced', 5)])).toEqual({ total: 3, traced: 2, untested: 1, openIncidents: 2 })
+    expect(watchSummary([])).toEqual({ total: 0, traced: 0, untested: 0, openIncidents: 0 })
+  })
+  it('marks root cause done only for a traced event, and never claims an action', () => {
+    expect(stageDots(c('traced')).map((d) => d.done)).toEqual([true, true, false])
+    expect(stageDots(c('not_yet_traced')).map((d) => d.done)).toEqual([true, false, false])
   })
 })
