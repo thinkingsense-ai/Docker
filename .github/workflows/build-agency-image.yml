@@ -1,6 +1,7 @@
 # Builds the three Agency images and publishes them to Google Artifact Registry (the public `omnigate` repository the app image already uses, so there is no visibility step): `agency` (the thinking layer and the built UI: addons/thinking-layer/Dockerfile) and `agency-workflows`
 # (the workflow worker and gateway with the Temporal SDK and the psql client: demos/payment-workflow/Dockerfile), which is public and needs no secret beyond the
-# workflow's own token. The cloud stacks run it as `agency.image`. It is not tied to an app release: run it by hand, or push a tag `agency-image-vX.Y.Z`.
+# workflow's own token. The cloud stacks run it as `agency.image`. It builds on every app release (tag vX.Y.Z, the image tag is the app version, so the pair is named by one number),
+# and can still be run by hand or by pushing a tag `agency-image-vX.Y.Z` for an ABBA-only fix. After it, `scripts/release.sh abba <version>` pins the digests (see RELEASING.md).
 #   Actions > Build Agency image > Run workflow (tag: 0.1.1, push on), or: git tag agency-image-v0.1.1 && git push origin agency-image-v0.1.1
 # Multi-architecture (amd64 and arm64: the stacks run on Graviton, Ampere and x86 nodes). It needs the repository secret GAR_SERVICE_ACCOUNT_KEY that the Build images workflow uses (a service account
 # with Artifact Registry Writer on the omnigate repository). The step summary prints the digest to pin in the charts' values (agency.image, agency.workflows.image).
@@ -18,12 +19,15 @@ on:
         default: false
   push:
     tags: ["agency-image-v*"]
+  release:
+    types: [published]   # app releases only: the job below skips stack releases (eks-stack-v*, ...)
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -40,8 +44,13 @@ jobs:
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_PUSH: ${{ inputs.push }}
           REF_NAME: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          if [ "$EVENT" = workflow_dispatch ]; then tag="$INPUT_TAG"; push="$INPUT_PUSH"; else tag="${REF_NAME#agency-image-v}"; push=true; fi
+          case "$EVENT" in
+            workflow_dispatch) tag="$INPUT_TAG"; push="$INPUT_PUSH" ;;
+            release) tag="${RELEASE_TAG#v}"; push=true ;;
+            *) tag="${REF_NAME#agency-image-v}"; push=true ;;
+          esac
           printf '%s' "$tag" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || { echo "::error::'$tag' is not a version like 0.1.1"; exit 1; }
           { echo "tag=$tag"; echo "push=$push"; } >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@v3

@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Keep the ABBA images and the app release they ship with as one named pair. See RELEASING.md.
+
+  scripts/abba-pair.py check            the charts' image pins equal abba-pair.json, and the app pin has not moved past it
+  scripts/abba-pair.py pin 0.10.26      look up the digests of the three images tagged 0.10.26 (Build Agency image runs on each
+                                        app release), rewrite the pins in scripts/sync-agency-addon.py and abba-pair.json,
+                                        then run scripts/sync-agency-addon.py to copy them into the four charts
+
+`pin` needs `docker buildx` and network access to the public registry. It never marks the pair verified: the clean-room run is a person's.
+"""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PAIR = ROOT / "abba-pair.json"
+SYNC = ROOT / "scripts" / "sync-agency-addon.py"
+REGISTRY = "us-docker.pkg.dev/thinkingsense/omnigate"
+NAMES = {"agency": "AGENCY_IMAGE", "agency-workflows": "WORKFLOWS_IMAGE", "agency-feed": "FEED_IMAGE"}
+REF = re.compile(r"^" + re.escape(REGISTRY) + r"/(agency|agency-workflows|agency-feed):[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?@sha256:[0-9a-f]{64}$")
+
+
+def sync_pins(text):
+    out = {}
+    for name, const in NAMES.items():
+        m = re.search(r'(?m)^' + const + r' = "([^"]+)"$', text)
+        if not m:
+            raise SystemExit("%s not found in scripts/sync-agency-addon.py" % const)
+        out[name] = m.group(1)
+    return out
+
+
+def app_pin():
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "version-pins.py"), "check"], capture_output=True, text=True)
+    pins = sorted({line.split()[1] for line in r.stdout.splitlines() if line.startswith("core ")})
+    if len(pins) != 1:
+        raise SystemExit("the core app pins disagree or are missing (scripts/version-pins.py check): %s" % pins)
+    return pins[0]
+
+
+def vkey(v):
+    return tuple(int(x) for x in v.lstrip("v").split("-")[0].split("."))
+
+
+def check():
+    pair = json.loads(PAIR.read_text())
+    problems = []
+    pins = sync_pins(SYNC.read_text())
+    for name, ref in pair["images"].items():
+        if not REF.match(ref) or not ref.startswith(REGISTRY + "/" + name + ":"):
+            problems.append("abba-pair.json: %s is not a pinned reference: %s" % (name, ref))
+        if pins.get(name) != ref:
+            problems.append("%s: scripts/sync-agency-addon.py pins %s but abba-pair.json says %s" % (name, pins.get(name), ref))
+    if set(pair["images"]) != set(NAMES):
+        problems.append("abba-pair.json must list exactly %s" % sorted(NAMES))
+    app = app_pin()
+    if vkey(app) > vkey(pair["app"]):
+        problems.append("the app is pinned at %s but the ABBA pair was last cut for %s: run `scripts/release.sh abba %s` once the Build Agency image run for it has finished" % (app, pair["app"], app.lstrip("v")))
+    if vkey(app) < vkey(pair["app"]):
+        problems.append("abba-pair.json names a newer app (%s) than the pins (%s)" % (pair["app"], app))
+    if problems:
+        print("\n".join(problems))
+        return 1
+    print("ABBA pair in step with the app: %s" % pair["app"])
+    return 0
+
+
+def digest(image):
+    r = subprocess.run(["docker", "buildx", "imagetools", "inspect", image, "--format", "{{json .Manifest.Digest}}"], capture_output=True, text=True)
+    d = r.stdout.strip().strip('"')
+    if r.returncode != 0 or not re.fullmatch(r"sha256:[0-9a-f]{64}", d):
+        raise SystemExit("could not read the digest of %s (is the Build Agency image run for it finished?): %s" % (image, (r.stderr or r.stdout).strip()))
+    return d
+
+
+def pin(version):
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise SystemExit("version must look like 0.10.26")
+    refs = {name: "%s/%s:%s@%s" % (REGISTRY, name, version, digest("%s/%s:%s" % (REGISTRY, name, version))) for name in NAMES}
+    text = SYNC.read_text()
+    for name, const in NAMES.items():
+        text, n = re.subn(r'(?m)^' + const + r' = "[^"]+"$', lambda _m: '%s = "%s"' % (const, refs[name]), text)
+        if n != 1:
+            raise SystemExit("%s not found exactly once in scripts/sync-agency-addon.py" % const)
+    SYNC.write_text(text)
+    PAIR.write_text(json.dumps({"_note": json.loads(PAIR.read_text())["_note"], "app": "v" + version, "images": refs, "verified": []}, indent=2) + "\n")
+    subprocess.run([sys.executable, str(SYNC)], check=True)
+    print("pinned the pair for v%s; verified is empty until a clean-room run says otherwise" % version)
+    return 0
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a == ["check"]:
+        sys.exit(check())
+    if len(a) == 2 and a[0] == "pin":
+        sys.exit(pin(a[1]))
+    print(__doc__)
+    sys.exit(2)

@@ -179,8 +179,12 @@ snippets. Each stack's README has its own "Publishing a release" section.
 moves nothing until the pins are bumped and the stacks are re-released):
 
 1. Merge the pin PR ("Bump pins to vX.Y.Z", opened by the Build images workflow) after the clean-room checks.
+   **ABBA images:** publishing the app release also starts *Build Agency image*, which builds `agency`, `agency-workflows` and `agency-feed` tagged with the app's own version.
+   Once it has finished, `scripts/release.sh abba X.Y.Z` pins their digests in the four charts and in `abba-pair.json` and opens a PR (it never merges it). The clean-room run
+   (`verify-secure-deploy.sh`, `verify-agency.sh`) is on the pair, then a person sets `verified` in `abba-pair.json` and merges. `scripts/abba-pair.py check` (also in the Agency add-on checks below)
+   fails when the app pin has moved past the pair. For an ABBA-only fix between app releases, run the workflow by hand or push `agency-image-vX.Y.Z` and use `scripts/abba-pair.py pin`.
    Also run the Agency add-on checks, which fail if a chart copy or the built UI has drifted from its source:
-   `scripts/sync-agency-addon.py --check` (the four charts; it also checks `agency/chart/web.tgz` against `agency/web`, rebuild with `scripts/agency_bundle.py build`),
+   `scripts/abba-pair.py check`, `scripts/sync-agency-addon.py --check` (the four charts; it also checks `agency/chart/web.tgz` against `agency/web`, rebuild with `scripts/agency_bundle.py build`),
    `python3 -m unittest discover -s packs`, `python3 agency/chart/tests/test_bootstrap.py`, `test_values.py` and `test_release_size.py` (each needs helm), and the AWS deployer's `python3 resource-manager/omnigateeksstack/helm-deployer-lambda/test_handler.py`.
    After a clean-room deploy with Agency on, run `scripts/verify-agency.sh <agency-url> <user> <password>`.
 2. **Move the self-pins** to the stack release about to be cut, in one PR per stack, and merge it **before tagging**:
