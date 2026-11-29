@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Keep the ABBA images and the app release they ship with as one named pair. See RELEASING.md.
 
-  scripts/abba-pair.py check            the charts' image pins equal abba-pair.json, and the app pin has not moved past it
+  scripts/abba-pair.py check [--warn-if-behind] [--require-verified]
+                                        the charts' image pins equal abba-pair.json, and the app pin has not moved past it.
+                                        --warn-if-behind turns "the app moved past the pair" into a warning (for the "Bump pins" PR, which has to merge first);
+                                        --require-verified also fails unless a verified entry covers exactly the pinned image digests (the gate before a stack release)
   scripts/abba-pair.py pin 0.10.26 [--only abba abba-agents]
                                         look up the digests of the three images tagged 0.10.26 (or of the named ones only; the rest keep their pins) (Build ABBA image runs on each
                                         app release), rewrite the pins in scripts/sync-abba-addon.py and abba-pair.json,
@@ -45,7 +48,7 @@ def vkey(v):
     return tuple(int(x) for x in v.lstrip("v").split("-")[0].split("."))
 
 
-def check():
+def check(warn_if_behind=False, require_verified=False):
     pair = json.loads(PAIR.read_text())
     problems = []
     pins = sync_pins(SYNC.read_text())
@@ -58,9 +61,15 @@ def check():
         problems.append("abba-pair.json must list exactly %s" % sorted(NAMES))
     app = app_pin()
     if vkey(app) > vkey(pair["app"]):
-        problems.append("the app is pinned at %s but the ABBA pair was last cut for %s: run `scripts/release.sh abba %s` once the Build ABBA image run for it has finished" % (app, pair["app"], app.lstrip("v")))
+        behind = "the app is pinned at %s but the ABBA pair was last cut for %s: run `scripts/release.sh abba %s` once the Build ABBA image run for it has finished" % (app, pair["app"], app.lstrip("v"))
+        if warn_if_behind: print("::warning::" + behind)       # shown on the run, not a failure: the pins PR merges first, the ABBA pin PR after it
+        else: problems.append(behind)
     if vkey(app) < vkey(pair["app"]):
         problems.append("abba-pair.json names a newer app (%s) than the pins (%s)" % (pair["app"], app))
+    if require_verified:
+        digests = {n: r.split("@")[-1] for n, r in pair["images"].items()}
+        if not any(v.get("images") == digests for v in pair.get("verified", [])):
+            problems.append("abba-pair.json: no verified entry covers exactly the pinned images. Deploy the pair, run scripts/verify-secure-deploy.sh and scripts/verify-abba.sh, then record the entry")
     if problems:
         print("\n".join(problems))
         return 1
@@ -97,8 +106,8 @@ def pin(version, only=None):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a == ["check"]:
-        sys.exit(check())
+    if a and a[0] == "check" and set(a[1:]) <= {"--warn-if-behind", "--require-verified"}:
+        sys.exit(check("--warn-if-behind" in a, "--require-verified" in a))
     if len(a) >= 2 and a[0] == "pin" and (len(a) == 2 or a[2] == "--only" and len(a) > 3):
         sys.exit(pin(a[1], a[3:] or None))
     print(__doc__)
