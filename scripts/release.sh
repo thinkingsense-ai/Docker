@@ -198,6 +198,9 @@ phase_stacks() {
   cd "$DOCKER_DIR"
   run git checkout -q main
   run git pull -q origin main
+  # What customers get is the pinned ABBA pair, so it must match the app and have been checked on a deploy (RELEASING.md, "ABBA images")
+  say "checking the ABBA pair: pinned for this app, and verified"
+  run python3 scripts/abba-pair.py check --require-verified || { echo "stop: finish the ABBA step first (scripts/release.sh abba $version, then verify the pair and record it in abba-pair.json)" >&2; exit 1; }
   local branch="self-pins-$version"
   run git checkout -q -b "$branch"
   run python3 scripts/version-pins.py bump-self eks "v$eks"

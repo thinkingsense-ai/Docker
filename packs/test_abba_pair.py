@@ -60,6 +60,23 @@ class PairCheck(unittest.TestCase):
     def test_the_reference_accepts_a_release_candidate_tag(self):
         self.assertTrue(abba.REF.match(abba.REGISTRY + "/abba:0.10.25-rc.1@sha256:" + "a" * 64))
 
+    def test_the_pins_pr_may_merge_first_so_behind_is_only_a_warning_there(self):
+        self.write(); abba.app_pin = lambda: "v0.10.99"
+        self.assertEqual(abba.check(warn_if_behind=True), 0)
+        self.assertEqual(abba.check(), 1)
+
+    def test_a_warning_never_hides_a_real_mismatch(self):
+        self.pair["images"]["abba"] = self.pair["images"]["abba"][:-4] + "0000"; self.write(); abba.app_pin = lambda: "v0.10.99"
+        self.assertEqual(abba.check(warn_if_behind=True), 1)
+
+    def test_require_verified_needs_an_entry_for_exactly_the_pinned_images(self):
+        self.write()
+        self.assertEqual(abba.check(require_verified=True), 0)                       # the repository's own pair is recorded as verified
+        self.pair["verified"] = []; self.write(); self.assertEqual(abba.check(require_verified=True), 1)
+        digests = {n: r.split("@")[-1] for n, r in self.pair["images"].items()}
+        self.pair["verified"] = [{"images": dict(digests, abba="sha256:" + "0" * 64)}]; self.write(); self.assertEqual(abba.check(require_verified=True), 1)
+        self.pair["verified"] = [{"images": digests}]; self.write(); self.assertEqual(abba.check(require_verified=True), 0)
+
     def test_versions_compare_as_numbers(self):
         self.assertGreater(abba.vkey("v0.10.100"), abba.vkey("v0.10.25"))
 

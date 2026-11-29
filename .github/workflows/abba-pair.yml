@@ -1,0 +1,33 @@
+# Keeps the ABBA images and the app release they ship with as one named pair (abba-pair.json, scripts/abba-pair.py, RELEASING.md "ABBA images").
+#
+# On every pull request and every push to main it runs the pair check: the charts' image pins must equal abba-pair.json, and the app pin must not have moved past the pair.
+# The "Bump pins" PR (branch pins-vX.Y.Z) has to merge BEFORE the ABBA pin PR, so for that branch "the app moved past the pair" is a warning on the run, not a failure.
+# After it merges, main is red here until the ABBA pin PR merges: that is the reminder. The hard gate before customers get anything is in scripts/release.sh stacks, which also
+# requires a verified entry for exactly the pinned images.
+name: ABBA pair
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pair:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pair is pinned and in step with the app
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          flags=""
+          case "$HEAD_REF" in pins-*) flags="--warn-if-behind" ;; esac
+          python3 scripts/abba-pair.py check $flags
+      - name: The four charts match their source
+        run: python3 scripts/sync-abba-addon.py --check
+      - name: The pair tests
+        run: python3 -m unittest discover -s packs -p "test_abba_pair.py"
