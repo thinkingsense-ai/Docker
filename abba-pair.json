@@ -2,9 +2,9 @@
   "_note": "The ABBA images the charts pin, and the app release they were last run against. `scripts/abba-pair.py check` fails if the charts' pins and this file disagree, or if the app pin has moved past `app` without the pair being re-pinned. `scripts/release.sh abba <version>` rewrites it. `verified` is set by a person after the clean-room run (scripts/verify-secure-deploy.sh and scripts/verify-abba.sh), never by a script.",
   "app": "v0.10.25",
   "images": {
-    "abba": "us-docker.pkg.dev/thinkingsense/omnigate/agency:0.1.3@sha256:adf81dd24da9161ea0748c0060670e7c9328427651f5771a87de6009f336e87a",
-    "abba-agents": "us-docker.pkg.dev/thinkingsense/omnigate/agency-workflows:0.1.1@sha256:1876a2d324ff6776bbef96ac9b199543ba37bebe6736e13b36c54f36140ae493",
-    "abba-feeds": "us-docker.pkg.dev/thinkingsense/omnigate/agency-feed:0.1.2@sha256:5ce51badba99bf1cef96610aabb7055eebdcd89666f10865603d9cccb8406c09"
+    "abba": "us-docker.pkg.dev/thinkingsense/omnigate/abba:0.10.25@sha256:9f05ac8644ae150f6e4394b30f54ce8333aaac850dc0b9fa9ebb14c9f14f633e",
+    "abba-agents": "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.25@sha256:5c6e735e2757e2ee35fe38a04982df33261f934d8fcc2313dee1682068969791",
+    "abba-feeds": "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:0.10.25@sha256:9ac117b5ac5b07e1e37a370267d29ca361e3a3d6f4b32b8b61cefb612d847302"
   },
   "verified": []
 }

@@ -21,9 +21,9 @@ DATA = [("seed-rca-postgres.sql", "demos/it-risk-rca/seed-rca-postgres.sql"), ("
         ("demo-questions-rca.json", "demos/it-risk-rca/demo-questions-rca.json"), ("demo-questions-estate.json", "demos/it-risk-estate/demo-questions-estate.json"),
         ("demo-questions-priorities.json", "demos/it-risk-estate/demo-questions-priorities.json"), ("demo-questions-register.json", "demos/it-risk-register/demo-questions-register.json")]
 # The published images, pinned by digest (Build ABBA image run 45315200946, tag 0.1.0, built from addons/thinking-layer and demos/payment-workflow). Update both after each publish.
-ABBA_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/agency:0.1.3@sha256:adf81dd24da9161ea0748c0060670e7c9328427651f5771a87de6009f336e87a"
-WORKFLOWS_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/agency-workflows:0.1.1@sha256:1876a2d324ff6776bbef96ac9b199543ba37bebe6736e13b36c54f36140ae493"
-FEED_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/agency-feed:0.1.2@sha256:5ce51badba99bf1cef96610aabb7055eebdcd89666f10865603d9cccb8406c09"
+ABBA_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/abba:0.10.25@sha256:9f05ac8644ae150f6e4394b30f54ce8333aaac850dc0b9fa9ebb14c9f14f633e"
+WORKFLOWS_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.25@sha256:5c6e735e2757e2ee35fe38a04982df33261f934d8fcc2313dee1682068969791"
+FEED_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:0.10.25@sha256:9ac117b5ac5b07e1e37a370267d29ca361e3a3d6f4b32b8b61cefb612d847302"
 def values(annotations):
     ann = "".join('      %s: "%s"\n' % (k, v) for k, v in annotations.items())
     return '''
@@ -127,16 +127,16 @@ def main(check):
                 assert "\n  # Where browsers reach ABBA" in v, vp
                 v = v.replace("\n  # Where browsers reach ABBA", "\n  # HTTPS for ABBA, like the Ask app: a self-signed certificate is made at install (and kept across upgrades) unless secretName names your own kubernetes.io/tls Secret.\n  tls:\n    enabled: true\n    secretName: \"\"\n  # Where browsers reach ABBA", 1)
                 open(vp, "w").write(v)
-        if "\n  workflows:\n    enabled: false" in v and "omnigate-abba-agents" not in v and not re.search(r"omnigate/(?:abba-agents|agency-workflows)", v):
+        if "\n  workflows:\n    enabled: false" in v and "omnigate-abba-agents" not in v and not re.search(r"omnigate/abba-agents", v):
             bad.append(os.path.relpath(vp, ROOT))
             if not check:
-                v = v.replace("\n  workflows:\n    enabled: false\n", "\n  workflows:\n    enabled: false\n    # Built from demos/payment-workflow/Dockerfile by the Build ABBA image workflow (the code, the Temporal SDK and the psql client).\n    image: us-docker.pkg.dev/thinkingsense/omnigate/agency-workflows:0.1.0\n", 1)
+                v = v.replace("\n  workflows:\n    enabled: false\n", "\n  workflows:\n    enabled: false\n    # Built from demos/payment-workflow/Dockerfile by the Build ABBA image workflow (the code, the Temporal SDK and the psql client).\n    image: us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.25\n", 1)
                 open(vp, "w").write(v)
-        if "\nabba:\n" in v and not re.search(r"\n  image: us-docker\.pkg\.dev/thinkingsense/omnigate/(?:abba|agency):", v):
+        if "\nabba:\n" in v and not re.search(r"\n  image: us-docker\.pkg\.dev/thinkingsense/omnigate/abba:", v):
             bad.append(os.path.relpath(vp, ROOT))
             if not check:
                 assert "\n  pythonImage: docker.io/library/python:3.12-slim" in v, vp
-                v = v.replace("\n  pythonImage: docker.io/library/python:3.12-slim", "\n  pythonImage: docker.io/library/python:3.12-slim   # the bootstrap Job and the workflow pod run on this\n  # The ABBA image (addons/thinking-layer/Dockerfile: the layer and the built UI), built by the Build images workflow.\n  image: us-docker.pkg.dev/thinkingsense/omnigate/agency:0.1.0", 1)
+                v = v.replace("\n  pythonImage: docker.io/library/python:3.12-slim", "\n  pythonImage: docker.io/library/python:3.12-slim   # the bootstrap Job and the workflow pod run on this\n  # The ABBA image (addons/thinking-layer/Dockerfile: the layer and the built UI), built by the Build images workflow.\n  image: us-docker.pkg.dev/thinkingsense/omnigate/abba:0.10.25", 1)
                 open(vp, "w").write(v)
         if "\nabba:\n" in v and "\n  feed:\n    enabled" not in v:
             bad.append(os.path.relpath(vp, ROOT) + " (feed block)")
@@ -178,9 +178,9 @@ def main(check):
             bad.append(os.path.relpath(vp, ROOT) + " (abba image placement)")
             if not check: open(vp, "w").write(fixed + sep + tail)
         v = fixed + sep + tail if not check else v
-        n = re.sub(r"(?m)^  image: (?:ghcr\.io/thinkingsense-ai/omnigate-abba|us-docker\.pkg\.dev/thinkingsense/omnigate/(?:abba|agency))[:@]\S+$", "  image: " + ABBA_IMAGE, v)
-        n = re.sub(r"(?m)^    image: (?:ghcr\.io/thinkingsense-ai/omnigate-abba-agents|us-docker\.pkg\.dev/thinkingsense/omnigate/(?:abba-agents|agency-workflows))[:@]\S+$", "    image: " + WORKFLOWS_IMAGE, n)
-        n = re.sub(r"(?m)^    image: us-docker\.pkg\.dev/thinkingsense/omnigate/(?:abba-feeds|agency-feed)[:@]\S+$", "    image: " + FEED_IMAGE, n)
+        n = re.sub(r"(?m)^  image: (?:ghcr\.io/thinkingsense-ai/omnigate-abba|us-docker\.pkg\.dev/thinkingsense/omnigate/abba)[:@]\S+$", "  image: " + ABBA_IMAGE, v)
+        n = re.sub(r"(?m)^    image: (?:ghcr\.io/thinkingsense-ai/omnigate-abba-agents|us-docker\.pkg\.dev/thinkingsense/omnigate/abba-agents)[:@]\S+$", "    image: " + WORKFLOWS_IMAGE, n)
+        n = re.sub(r"(?m)^    image: us-docker\.pkg\.dev/thinkingsense/omnigate/abba-feeds[:@]\S+$", "    image: " + FEED_IMAGE, n)
         if n != v:
             bad.append(os.path.relpath(vp, ROOT) + " (image pins)")
             if not check: open(vp, "w").write(n)

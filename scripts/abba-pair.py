@@ -19,7 +19,7 @@ PAIR = ROOT / "abba-pair.json"
 SYNC = ROOT / "scripts" / "sync-abba-addon.py"
 REGISTRY = "us-docker.pkg.dev/thinkingsense/omnigate"
 NAMES = {"abba": "ABBA_IMAGE", "abba-agents": "WORKFLOWS_IMAGE", "abba-feeds": "FEED_IMAGE"}
-REF = re.compile(r"^" + re.escape(REGISTRY) + r"/(?:abba|abba-agents|abba-feeds|agency|agency-workflows|agency-feed):[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?@sha256:[0-9a-f]{64}$")
+REF = re.compile(r"^" + re.escape(REGISTRY) + r"/(?:abba|abba-agents|abba-feeds):[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?@sha256:[0-9a-f]{64}$")
 
 
 def sync_pins(text):
