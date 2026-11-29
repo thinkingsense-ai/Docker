@@ -807,7 +807,7 @@ Resources:
         EnvironmentVariables:
           - Name: REPOSITORY_URI
             Value: !GetAtt HelmDeployerRepo.RepositoryUri
-          # One image tag per stack release, so a new release is a new image reference (the function below is updated, and re-run, when it changes).
+          # One image tag per stack release: a new release is a new image reference.
           - Name: IMAGE_TAG
             Value: !FindInMap [Release, Current, Tag]
       Source:
@@ -998,7 +998,7 @@ Resources:
         image.repository: !Ref ImageRepository
         image.tag: !Ref ImageTag
         demoDataset: !Ref DemoDataset
-      # The list form (optional): the deployer turns it into the chart's demoDatasets, which wins over demoDataset when it is not empty.
+      # The list form (optional): becomes the chart's demoDatasets, which wins over demoDataset.
       DemoPacks: !Ref DemoPacks
       AppUsername: !Ref OmnigateAppUsername
       AppPassword: !Ref OmnigateAppPassword
@@ -1204,3 +1204,5 @@ Outputs:
     Value: !Sub "aws eks update-kubeconfig --name ${EKSCluster} --region ${AWS::Region}"
   AskAppUrl:
     Value: !GetAtt OmnigateHelmRelease.AskAppUrl
+  AgencyUrl:
+    Value: !GetAtt OmnigateHelmRelease.AgencyUrl
