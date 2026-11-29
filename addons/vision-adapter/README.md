@@ -1,15 +1,15 @@
 # Vision adapter (optional, experimental, off by default)
 
-A thinking-layer adapter (`docs/agency-spec.md` section 4) that shows an uploaded picture to **Gemma 4 E4B running in a local container** and adds a short description and any text it can read. Everything the plain image adapter reports (size, EXIF, colours, thumbnail) is kept. The plain image adapter (`addons/image-adapter`) stays model-free and is the default.
+A thinking-layer adapter (`docs/abba-spec.md` section 4) that shows an uploaded picture to **Gemma 4 E4B running in a local container** and adds a short description and any text it can read. Everything the plain image adapter reports (size, EXIF, colours, thumbnail) is kept. The plain image adapter (`addons/image-adapter`) stays model-free and is the default.
 
 **Why it is separate.** The image adapter's rule is: no model looks at a picture until a licence is accepted and a benchmark exists. Neither is true yet, so this one is opt-in, labelled *experimental* in the manifest and in the UI, and says so on every result.
 
 ```bash
-AGENCY_ADAPTERS=http://table-adapter:8091,http://document-adapter:8092,http://vision-adapter:8095 docker compose --project-directory . \
+ABBA_ADAPTERS=http://table-adapter:8091,http://document-adapter:8092,http://vision-adapter:8095 docker compose --project-directory . \
   -f <pack compose> -f addons/thinking-layer/docker-compose.layer.yml -f addons/vision-adapter/docker-compose.vision.yml up --build
 ```
 
-Use it **instead of** `image-adapter` in `AGENCY_ADAPTERS`: the layer picks the first adapter that accepts a file. The sidecar build downloads about 5 GB from Hugging Face at a pinned revision and **fails if either file's SHA-256 differs** (pins: `demos/benchmark/local-models/models.json`).
+Use it **instead of** `image-adapter` in `ABBA_ADAPTERS`: the layer picks the first adapter that accepts a file. The sidecar build downloads about 5 GB from Hugging Face at a pinned revision and **fails if either file's SHA-256 differs** (pins: `demos/benchmark/local-models/models.json`).
 
 ## What was checked (2026-11-19, laptop Docker, 8 GB)
 - 9 unit tests (`python3 -m unittest discover -s addons/vision-adapter/tests`, needs Pillow): reply parsing, resize to 1024 px, metadata stripped from what the model sees, GPS never sent, model failure still returns the file details.

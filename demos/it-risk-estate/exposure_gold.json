@@ -1,5 +1,5 @@
 {
- "about": "Gold set for the exposure rating (agency/web/src/exposureModel.ts). Answers are tables as the five approved questions return them; the first two cases are the real rows from the simulated estate (demos/it-risk-estate) at start-up and after the replay. PLANTED cases are the errors a careless rule would make.",
+ "about": "Gold set for the exposure rating (abba/web/src/exposureModel.ts). Answers are tables as the five approved questions return them; the first two cases are the real rows from the simulated estate (demos/it-risk-estate) at start-up and after the replay. PLANTED cases are the errors a careless rule would make.",
  "cases": [
   {
    "name": "start-up estate: Critical from a patch with an untested change, and from the stale tier 1 recovery test",

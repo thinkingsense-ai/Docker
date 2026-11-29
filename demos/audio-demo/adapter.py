@@ -1,4 +1,4 @@
-"""The audio demo seen as a thinking-layer adapter (docs/agency-spec.md section 4): a manifest and a function that turns an identify() result into an ingest record.
+"""The audio demo seen as a thinking-layer adapter (docs/abba-spec.md section 4): a manifest and a function that turns an identify() result into an ingest record.
 No heavy imports here, so it is unit-tested without torch (tests/test_adapter.py)."""
 EXTS = [".wav", ".mp3", ".flac", ".ogg"]
 MIMES = ["audio/wav", "audio/x-wav", "audio/mpeg", "audio/flac", "audio/ogg"]

@@ -13,4 +13,4 @@ __pycache__/
 demos/sap-spike/.env
 
 # Local ABBA sandbox: generated question file
-agency/local/.runtime/
+abba/local/.runtime/

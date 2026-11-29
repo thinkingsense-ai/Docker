@@ -8,7 +8,7 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 EXCL=(--exclude .git --exclude node_modules --exclude dist --exclude '*.pyc' --exclude __pycache__ --exclude .env --exclude '*.tfvars' --exclude '*.tfstate*'
-      --exclude .terraform --exclude '*.pem' --exclude '*.key' --exclude 'licence-*' --exclude 'agency/local/.cj' --exclude 'agency/local/commercial.override.yml')
+      --exclude .terraform --exclude '*.pem' --exclude '*.key' --exclude 'licence-*' --exclude 'abba/local/.cj' --exclude 'abba/local/commercial.override.yml')
 LIST=$(mktemp); trap 'rm -f "$LIST"' EXIT
 rsync -an "${EXCL[@]}" --out-format='%n' "$ROOT/" "$(mktemp -d)/" | grep -v '/$' > "$LIST" || true
 BAD=$(cd "$ROOT" && tr '\n' '\0' < "$LIST" | xargs -0 grep -IlE 'sk-ant-[A-Za-z0-9_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' 2>/dev/null || true)

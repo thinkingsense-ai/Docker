@@ -1,7 +1,7 @@
-"""Upload records (docs/agency-spec.md FR-17, FR-21): private to the uploader, expiring, in memory. The raw file is never kept: it goes to the adapter and is dropped; only the
-derived record stays. Records are owner-only until the owner shares one (FR-17a, operator setting AGENCY_UPLOAD_SHARING=workspace): the layer then shows it, read-only
+"""Upload records (docs/abba-spec.md FR-17, FR-21): private to the uploader, expiring, in memory. The raw file is never kept: it goes to the adapter and is dropped; only the
+derived record stays. Records are owner-only until the owner shares one (FR-17a, operator setting ABBA_UPLOAD_SHARING=workspace): the layer then shows it, read-only
 and redacted (no GPS position), to other signed-in users whose OWN session lists that Workspace, so the Server's access rules decide who sees it and sharing never widens them.
-Sharing does not extend the expiry. Upload admins (AGENCY_UPLOAD_ADMINS) may unshare or delete shared records, never read private ones."""
+Sharing does not extend the expiry. Upload admins (ABBA_UPLOAD_ADMINS) may unshare or delete shared records, never read private ones."""
 import secrets, threading, time
 
 MAX_PER_USER = 20

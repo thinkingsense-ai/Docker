@@ -1,7 +1,7 @@
 # Pack manifests
 
 One `pack.json` per demo pack describes it once: title, summary, the sources and schemas it uses, its seeds and approved-question file, modalities,
-editions, licence and capabilities. This is phase 1 of [docs/agency-design.md](../docs/agency-design.md); the design explains why a pack is a Workspace.
+editions, licence and capabilities. This is phase 1 of [docs/abba-design.md](../docs/abba-design.md); the design explains why a pack is a Workspace.
 
 Nothing reads these files yet. No chart, compose file or form changed, so deployed behaviour is identical. They are the shared description that the
 deploy forms, the Ask/ABBA picker and Claude's tools will read in later phases.

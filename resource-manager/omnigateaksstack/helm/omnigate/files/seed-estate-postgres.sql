@@ -1,5 +1,5 @@
 -- IT-risk exposure demo data, Postgres. A SIMULATED estate for an invented firm: nothing here describes a real organisation or a real system, and nobody connected to one.
--- It exists so the five exposure questions (docs/agency-it-risk-flow.md, section 6) can be asked and rated end to end. Figures are as of 2026-11-20, the date the data was written:
+-- It exists so the five exposure questions (docs/abba-it-risk-flow.md, section 6) can be asked and rated end to end. Figures are as of 2026-11-20, the date the data was written:
 -- the "days" columns are stored, not computed from today, so the answers do not drift. Read-only for the app user, like every other pack. Reload by dropping the schema.
 --
 -- Databases and the object store are plain tables (the Server reads them as SQL sources). SharePoint and Slack are modelled the way a Kafka sink connector in upsert mode lands them:

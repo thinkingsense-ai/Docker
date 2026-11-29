@@ -287,28 +287,28 @@
             }
           },
           {
-            "name": "installAgency",
+            "name": "installAbba",
             "type": "Microsoft.Common.CheckBox",
             "label": "Install ABBA for IT Risk beside the Ask app",
             "defaultValue": false,
             "toolTip": "A risk-management screen set (watch, exposure, priorities, notifications, problem records) with its own address and the same sign-in. Adds the IT-risk investigation data, the embedding model and Workspaces; needs about 1 GiB more memory, so use nodes of 8 GiB or more."
           },
           {
-            "name": "agencyFeed",
+            "name": "abbaFeed",
             "type": "Microsoft.Common.CheckBox",
             "label": "ABBA live news feed",
             "defaultValue": false,
             "toolTip": "Only with ABBA installed: a small pod reads 12 public news and advisory feeds every 30 minutes and lists the matching stories on the Watch screen (headlines and links only). Needs access to the public internet. The publishers' reuse terms have not been reviewed."
           },
           {
-            "name": "agencyTour",
+            "name": "abbaTour",
             "type": "Microsoft.Common.CheckBox",
             "label": "ABBA Quickstart tour (read-only)",
             "defaultValue": false,
             "toolTip": "Only with ABBA installed: a tour button for the screens that only read. It signs in nobody else and starts no run."
           },
           {
-            "name": "agencyWorkflows",
+            "name": "abbaWorkflows",
             "type": "Microsoft.Common.CheckBox",
             "label": "ABBA workflows (commercial edition)",
             "defaultValue": false,
@@ -403,10 +403,10 @@
       "httpsOnly": "[steps('application').httpsOnly]",
       "tlsKeystoreBase64": "[steps('application').tlsKeystoreBase64]",
       "tlsKeystorePassword": "[steps('application').tlsKeystorePassword]",
-      "installAgency": "[steps('advanced').installAgency]",
-      "agencyFeed": "[steps('advanced').agencyFeed]",
-      "agencyTour": "[steps('advanced').agencyTour]",
-      "agencyWorkflows": "[steps('advanced').agencyWorkflows]"
+      "installAbba": "[steps('advanced').installAbba]",
+      "abbaFeed": "[steps('advanced').abbaFeed]",
+      "abbaTour": "[steps('advanced').abbaTour]",
+      "abbaWorkflows": "[steps('advanced').abbaWorkflows]"
     }
   }
 }

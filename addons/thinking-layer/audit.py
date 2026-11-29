@@ -1,9 +1,9 @@
-"""The workflow decision record, for audit (docs/agency-risk-register-plan.md, section 8, step 8g). Reads the worker's hash-chained decision file (demos/payment-workflow/decisions.py: one JSON line per
+"""The workflow decision record, for audit (docs/abba-it-risk-register-plan.md, section 8, step 8g). Reads the worker's hash-chained decision file (demos/payment-workflow/decisions.py: one JSON line per
 finished run, {"prev", "body", "hash"}, hash = sha256(prev + json(body, sorted keys))), verifies the chain, summarises each run, filters, and writes an export. Standard library only, no I/O except reading the file.
 
 What this is NOT: a signed export. A signature that an auditor can trust has to come from the Server (a key the layer does not hold); until that exists (the S2 design note) an export carries the
 hash chain and the chain head, so any later change to an exported line is detectable against the file, but nobody has SIGNED it. Whether a person may read this record is decided by the layer's
-AGENCY_AUDIT_USERS list, a convenience and not a Server-enforced control (the read-only audit grant does not exist yet: S1)."""
+ABBA_AUDIT_USERS list, a convenience and not a Server-enforced control (the read-only audit grant does not exist yet: S1)."""
 import hashlib, json
 from datetime import datetime, timezone
 

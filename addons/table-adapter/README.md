@@ -1,9 +1,9 @@
 # Table adapter (CSV, TSV, XLSX)
 
-A thinking-layer adapter (`docs/agency-spec.md` section 4): `GET /adapter` (manifest), `GET /health`, `POST /ingest` (raw body, `X-Filename`). It reads the file with the Python standard library and returns a description: row count, each column's guessed type, empty and distinct counts, a range or the common values, and the first 10 rows. It stores nothing and sends nothing anywhere; the layer drops the file after the call and keeps only this record (private to the uploader, expires after `AGENCY_UPLOAD_HOURS`).
+A thinking-layer adapter (`docs/abba-spec.md` section 4): `GET /adapter` (manifest), `GET /health`, `POST /ingest` (raw body, `X-Filename`). It reads the file with the Python standard library and returns a description: row count, each column's guessed type, empty and distinct counts, a range or the common values, and the first 10 rows. It stores nothing and sends nothing anywhere; the layer drops the file after the call and keeps only this record (private to the uploader, expires after `ABBA_UPLOAD_HOURS`).
 
 ```bash
-AGENCY_ADAPTERS=http://table-adapter:8091 docker compose --project-directory . -f demos/treasury-pack/docker-compose.treasury.yml -f addons/thinking-layer/docker-compose.layer.yml -f addons/table-adapter/docker-compose.table.yml up --build
+ABBA_ADAPTERS=http://table-adapter:8091 docker compose --project-directory . -f demos/treasury-pack/docker-compose.treasury.yml -f addons/thinking-layer/docker-compose.layer.yml -f addons/table-adapter/docker-compose.table.yml up --build
 ```
 
 The user also needs the Server's "upload files" grant (Admin > users). Tests: `python3 -m unittest discover -s addons/table-adapter/tests`.

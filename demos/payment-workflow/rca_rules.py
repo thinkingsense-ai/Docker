@@ -1,4 +1,4 @@
-"""The rules gate for the incident-brief workflow (IT-risk root-cause analysis, docs/agency-risk-it.md section 6.3). Pure functions, no I/O: a risk partner can read and test them.
+"""The rules gate for the incident-brief workflow (IT-risk root-cause analysis, docs/abba-it-risk-it.md section 6.3). Pure functions, no I/O: a risk partner can read and test them.
 `gate(facts, initiator)` says which actions are allowed, how many distinct people must approve, who may not approve, and why. Whatever recommends only chooses among the allowed actions.
 
 Actions: "publish" (the brief is fixed as this version and may go out) and "hold" (the brief stays a draft and the run records what it waits for). Publish is allowed only when every

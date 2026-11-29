@@ -105,16 +105,16 @@ param imageTag string = 'v0.10.25'
 param demoDataset string = 'all-packs'
 
 @description('Install ABBA for IT Risk, a second front end for risk management, beside the Ask app: its own address, the same sign-in, plus the IT-risk investigation data (schemas rca, estate and register, 39 approved questions with the IT-risk pack), the embedding model and Workspaces. Needs about 1 GiB more memory than the Ask app alone: use nodes of 8 GiB or more. Read on a fresh install only.')
-param installAgency bool = false
+param installAbba bool = false
 
 @description('Commercial edition only, and only with ABBA: run the ABBA workflows (incident brief, vulnerability exception, risk assessment, major-incident decision) behind the app\'s workflow API. Needs the licence and the Admin API token. Nothing is ever sent to a real system: write-back is a dry run.')
-param agencyWorkflows bool = false
+param abbaWorkflows bool = false
 
 @description('Only with ABBA: a small pod reads 12 public news and advisory feeds every 30 minutes and lists the matching stories on the Watch screen (headlines and links only, no article text). Needs access to the public internet. The publishers\' reuse terms have not been reviewed: your decision.')
-param agencyFeed bool = false
+param abbaFeed bool = false
 
 @description('Only with ABBA: a Quickstart tour button for the ABBA screens that only read. It signs in nobody else and starts no run.')
-param agencyTour bool = false
+param abbaTour bool = false
 
 @description('Tarball URL containing this stack\'s Helm chart (advanced). Pinned to this release\'s own tag so a deploy from this exact "Deploy to Azure" button/azuredeploy.json can never drift from a newer chart on main -- bump this alongside the version tag on every release, see README\'s "Publishing a release".')
 param chartSourceUrl string = 'https://github.com/thinkingsense-ai/Docker/archive/refs/tags/aks-stack-v1.0.31.tar.gz'
@@ -144,10 +144,10 @@ module helmInstall 'modules/deploymentScript.bicep' = {
     imageRepository: imageRepository
     imageTag: imageTag
     demoDataset: demoDataset
-    installAgency: installAgency
-    agencyWorkflows: agencyWorkflows
-    agencyFeed: agencyFeed
-    agencyTour: agencyTour
+    installAbba: installAbba
+    abbaWorkflows: abbaWorkflows
+    abbaFeed: abbaFeed
+    abbaTour: abbaTour
     llmModel: llmModel
     exposeWireProtocols: exposeWireProtocols
     dataVolumeGb: omnigateDataStorageGb
@@ -173,4 +173,4 @@ module helmInstall 'modules/deploymentScript.bicep' = {
 output clusterName string = aks.outputs.clusterName
 output kubeconfigCommand string = 'az aks get-credentials --resource-group ${resourceGroup().name} --name ${aks.outputs.clusterName}'
 output askAppUrl string = helmInstall.outputs.askAppUrl
-output agencyUrl string = helmInstall.outputs.agencyUrl
+output abbaUrl string = helmInstall.outputs.abbaUrl

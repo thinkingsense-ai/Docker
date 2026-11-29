@@ -1,4 +1,4 @@
-"""The link judge for the IT-risk root-cause analysis (docs/agency-risk-it.md section 6.4). Pure functions, no I/O, no model: a risk partner can read, challenge and test every rule.
+"""The link judge for the IT-risk root-cause analysis (docs/abba-it-risk-it.md section 6.4). Pure functions, no I/O, no model: a risk partner can read, challenge and test every rule.
 
 `judge_link(link)` recomputes, from a link's sources alone, the strongest grade they support. `audit_link(link)` compares that with the grade the link CARRIES and says whether the link
 states more than its evidence does (overstated), less (understated), or the same. The grade vocabulary is the specification's: confirmed, stated, disputed, not_named, inferred, to_be_tested.

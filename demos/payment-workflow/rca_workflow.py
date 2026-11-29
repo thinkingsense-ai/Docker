@@ -1,4 +1,4 @@
-"""The incident-brief workflow (Temporal), for the IT-risk root-cause analysis in docs/agency-risk-it.md. Same shape as the payment and vulnerability workflows:
+"""The incident-brief workflow (Temporal), for the IT-risk root-cause analysis in docs/abba-it-risk-it.md. Same shape as the payment and vulnerability workflows:
 facts (the case's causes, grades and sources, read through thinking sense) -> rules gate -> recommendation clamped to the allowed actions (publish or hold) -> a named approver, bound to
 the exact brief -> dry-run write-back -> decision record. The workflow only decides and waits; all I/O is in activities.py. Workflow id: rca-<claim_id>.
 Approving carries out the recommended action: publish the brief as this version, or record the hold. Rejecting declines the recommendation and needs a reason."""

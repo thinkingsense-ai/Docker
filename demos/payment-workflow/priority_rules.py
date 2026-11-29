@@ -1,4 +1,4 @@
-"""The Priorities list for the risk-assessment workflow (docs/agency-risk-register-plan.md, section 4). A Python port of agency/web/src/priorityModel.ts: the same rules, tested against the shared
+"""The Priorities list for the risk-assessment workflow (docs/abba-it-risk-register-plan.md, section 4). A Python port of abba/web/src/priorityModel.ts: the same rules, tested against the shared
 gold set (demos/it-risk-estate/priority_gold.json), so the screen and the approval gate cannot disagree. Pure functions, no I/O. A method, not a standard; every threshold is a demo constant."""
 from datetime import date
 

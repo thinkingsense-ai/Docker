@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack manifests -> catalogue and Workspace config (docs/agency-design.md, phase 1).
+"""Pack manifests -> catalogue and Workspace config (docs/abba-design.md, phase 1).
 
   python3 scripts/packs.py check      validate every packs/*/pack.json against the real seeds and question files, and that the generated files are current
   python3 scripts/packs.py generate   rewrite packs/catalogue.json and packs/workspaces.yaml
@@ -85,7 +85,7 @@ def workspaces(ms):
              "# Load on the all-packs stack with: PUT /api/config/groups  body {\"yaml\": <this file>}  (admin session). It is a ConfigStore key, not an environment variable.",
              "# `all-data` is needed: once every backend belongs to a group the Server's Default workspace is empty, so All data would answer nothing.",
              "# A Workspace scopes by backend only: every pack on `pg` still sees every Postgres schema. Schema-level scope needs a Server change",
-             "# (docs/agency-design.md, \"A pack is a Workspace\"); until then the catalogue's `sources[].schemas` is the intended scope.",
+             "# (docs/abba-design.md, \"A pack is a Workspace\"); until then the catalogue's `sources[].schemas` is the intended scope.",
              "namespaces:"]
     every = sorted({s["id"] for p in ms if p["inAllPacks"] for s in p["sources"]})
     rank = lambda p: LANDING_ORDER.index(p["id"]) if p["id"] in LANDING_ORDER else len(LANDING_ORDER)

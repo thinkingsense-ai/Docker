@@ -47,12 +47,12 @@ Metadata:
       - Label:
           default: "ABBA (second front end, optional)"
         Parameters:
-          - InstallAgency
-          - AgencyWorkflows
-          - AgencyFeed
-          - AgencyTour
-          - AgencyImage
-          - AgencyWorkflowsImage
+          - InstallABBA
+          - ABBAWorkflows
+          - ABBAFeed
+          - ABBATour
+          - ABBAImage
+          - ABBAWorkflowsImage
       - Label:
           default: "NL2SQL (needed to use the Ask app)"
         Parameters:
@@ -103,17 +103,17 @@ Metadata:
         default: "Registry token (commercial only)"
       AllowedClientCidrs:
         default: "Restrict access to these addresses (optional)"
-      InstallAgency:
+      InstallABBA:
         default: "Install ABBA for IT Risk beside the Ask app"
-      AgencyWorkflows:
+      ABBAWorkflows:
         default: "ABBA workflows (commercial edition)"
-      AgencyFeed:
+      ABBAFeed:
         default: "ABBA live news feed"
-      AgencyTour:
+      ABBATour:
         default: "ABBA read-only tour"
-      AgencyImage:
+      ABBAImage:
         default: "ABBA image (optional)"
-      AgencyWorkflowsImage:
+      ABBAWorkflowsImage:
         default: "ABBA workflows image (optional)"
       OmnigateLlmApiKey:
         default: "Anthropic API key"
@@ -212,31 +212,31 @@ Parameters:
     Type: String
     Default: ""
     Description: "Optional. Comma-separated CIDR ranges (e.g. 203.0.113.7/32) allowed to reach OmniGate. Blank = open to the internet, fine for a first try-out. Worth setting once real data is connected, as one more layer on top of the logins."
-  InstallAgency:
+  InstallABBA:
     Type: String
     Default: "false"
     AllowedValues: ["false", "true"]
     Description: "Install ABBA for IT Risk, a second front end for risk management, beside the Ask app: own address, same sign-in, plus the IT-risk investigation data. Needs about 1 GiB more memory (use 8 GiB nodes or more)."
-  AgencyWorkflows:
+  ABBAWorkflows:
     Type: String
     Default: "false"
     AllowedValues: ["false", "true"]
     Description: "Commercial edition only, with ABBA: run the ABBA workflows behind the app's workflow API. Needs the licence and the Admin API token. Write-back is a dry run."
-  AgencyFeed:
+  ABBAFeed:
     Type: String
     Default: "false"
     AllowedValues: ["false", "true"]
     Description: "With ABBA: read 12 public news feeds into Watch (headlines and links only). Reuse terms not reviewed."
-  AgencyTour:
+  ABBATour:
     Type: String
     Default: "false"
     AllowedValues: ["false", "true"]
     Description: "With ABBA: a read-only Quickstart tour (starts nothing)."
-  AgencyImage:
+  ABBAImage:
     Type: String
     Default: ""
     Description: "Optional. Image ABBA runs from; blank = the one this release names. Set it for your own build or a mirror."
-  AgencyWorkflowsImage:
+  ABBAWorkflowsImage:
     Type: String
     Default: ""
     Description: "Optional. Image the ABBA workflow pod runs from (commercial only); blank = the one this release names. Set it for your own build or a mirror."
@@ -1014,12 +1014,12 @@ Resources:
       TlsKeystorePassword: !Ref TlsKeystorePassword
       TlsKeystoreSecretArn: !Ref TlsKeystoreSecretArn
       AllowedClientCidrs: !Ref AllowedClientCidrs
-      InstallAgency: !Ref InstallAgency
-      AgencyWorkflows: !Ref AgencyWorkflows
-      AgencyFeed: !Ref AgencyFeed
-      AgencyTour: !Ref AgencyTour
-      AgencyImage: !Ref AgencyImage
-      AgencyWorkflowsImage: !Ref AgencyWorkflowsImage
+      InstallABBA: !Ref InstallABBA
+      ABBAWorkflows: !Ref ABBAWorkflows
+      ABBAFeed: !Ref ABBAFeed
+      ABBATour: !Ref ABBATour
+      ABBAImage: !Ref ABBAImage
+      ABBAWorkflowsImage: !Ref ABBAWorkflowsImage
       LlmApiKey: !Ref OmnigateLlmApiKey
 
   # ============================== Final security-group sweep ==============================

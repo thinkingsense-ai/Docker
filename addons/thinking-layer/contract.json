@@ -239,9 +239,9 @@
   "evidence": {
     "scopeEnforcedBy": [
       "server-backends",
-      "agency-hint",
+      "abba-hint",
       "none"
     ],
-    "note": "Server limits a Workspace by data source, not schema (Server#109). 'server-backends' means a Workspace named for the pack exists; 'agency-hint' means the layer added the pack's data sets to the question; 'none' means the question was asked in All data."
+    "note": "Server limits a Workspace by data source, not schema (Server#109). 'server-backends' means a Workspace named for the pack exists; 'abba-hint' means the layer added the pack's data sets to the question; 'none' means the question was asked in All data."
   }
 }

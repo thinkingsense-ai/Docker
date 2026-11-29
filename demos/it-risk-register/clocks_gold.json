@@ -1,5 +1,5 @@
 {
- "about": "Gold set for the notification clocks (agency/web/src/clockModel.ts, demos/payment-workflow/clock_rules.py). The rules are the rows of register.notification_rules; expected due times were worked out by hand. The later DORA stages are the LATEST possible times, assuming each earlier report goes at its own deadline. PLANTED cases are the errors a careless rule would make.",
+ "about": "Gold set for the notification clocks (abba/web/src/clockModel.ts, demos/payment-workflow/clock_rules.py). The rules are the rows of register.notification_rules; expected due times were worked out by hand. The later DORA stages are the LATEST possible times, assuming each earlier report goes at its own deadline. PLANTED cases are the errors a careless rule would make.",
  "cases": [
   {
    "name": "DORA only: classified two hours after awareness, so 4 hours after classification governs (awareness + 6 h); later stages are the latest possible",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What a person choosing packs for a cloud stack needs to see, and which choices the charts can deploy today (docs/agency-design.md, section 4; phase 6).
+"""What a person choosing packs for a cloud stack needs to see, and which choices the charts can deploy today (docs/abba-design.md, section 4; phase 6).
 
   python3 scripts/deploy_options.py check       fail if packs/deploy-options.json is out of date (re-measures with helm when it is installed, else only checks the file is consistent)
   python3 scripts/deploy_options.py generate    re-measure with helm and rewrite packs/deploy-options.json

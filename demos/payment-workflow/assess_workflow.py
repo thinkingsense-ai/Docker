@@ -1,4 +1,4 @@
-"""The risk-assessment workflow (Temporal): the way a rating gets into the risk register (docs/agency-risk-register-plan.md, section 3). Same shape as the others:
+"""The risk-assessment workflow (Temporal): the way a rating gets into the risk register (docs/abba-it-risk-register-plan.md, section 3). Same shape as the others:
 facts (one system's estate row, the register's current rating, the exposure rating) -> rules gate (the Priorities rules propose rating, category and control evidence) -> recommendation clamped to
 the allowed actions (record or hold) -> second-line approval bound to the exact proposal (two people for a Critical rating) -> one appended row in the register -> decision record.
 The workflow only decides and waits; all I/O is in activities.py. Workflow id: assess-<system_id>. Approving carries out what the run recommends; rejecting declines it and needs a reason."""

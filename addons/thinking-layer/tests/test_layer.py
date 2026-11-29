@@ -113,7 +113,7 @@ class Client:
         if isinstance(body, bytes): h["Content-Type"] = (headers or {}).get("Content-Type", "audio/wav")
         c.request(method, path, body if isinstance(body, bytes) else (json.dumps(body) if body is not None else None), h); r = c.getresponse(); raw = r.read().decode()
         sc = r.getheader("Set-Cookie")
-        if sc and sc.startswith("agency_session=") and "Max-Age=0" not in sc: self.cookie = sc.split(";")[0]
+        if sc and sc.startswith("abba_session=") and "Max-Age=0" not in sc: self.cookie = sc.split(";")[0]
         return r.status, raw, r
 
 class LayerTests(unittest.TestCase):
@@ -124,10 +124,10 @@ class LayerTests(unittest.TestCase):
     def tearDownClass(cls): cls.fake.shutdown(); cls.adapter.shutdown(); cls.layer.shutdown()
     def setUp(self):
         Fake.namespaces = [{"id": "treasury", "name": "Treasury"}]; Fake.packs = [{"id": "bom"}]; Fake.ask_posts = []; Fake.ns_posts = []; Fake.ask_status = 200
-        Fake.can_upload = True; Fake.user_ns = {}; Fake.wf_off = False; Fake.wf_refuse = None; Fake.wf_posts = []; Fake.decisions_route = False; Fake.edition = None; Fake.starters_need_default = False; Fake.starter_calls = 0; os.environ.pop("AGENCY_UPLOAD_SHARING", None); os.environ.pop("AGENCY_UPLOAD_ADMINS", None); FakeAdapter.ingests = []; FakeAdapter.fail = None
+        Fake.can_upload = True; Fake.user_ns = {}; Fake.wf_off = False; Fake.wf_refuse = None; Fake.wf_posts = []; Fake.decisions_route = False; Fake.edition = None; Fake.starters_need_default = False; Fake.starter_calls = 0; os.environ.pop("ABBA_UPLOAD_SHARING", None); os.environ.pop("ABBA_UPLOAD_ADMINS", None); FakeAdapter.ingests = []; FakeAdapter.fail = None
         app.ADAPTERS = adapters.Registry("http://127.0.0.1:%d" % self.adapter.server_port); app.UPLOADS = uploads.Store(1.0)
         Fake.sso = True; Fake.sso_hosts = []; app.PUBLIC = ""; app.SSO_PENDING.clear()
-        app.SESSIONS.clear(); os.environ.pop("AGENCY_SCOPE_HINT", None); os.environ.pop("AGENCY_DECISION_FILE", None)
+        app.SESSIONS.clear(); os.environ.pop("ABBA_SCOPE_HINT", None); os.environ.pop("ABBA_DECISION_FILE", None)
         self.c = Client(self.layer.server_port)
     def signin(self):
         s, raw, r = self.c.call("POST", "/login", {"username": "alice", "password": "pw"}); self.assertEqual(s, 200, raw); return r
@@ -140,22 +140,22 @@ class LayerTests(unittest.TestCase):
     def test_single_sign_on_is_relayed_and_the_server_cookie_stays_in_the_layer(self):
         s, raw, _ = self.c.call("GET", "/sso/config"); self.assertEqual(self.J(raw), {"enabled": False})              # no public address: off
         s, _, _ = self.sso_get("/sso/login"); self.assertEqual(s, 404)
-        app.PUBLIC = "https://agency.example:8443"
+        app.PUBLIC = "https://abba.example:8443"
         s, raw, _ = self.c.call("GET", "/sso/config"); self.assertEqual(self.J(raw), {"enabled": True, "label": "Okta"})
         s, where, cookies = self.sso_get("/sso/login"); self.assertEqual((s, where.split("?")[0]), (302, "https://idp.example/authorize"))
-        self.assertEqual(Fake.sso_hosts[0], ("agency.example:8443", "https"))                                          # the provider will come back to the layer, not the Server
-        bind = cookies[0].split(";")[0]; self.assertTrue(bind.startswith("agency_sso=")); self.assertIn("SameSite=Lax", cookies[0]); self.assertNotIn("omnigate", cookies[0])
+        self.assertEqual(Fake.sso_hosts[0], ("abba.example:8443", "https"))                                          # the provider will come back to the layer, not the Server
+        bind = cookies[0].split(";")[0]; self.assertTrue(bind.startswith("abba_sso=")); self.assertIn("SameSite=Lax", cookies[0]); self.assertNotIn("omnigate", cookies[0])
         s, where, _ = self.sso_get("/app/oidc/callback?state=S1&code=abc"); self.assertEqual((s, where), (302, "/?sso=failed"))      # another browser: no binding cookie
         s, where, cookies = self.sso_get("/app/oidc/callback?state=S1&code=abc", bind); self.assertEqual((s, where), (302, "/"))
-        mine = [c for c in cookies if c.startswith("agency_session=")][0]; self.assertIn("SameSite=Strict", mine); self.assertNotIn("srv-cookie", " ".join(cookies))
+        mine = [c for c in cookies if c.startswith("abba_session=")][0]; self.assertIn("SameSite=Strict", mine); self.assertNotIn("srv-cookie", " ".join(cookies))
         self.c.cookie = mine.split(";")[0]; s, raw, _ = self.c.call("GET", "/whoami"); self.assertEqual((s, self.J(raw)["layerUser"]), (200, "alice"))
         s, where, _ = self.sso_get("/app/oidc/callback?state=S1&code=abc", bind); self.assertEqual(where, "/?sso=failed")           # a binding works once
 
     def test_single_sign_on_refusals_are_reported_not_hidden(self):
-        app.PUBLIC = "http://agency.example"
+        app.PUBLIC = "http://abba.example"
         for code, want in (("nobody", "/?sso=unknown"), ("bad", "/?sso=failed")):
             s, where, cookies = self.sso_get("/sso/login"); bind = cookies[0].split(";")[0]
-            s, where, cookies = self.sso_get("/app/oidc/callback?state=S1&code=" + code, bind); self.assertEqual(where, want); self.assertFalse([c for c in cookies if c.startswith("agency_session=")])
+            s, where, cookies = self.sso_get("/app/oidc/callback?state=S1&code=" + code, bind); self.assertEqual(where, want); self.assertFalse([c for c in cookies if c.startswith("abba_session=")])
         s, where, cookies = self.sso_get("/sso/login"); bind = cookies[0].split(";")[0]
         s, where, _ = self.sso_get("/app/oidc/callback?state=OTHER&code=abc", bind); self.assertEqual(where, "/?sso=failed")        # a state that is not the one we began with
         Fake.sso = False; s, raw, _ = self.c.call("GET", "/sso/config"); self.assertEqual(self.J(raw), {"enabled": False})
@@ -164,11 +164,11 @@ class LayerTests(unittest.TestCase):
         self.signin()
         try:
             s, raw, _ = self.c.call("GET", "/status"); self.assertNotIn("adminUrl", self.J(raw))
-            os.environ["AGENCY_ADMIN_URL"] = "javascript:alert(1)"; s, raw, _ = self.c.call("GET", "/status"); self.assertNotIn("adminUrl", self.J(raw))
-            os.environ["AGENCY_ADMIN_URL"] = "https://admin.example/admin"; s, raw, _ = self.c.call("GET", "/status"); self.assertEqual(self.J(raw)["adminUrl"], "https://admin.example/admin")
-            os.environ["AGENCY_ADMIN_USERS"] = "curator, bob"; s, raw, _ = self.c.call("GET", "/status"); self.assertNotIn("adminUrl", self.J(raw))          # alice is not listed
-            os.environ["AGENCY_ADMIN_USERS"] = "alice"; s, raw, _ = self.c.call("GET", "/status"); self.assertIn("adminUrl", self.J(raw))
-        finally: os.environ.pop("AGENCY_ADMIN_URL", None); os.environ.pop("AGENCY_ADMIN_USERS", None)
+            os.environ["ABBA_ADMIN_URL"] = "javascript:alert(1)"; s, raw, _ = self.c.call("GET", "/status"); self.assertNotIn("adminUrl", self.J(raw))
+            os.environ["ABBA_ADMIN_URL"] = "https://admin.example/admin"; s, raw, _ = self.c.call("GET", "/status"); self.assertEqual(self.J(raw)["adminUrl"], "https://admin.example/admin")
+            os.environ["ABBA_ADMIN_USERS"] = "curator, bob"; s, raw, _ = self.c.call("GET", "/status"); self.assertNotIn("adminUrl", self.J(raw))          # alice is not listed
+            os.environ["ABBA_ADMIN_USERS"] = "alice"; s, raw, _ = self.c.call("GET", "/status"); self.assertIn("adminUrl", self.J(raw))
+        finally: os.environ.pop("ABBA_ADMIN_URL", None); os.environ.pop("ABBA_ADMIN_USERS", None)
 
     def test_the_audit_view_is_off_unless_configured_and_limited_to_the_listed_auditors(self):
         import audit as A
@@ -182,12 +182,12 @@ class LayerTests(unittest.TestCase):
         try:
             s, raw, _ = self.c.call("GET", "/status"); self.assertEqual(self.J(raw)["audit"], {"enabled": False, "allowed": False})
             s, raw, _ = self.c.call("GET", "/audit/records"); self.assertEqual((s, self.J(raw)["error"]["code"]), (404, "audit_off"))
-            os.environ["AGENCY_AUDIT_FILE"] = path
+            os.environ["ABBA_AUDIT_FILE"] = path
             s, raw, _ = self.c.call("GET", "/status"); self.assertEqual(self.J(raw)["audit"], {"enabled": True, "allowed": False})               # nobody is listed: nobody may read it
             s, raw, _ = self.c.call("GET", "/audit/records"); self.assertEqual((s, self.J(raw)["error"]["code"]), (403, "not_an_auditor"))
             s, raw, _ = self.c.call("GET", "/audit/export"); self.assertEqual(s, 403)
-            os.environ["AGENCY_AUDIT_USERS"] = "bob"; s, raw, _ = self.c.call("GET", "/audit/records"); self.assertEqual(s, 403)                       # alice is not listed
-            os.environ["AGENCY_AUDIT_USERS"] = "alice, bob"
+            os.environ["ABBA_AUDIT_USERS"] = "bob"; s, raw, _ = self.c.call("GET", "/audit/records"); self.assertEqual(s, 403)                       # alice is not listed
+            os.environ["ABBA_AUDIT_USERS"] = "alice, bob"
             s, raw, _ = self.c.call("GET", "/status"); self.assertEqual(self.J(raw)["audit"], {"enabled": True, "allowed": True})
             s, raw, _ = self.c.call("GET", "/audit/records"); v = self.J(raw); self.assertEqual((s, v["chainValid"], v["total"], len(v["rows"])), (200, True, 2, 2)); self.assertNotIn("estate row", raw)
             s, raw, _ = self.c.call("GET", "/audit/records?outcome=declined&actor=carol"); self.assertEqual([r["runId"] for r in self.J(raw)["rows"]], ["rca-1"])
@@ -201,21 +201,21 @@ class LayerTests(unittest.TestCase):
             os.rename(path + ".gone", path)
             with open(path, "a") as f: f.write("not json\n")                                            # a damaged file is an error, not a silent empty answer
             s, raw, _ = self.c.call("GET", "/audit/records"); self.assertEqual((s, self.J(raw)["error"]["code"]), (502, "audit_unreadable"))
-        finally: os.environ.pop("AGENCY_AUDIT_FILE", None); os.environ.pop("AGENCY_AUDIT_USERS", None); d.cleanup()
+        finally: os.environ.pop("ABBA_AUDIT_FILE", None); os.environ.pop("ABBA_AUDIT_USERS", None); d.cleanup()
     def test_read_only_tour_holds_no_passwords_and_cannot_sign_anyone_in(self):
-        os.environ["AGENCY_DEMO_TOUR"] = "readonly"; os.environ["AGENCY_DEMO_PERSONAS"] = "alice:pw"
+        os.environ["ABBA_DEMO_TOUR"] = "readonly"; os.environ["ABBA_DEMO_PERSONAS"] = "alice:pw"
         try:
             s, raw, _ = self.c.call("GET", "/tour"); d = self.J(raw); self.assertEqual((d["enabled"], d["readOnly"], d["personas"]), (True, True, [])); self.assertNotIn("pw", raw)
             s, raw, _ = self.c.call("GET", "/status"); t = self.J(raw)["tour"]; self.assertEqual((t["enabled"], t["readOnly"]), (True, True))
             s, raw, _ = self.c.call("POST", "/tour/signin", {"persona": "alice"}); self.assertEqual((s, self.J(raw)["error"]["code"]), (404, "not_found"))
         finally:
-            os.environ.pop("AGENCY_DEMO_TOUR", None); os.environ.pop("AGENCY_DEMO_PERSONAS", None)
+            os.environ.pop("ABBA_DEMO_TOUR", None); os.environ.pop("ABBA_DEMO_PERSONAS", None)
 
     def test_demo_tour_is_off_by_default_and_signs_in_named_people_without_exposing_passwords(self):
-        os.environ.pop("AGENCY_DEMO_TOUR", None); os.environ.pop("AGENCY_DEMO_PERSONAS", None)
+        os.environ.pop("ABBA_DEMO_TOUR", None); os.environ.pop("ABBA_DEMO_PERSONAS", None)
         s, raw, _ = self.c.call("GET", "/tour"); self.assertEqual((s, self.J(raw)["enabled"]), (200, False))
         s, raw, _ = self.c.call("POST", "/tour/signin", {"persona": "alice"}); self.assertEqual((s, self.J(raw)["error"]["code"]), (404, "not_found"))
-        os.environ["AGENCY_DEMO_TOUR"] = "on"; os.environ["AGENCY_DEMO_PERSONAS"] = "alice:pw,bob:pw"
+        os.environ["ABBA_DEMO_TOUR"] = "on"; os.environ["ABBA_DEMO_PERSONAS"] = "alice:pw,bob:pw"
         try:
             s, raw, _ = self.c.call("GET", "/tour"); d = self.J(raw); self.assertEqual((d["enabled"], d["personas"]), (True, ["alice", "bob"])); self.assertNotIn("pw", raw)
             s, raw, _ = self.c.call("GET", "/status"); self.assertTrue(self.J(raw)["tour"]["enabled"])
@@ -223,7 +223,7 @@ class LayerTests(unittest.TestCase):
             self.signin(); first = self.c.cookie
             s, raw, _ = self.c.call("POST", "/tour/signin", {"persona": "bob"}); self.assertEqual((s, self.J(raw)["username"]), (200, "bob")); self.assertNotEqual(self.c.cookie, first)
             self.assertEqual(len(app.SESSIONS), 1)                                  # the old session ended once the new one existed
-        finally: os.environ.pop("AGENCY_DEMO_TOUR", None); os.environ.pop("AGENCY_DEMO_PERSONAS", None)
+        finally: os.environ.pop("ABBA_DEMO_TOUR", None); os.environ.pop("ABBA_DEMO_PERSONAS", None)
     def test_cancel_relays_the_query_id_to_the_server_as_the_signed_in_user_and_refuses_a_bad_id(self):
         self.signin(); Fake.cancels.clear()
         s, raw, _ = self.c.call("POST", "/cancel", {"queryId": "11111111-2222-3333-4444-555555555555"}); self.assertEqual((s, self.J(raw)), (200, {"success": True, "cancelled": True}))
@@ -275,9 +275,9 @@ class LayerTests(unittest.TestCase):
         self.assertEqual(e["scopeEnforcedBy"], "none"); self.assertTrue(any("No Workspace is configured" in w for w in e["warnings"])); self.assertEqual(Fake.ask_posts[-1]["question"], "q")
 
     def test_scope_hint_is_opt_in_and_says_so(self):
-        os.environ["AGENCY_SCOPE_HINT"] = "on"; self.signin()
+        os.environ["ABBA_SCOPE_HINT"] = "on"; self.signin()
         e = self.J(self.c.call("POST", "/ask", {"question": "q", "workspaceId": "bom"})[1])["evidence"]
-        self.assertEqual(e["scopeEnforcedBy"], "agency-hint"); self.assertIn("pg.bom", Fake.ask_posts[-1]["question"])
+        self.assertEqual(e["scopeEnforcedBy"], "abba-hint"); self.assertIn("pg.bom", Fake.ask_posts[-1]["question"])
 
     def test_a_cookie_post_without_the_csrf_header_is_refused(self):
         self.signin(); s, raw, _ = self.c.call("POST", "/ask", {"question": "q"}, {"X-Requested-With": ""})
@@ -314,11 +314,11 @@ class LayerTests(unittest.TestCase):
 
     def test_decisions(self):
         self.signin(); self.assertEqual(self.c.call("GET", "/decisions?runId=run-1")[0], 501)
-        os.environ["AGENCY_DECISION_FILE"] = self._decision_file()
+        os.environ["ABBA_DECISION_FILE"] = self._decision_file()
         d = self.J(self.c.call("GET", "/decisions?runId=run-1")[1]); self.assertTrue(d["chainValid"]); self.assertEqual([e["seq"] for e in d["entries"]], [1, 3]); self.assertEqual(d["totalEntries"], 3)
         self.assertEqual(self.c.call("GET", "/decisions?runId=run-9")[0], 404)       # the Server does not show this user that run
         self.assertEqual(self.c.call("GET", "/decisions")[0], 400)
-        os.environ["AGENCY_DECISION_FILE"] = self._decision_file(tamper=True)
+        os.environ["ABBA_DECISION_FILE"] = self._decision_file(tamper=True)
         d = self.J(self.c.call("GET", "/decisions?runId=run-1")[1]); self.assertFalse(d["chainValid"]); self.assertEqual(d["firstBadSeq"], 2)
 
     def _server_entries(self, tamper=False):
@@ -338,9 +338,9 @@ class LayerTests(unittest.TestCase):
         self.assertFalse(d["entriesVerified"]); self.assertTrue(d["chainValid"])                                # the layer recomputed the hashes itself; the chain verdict stays the Server's
 
     def test_an_older_server_falls_back_to_the_shared_file_and_says_so(self):
-        self.signin(); os.environ["AGENCY_DECISION_FILE"] = self._decision_file()
+        self.signin(); os.environ["ABBA_DECISION_FILE"] = self._decision_file()
         d = self.J(self.c.call("GET", "/decisions?runId=run-1")[1]); self.assertEqual((d["source"], d["entriesVerified"], d["count"]), ("file", True, 2))
-        del os.environ["AGENCY_DECISION_FILE"]; s, raw, _ = self.c.call("GET", "/decisions?runId=run-1"); self.assertEqual((s, self.J(raw)["error"]["code"]), (501, "decisions_unavailable")); self.assertIn("0.10.20", self.J(raw)["error"]["message"])
+        del os.environ["ABBA_DECISION_FILE"]; s, raw, _ = self.c.call("GET", "/decisions?runId=run-1"); self.assertEqual((s, self.J(raw)["error"]["code"]), (501, "decisions_unavailable")); self.assertIn("0.10.20", self.J(raw)["error"]["message"])
 
     def test_status_takes_the_edition_and_workflow_availability_from_whoami_when_the_server_reports_them(self):
         Fake.edition = "commercial"; self.signin(); d = self.J(self.c.call("GET", "/status")[1])
@@ -383,7 +383,7 @@ class LayerTests(unittest.TestCase):
 
     def test_preferences_are_per_user_validated_and_persisted(self):
         f = tempfile.NamedTemporaryFile(suffix=".json", delete=False); f.close(); os.unlink(f.name)
-        os.environ["AGENCY_PREFS_FILE"] = f.name; app.PREFS.clear(); self.addCleanup(os.environ.pop, "AGENCY_PREFS_FILE", None)
+        os.environ["ABBA_PREFS_FILE"] = f.name; app.PREFS.clear(); self.addCleanup(os.environ.pop, "ABBA_PREFS_FILE", None)
         self.signin(); self.assertEqual(self.J(self.c.call("GET", "/preferences")[1]), {})
         self.assertEqual(self.J(self.c.call("POST", "/preferences", {"pack": "treasury"})[1]), {"pack": "treasury"})
         self.assertEqual(json.load(open(f.name)), {"alice": {"pack": "treasury"}})
@@ -445,7 +445,7 @@ class LayerTests(unittest.TestCase):
         self.assertEqual(self.J(a.call("GET", "/adapters")[1])["sharing"], "off")
 
     def test_shared_record_is_read_only_redacted_and_limited_to_the_workspace(self):
-        os.environ["AGENCY_UPLOAD_SHARING"] = "workspace"; Fake.user_ns = {"alice": [{"id": "treasury"}], "bob": [{"id": "treasury"}], "carol": [{"id": "bom"}]}
+        os.environ["ABBA_UPLOAD_SHARING"] = "workspace"; Fake.user_ns = {"alice": [{"id": "treasury"}], "bob": [{"id": "treasury"}], "carol": [{"id": "bom"}]}
         a, b, c = self.who("alice"), self.who("bob"), self.who("carol"); rid = self.gps_upload(a)
         self.assertEqual(self.J(b.call("GET", "/uploads")[1])["shared"], [])                         # private until shared
         s, raw, _ = a.call("POST", "/uploads/%s/share" % rid, {"shared": True}); r = self.J(raw); self.assertEqual(s, 200, raw)
@@ -458,14 +458,14 @@ class LayerTests(unittest.TestCase):
         a.call("POST", "/uploads/%s/share" % rid, {"shared": False}); self.assertEqual(self.J(b.call("GET", "/uploads")[1])["shared"], []); self.assertEqual(b.call("GET", "/uploads/" + rid)[0], 404)
 
     def test_losing_the_workspace_or_turning_sharing_off_hides_it_again(self):
-        os.environ["AGENCY_UPLOAD_SHARING"] = "workspace"; Fake.user_ns = {"alice": [{"id": "treasury"}], "bob": [{"id": "treasury"}]}
+        os.environ["ABBA_UPLOAD_SHARING"] = "workspace"; Fake.user_ns = {"alice": [{"id": "treasury"}], "bob": [{"id": "treasury"}]}
         a, b = self.who("alice"), self.who("bob"); rid = self.gps_upload(a); a.call("POST", "/uploads/%s/share" % rid, {"shared": True})
         Fake.user_ns["bob"] = [{"id": "bom"}]; self.assertEqual(self.J(b.call("GET", "/uploads")[1])["shared"], [])               # the Server's rule changed
         Fake.user_ns["bob"] = [{"id": "treasury"}]; self.assertEqual(len(self.J(b.call("GET", "/uploads")[1])["shared"]), 1)
-        os.environ["AGENCY_UPLOAD_SHARING"] = "off"; self.assertEqual(self.J(b.call("GET", "/uploads")[1])["shared"], [])
+        os.environ["ABBA_UPLOAD_SHARING"] = "off"; self.assertEqual(self.J(b.call("GET", "/uploads")[1])["shared"], [])
 
     def test_sharing_never_widens_access(self):
-        os.environ["AGENCY_UPLOAD_SHARING"] = "workspace"; Fake.user_ns = {"alice": [{"id": "bom"}]}
+        os.environ["ABBA_UPLOAD_SHARING"] = "workspace"; Fake.user_ns = {"alice": [{"id": "bom"}]}
         a = self.who("alice"); rid = self.gps_upload(a, "treasury")                                  # uploaded into a Workspace she cannot use
         s, raw, _ = a.call("POST", "/uploads/%s/share" % rid, {"shared": True}); self.assertEqual((s, self.J(raw)["error"]["code"]), (403, "workspace_not_yours"))
         rid2 = self.J(a.call("POST", "/uploads?name=x.wav", b"RIFFxxxx")[1])["id"]                    # no Workspace given and no all-data Workspace: nothing to share into
@@ -474,11 +474,11 @@ class LayerTests(unittest.TestCase):
         Fake.can_upload = False; self.assertEqual(self.who("bob").call("POST", "/uploads?name=x.wav&workspaceId=treasury", b"RIFFxxxx")[0], 403)      # sharing does not grant uploads
 
     def test_upload_without_a_workspace_goes_to_all_data_when_there_is_one(self):
-        os.environ["AGENCY_UPLOAD_SHARING"] = "workspace"; Fake.user_ns = {"alice": [{"id": "all-data"}]}
+        os.environ["ABBA_UPLOAD_SHARING"] = "workspace"; Fake.user_ns = {"alice": [{"id": "all-data"}]}
         a = self.who("alice"); r = self.J(a.call("POST", "/uploads?name=x.wav", b"RIFFxxxx")[1]); self.assertEqual(r["workspaceId"], "all-data")
 
     def test_upload_admins_can_unshare_and_delete_shared_records_but_not_read_private_ones(self):
-        os.environ["AGENCY_UPLOAD_SHARING"] = "workspace"; os.environ["AGENCY_UPLOAD_ADMINS"] = "carol"; Fake.user_ns = {"alice": [{"id": "treasury"}], "carol": [{"id": "bom"}]}
+        os.environ["ABBA_UPLOAD_SHARING"] = "workspace"; os.environ["ABBA_UPLOAD_ADMINS"] = "carol"; Fake.user_ns = {"alice": [{"id": "treasury"}], "carol": [{"id": "bom"}]}
         a, c = self.who("alice"), self.who("carol"); private, shared = self.gps_upload(a), self.gps_upload(a); a.call("POST", "/uploads/%s/share" % shared, {"shared": True})
         d = self.J(c.call("GET", "/uploads")[1]); self.assertEqual([x["id"] for x in d["shared"]], [shared]); self.assertEqual(c.call("GET", "/uploads/" + private)[0], 404)
         self.assertEqual(c.call("DELETE", "/uploads/" + private)[0], 404); self.assertEqual(c.call("POST", "/uploads/%s/share" % private, {"shared": False})[0], 404)
@@ -487,7 +487,7 @@ class LayerTests(unittest.TestCase):
         a.call("POST", "/uploads/%s/share" % shared, {"shared": True}); self.assertEqual(c.call("DELETE", "/uploads/" + shared)[0], 200); self.assertEqual(a.call("GET", "/uploads/" + shared)[0], 404)
 
     def test_sharing_does_not_extend_expiry_and_expired_records_vanish(self):
-        os.environ["AGENCY_UPLOAD_SHARING"] = "workspace"; Fake.user_ns = {"alice": [{"id": "treasury"}], "bob": [{"id": "treasury"}]}
+        os.environ["ABBA_UPLOAD_SHARING"] = "workspace"; Fake.user_ns = {"alice": [{"id": "treasury"}], "bob": [{"id": "treasury"}]}
         a, b = self.who("alice"), self.who("bob"); rid = self.gps_upload(a); before = app.UPLOADS.rows[rid]["expiresAtEpoch"]
         a.call("POST", "/uploads/%s/share" % rid, {"shared": True}); self.assertEqual(app.UPLOADS.rows[rid]["expiresAtEpoch"], before)
         app.UPLOADS.rows[rid]["expiresAtEpoch"] = 0; self.assertEqual(self.J(b.call("GET", "/uploads")[1])["shared"], [])
@@ -577,7 +577,7 @@ class LayerTests(unittest.TestCase):
         c.request("POST", "/workflows/run-1/approve", json.dumps({"payloadHash": "ab" * 32}), {"Cookie": self.c.cookie, "Content-Type": "application/json"}); self.assertEqual(c.getresponse().status, 403); self.assertEqual(Fake.wf_posts, [])
 
     def test_share_needs_the_csrf_header(self):
-        os.environ["AGENCY_UPLOAD_SHARING"] = "workspace"; self.signin(); rid = self.J(self.up()[1])["id"]
+        os.environ["ABBA_UPLOAD_SHARING"] = "workspace"; self.signin(); rid = self.J(self.up()[1])["id"]
         c = http.client.HTTPConnection("127.0.0.1", self.layer.server_port); c.request("POST", "/uploads/%s/share" % rid, b"{}", {"Cookie": self.c.cookie}); self.assertEqual(c.getresponse().status, 403)
 
     def test_delete_needs_the_csrf_header(self):
@@ -585,11 +585,11 @@ class LayerTests(unittest.TestCase):
         c = http.client.HTTPConnection("127.0.0.1", self.layer.server_port); c.request("DELETE", "/uploads/" + rid, headers={"Cookie": self.c.cookie}); self.assertEqual(c.getresponse().status, 403)
 
     def test_static_ui_is_served_with_spa_fallback_and_no_path_escape(self):
-        d = tempfile.mkdtemp(); os.makedirs(d + "/assets"); open(d + "/index.html", "w").write("<html>agency</html>"); open(d + "/assets/a.js", "w").write("x=1")
+        d = tempfile.mkdtemp(); os.makedirs(d + "/assets"); open(d + "/index.html", "w").write("<html>abba</html>"); open(d + "/assets/a.js", "w").write("x=1")
         with open(os.path.join(os.path.dirname(d), "secret.txt"), "w") as sf: sf.write("secret"); app.WEB_DIST = d; self.addCleanup(setattr, app, "WEB_DIST", "/nonexistent")
-        s, raw, r = self.c.call("GET", "/"); self.assertEqual((s, raw), (200, "<html>agency</html>")); self.assertIn("default-src 'self'", r.getheader("Content-Security-Policy"))
+        s, raw, r = self.c.call("GET", "/"); self.assertEqual((s, raw), (200, "<html>abba</html>")); self.assertIn("default-src 'self'", r.getheader("Content-Security-Policy"))
         self.assertEqual(self.c.call("GET", "/assets/a.js")[1], "x=1")
-        self.assertEqual(self.c.call("GET", "/some/deep/link")[1], "<html>agency</html>")      # unknown path -> the page
+        self.assertEqual(self.c.call("GET", "/some/deep/link")[1], "<html>abba</html>")      # unknown path -> the page
         s, raw, _ = self.c.call("GET", "/..%2Fsecret.txt"); self.assertNotIn("secret", raw)
         s, raw, _ = self.c.call("GET", "/app/whoami"); self.assertEqual(s, 404)                 # never the page for Server-owned prefixes
         self.assertEqual(self.c.call("GET", "/health")[0], 200)                                 # API routes win over the page
@@ -597,13 +597,13 @@ class LayerTests(unittest.TestCase):
 if __name__ == "__main__": unittest.main()
 
 class TlsTest(unittest.TestCase):
-    """AGENCY_TLS_CERT and AGENCY_TLS_KEY make the layer serve HTTPS (TLS 1.2 or later) and mark its session cookie Secure; without them it serves plain HTTP exactly as before."""
+    """ABBA_TLS_CERT and ABBA_TLS_KEY make the layer serve HTTPS (TLS 1.2 or later) and mark its session cookie Secure; without them it serves plain HTTP exactly as before."""
     def test_https_when_a_certificate_is_given_and_plain_http_otherwise(self):
         import shutil, ssl, subprocess, urllib.request
         if not shutil.which("openssl"): self.skipTest("openssl is not installed")
         d = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, d, True)
         crt, key = os.path.join(d, "c.pem"), os.path.join(d, "k.pem")
-        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", crt, "-days", "2", "-subj", "/CN=agency"], check=True, capture_output=True)
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", crt, "-days", "2", "-subj", "/CN=abba"], check=True, capture_output=True)
         old = (app.TLS_CERT, app.TLS_KEY, app.SECURE)
         self.addCleanup(lambda: setattr(app, "TLS_CERT", old[0]) or setattr(app, "TLS_KEY", old[1]) or setattr(app, "SECURE", old[2]))
         app.TLS_CERT, app.TLS_KEY = crt, key

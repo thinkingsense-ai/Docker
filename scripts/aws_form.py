@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The pack choice on the AWS (CloudFormation) form, generated from packs/deploy-options.json so the form cannot disagree with what the charts can deploy (docs/agency-design.md, phase 6).
+"""The pack choice on the AWS (CloudFormation) form, generated from packs/deploy-options.json so the form cannot disagree with what the charts can deploy (docs/abba-design.md, phase 6).
 
   python3 scripts/aws_form.py check       fail if the generated blocks in resource-manager/omnigateeksstack/template.yaml are out of date
   python3 scripts/aws_form.py generate    rewrite them

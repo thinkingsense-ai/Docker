@@ -1,4 +1,4 @@
-"""The rule-based filter and the clustering for the Watch feed (docs/agency-it-risk-flow.md, section 5.3). Pure functions, no I/O, so a risk partner can read and challenge each rule.
+"""The rule-based filter and the clustering for the Watch feed (docs/abba-it-risk-flow.md, section 5.3). Pure functions, no I/O, so a risk partner can read and challenge each rule.
 The terms below are DEMO RULES for Leo's review, not a measured classifier: how well they catch and miss real stories is what the pilot (build step 8) is for.
 A model may later propose, the rules gate decides; none is used here."""
 import re

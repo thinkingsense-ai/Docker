@@ -1,5 +1,5 @@
 {
- "about": "The starter set from docs/agency-it-risk-flow.md section 5.2 (merged list). kind: reporting can create a candidate; official can ground a cause; context is reading only. Reuse terms were NOT read for any of them (see the README): only robots.txt is honoured, and only a headline, link and date are stored.",
+ "about": "The starter set from docs/abba-it-risk-flow.md section 5.2 (merged list). kind: reporting can create a candidate; official can ground a cause; context is reading only. Reuse terms were NOT read for any of them (see the README): only robots.txt is honoured, and only a headline, link and date are stored.",
  "sources": [
   {"id": "securityweek",   "name": "SecurityWeek",              "kind": "reporting", "url": "https://feeds.feedburner.com/securityweek"},
   {"id": "darkreading",    "name": "Dark Reading",              "kind": "reporting", "url": "https://www.darkreading.com/rss.xml"},

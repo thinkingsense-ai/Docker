@@ -1,4 +1,4 @@
-"""The rules gate for the risk-assessment workflow (docs/agency-risk-register-plan.md, section 3 and 4). Pure functions, no I/O.
+"""The rules gate for the risk-assessment workflow (docs/abba-it-risk-register-plan.md, section 3 and 4). Pure functions, no I/O.
 A first-line person starts a run for ONE system; the run reads the estate facts, proposes the rating the Priorities rules give (priority_rules, the same module the screen's port is tested against),
 a category and the control evidence, and a second-line person approves or sends back. Approving writes one row to the register, never an edit: the register is append-only.
 Actions: "record" (add this rating to the register) and "hold" (add nothing; say what the run is waiting for). Recording is allowed only when the rules can rate the system. Nothing computes residual

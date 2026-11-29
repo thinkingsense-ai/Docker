@@ -65,12 +65,12 @@ variableGroups:
   - title: "ABBA (optional)"
     visible: true
     variables:
-      - install_agency
-      - agency_workflows
-      - agency_feed
-      - agency_tour
-      - agency_image
-      - agency_workflows_image
+      - install_abba
+      - abba_workflows
+      - abba_feed
+      - abba_tour
+      - abba_image
+      - abba_workflows_image
 
   - title: "Demo dataset (optional)"
     visible: true
@@ -435,42 +435,42 @@ variables:
     default: all-packs
     required: false
 
-  install_agency:
+  install_abba:
     type: boolean
     title: "Install ABBA for IT Risk beside the Ask app"
     description: "A risk-management screen set (watch, exposure, priorities, notifications, problem records) with its own address and the same sign-in. Adds the IT-risk investigation data, the embedding model and Workspaces; needs about 1 GiB more memory, so use nodes of 8 GiB or more."
     default: false
     required: false
 
-  agency_image:
+  abba_image:
     type: string
     title: "ABBA image (optional)"
     description: "Blank = the image this release names. Set it to run your own build or a mirror in your own registry."
     default: ""
     required: false
 
-  agency_workflows_image:
+  abba_workflows_image:
     type: string
     title: "ABBA workflows image (optional)"
     description: "Blank = the image this release names. Set it to run your own build or a mirror in your own registry."
     default: ""
     required: false
 
-  agency_workflows:
+  abba_workflows:
     type: boolean
     title: "ABBA workflows (commercial edition)"
     description: "Only with ABBA installed: run the incident-brief, vulnerability-exception, risk-assessment and major-incident workflows behind the app's workflow API. Needs the commercial licence and the admin API token. Write-back is a dry run."
     default: false
     required: false
 
-  agency_feed:
+  abba_feed:
     type: boolean
     title: "ABBA live news feed"
     description: "Only with ABBA installed: a small pod reads 12 public news and advisory feeds every 30 minutes and lists the matching stories on the Watch screen (headlines and links only). Needs access to the public internet. The publishers' reuse terms have not been reviewed."
     default: false
     required: false
 
-  agency_tour:
+  abba_tour:
     type: boolean
     title: "ABBA Quickstart tour (read-only)"
     description: "Only with ABBA installed: a tour button for the screens that only read. It signs in nobody else and starts no run."

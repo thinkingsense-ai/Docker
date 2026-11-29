@@ -21,7 +21,7 @@ class Evidence:
         w = list(self.warnings)
         if self.pack and self.scope == "server-backends": w.append("The Workspace limits data sources, not schemas: other schemas on the same source are still visible to the planner (Server#109).")
         if self.pack and self.scope == "none": w.append("No Workspace is configured for this pack: the question was asked in All data.")
-        if self.pack and self.scope == "agency-hint": w.append("Scope was applied by adding the pack's data sets to the question; the Server does not enforce it.")
+        if self.pack and self.scope == "abba-hint": w.append("Scope was applied by adding the pack's data sets to the question; the Server does not enforce it.")
         if self.truncated: w.append("The result was cut at the Server's row limit.")
         if self.sql_hidden: w.append("SQL is hidden for this user.")
         if self.sources_hidden: w.append("Source names are hidden for this user.")

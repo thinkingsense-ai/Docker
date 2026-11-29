@@ -1,4 +1,4 @@
-"""The pilot harness (docs/agency-risk-register-plan.md, section 7, step 8h): put what the product raised in front of a risk partner as plain label sheets, then score the labels.
+"""The pilot harness (docs/abba-it-risk-register-plan.md, section 7, step 8h): put what the product raised in front of a risk partner as plain label sheets, then score the labels.
 No model, no network except the Server's governed query path for `export`. Nothing here decides a rating; it only measures how often a person agrees with what the rules did.
 
   python3 demos/it-risk-pilot/pilot.py export --out DIR [--sample 40] [--seed 1]   write the three label sheets and manifest.json
