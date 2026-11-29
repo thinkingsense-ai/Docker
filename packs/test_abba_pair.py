@@ -52,6 +52,14 @@ class PairCheck(unittest.TestCase):
         abba.app_pin = lambda: "v0.10.25"
         self.assertEqual(abba.check(), 1)
 
+    def test_pin_refuses_a_bad_version_or_name_before_any_lookup(self):
+        for bad in ("0.10", "v0.10.25", "0.10.25-rc"):
+            with self.assertRaises(SystemExit): abba.pin(bad)
+        with self.assertRaises(SystemExit): abba.pin("0.10.25-rc.1", ["not-an-image"])
+
+    def test_the_reference_accepts_a_release_candidate_tag(self):
+        self.assertTrue(abba.REF.match(abba.REGISTRY + "/abba:0.10.25-rc.1@sha256:" + "a" * 64))
+
     def test_versions_compare_as_numbers(self):
         self.assertGreater(abba.vkey("v0.10.100"), abba.vkey("v0.10.25"))
 
