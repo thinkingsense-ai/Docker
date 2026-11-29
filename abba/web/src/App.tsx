@@ -1,4 +1,6 @@
+import { Elapsed } from './Elapsed'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { generalQuestion } from './format'
 import { api, ask, ApiError, type Answer as A, type ConversationSummary, type Pack, type Starter, type Status } from './api'
 import Login from './Login'
 import Answer from './Answer'
@@ -26,14 +28,6 @@ const LS = 'abba.pack'
 
 function lsGet(): string | null { try { return localStorage.getItem(LS) } catch { return null } }
 function lsSet(v: string | null) { try { v ? localStorage.setItem(LS, v) : localStorage.removeItem(LS) } catch { /* private window */ } }
-
-/** Seconds since the question was sent, so a long wait is visible without opening the details pane. */
-function Elapsed({ since }: { since: number }) {
-  const [now, setNow] = useState(Date.now())
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
-  const s = Math.max(0, Math.round((now - since) / 1000))
-  return <span className="muted">{s >= 5 ? (s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`) : ''}</span>
-}
 
 interface Turn { question: string; answer: A }
 
@@ -258,7 +252,16 @@ export default function App() {
             <span>Working on it… <Elapsed since={startedAt} /></span> <button onClick={() => abort.current?.abort()}>Cancel</button> <button className="link" onClick={togglePane}>Show progress</button>
           </div>
         )}
-        {err && <p role="alert" className="error">{err}{retry && !busy && <> <button className="link" onClick={() => send(retry)}>Try again</button></>}</p>}
+        {err && generalQuestion(err) && !busy ? (
+          <div role="alert" className="general" data-tour="general-note">
+            <p><strong>That looks like a general question, not a question about your data.</strong> This screen answers by querying your data, and it has no open chat yet, so it could not answer this one.</p>
+            <p className="muted small">The model said: &ldquo;{generalQuestion(err)!.said}&rdquo;</p>
+            {starters.length > 0 && <>
+              <p className="small">Try one of these instead:</p>
+              <ul className="plain">{starters.slice(0, 3).map((s) => <li key={s.question}><button className="link" onClick={() => send(s.question)}>{s.question}</button></li>)}</ul>
+            </>}
+          </div>
+        ) : err && <p role="alert" className="error">{err}{retry && !busy && <> <button className="link" onClick={() => send(retry)}>Try again</button></>}</p>}
         <div ref={bottom} />
         {file && <p className="small filechip" role="status">Asking about <strong>{file.name}</strong> (a table you uploaded; only you see it). <button className="link" onClick={() => setFile(null)}>Stop using it</button></p>}
         <form className="askbar" onSubmit={(e) => { e.preventDefault(); send(q) }}>

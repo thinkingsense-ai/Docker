@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { Working, useBusySince } from './Elapsed'
 import { api, ask, ApiError } from './api'
 import { RunCard } from './Workflows'
 import { ASSESSMENT, reasonText, type Definition, type Run } from './workflow'
@@ -14,6 +15,7 @@ export default function Priorities({ me, canStart, defs, answer, exposureLevel, 
   const [err, setErr] = useState('')
   const [copied, setCopied] = useState(false)
   const abort = useRef<AbortController | null>(null)
+  const since = useBusySince(busy)
   const [runs, setRuns] = useState<Record<string, Run>>({})
   const [sending, setSending] = useState<string | null>(null)
   const [sendErr, setSendErr] = useState<Record<string, string>>({})
@@ -50,6 +52,7 @@ export default function Priorities({ me, canStart, defs, answer, exposureLevel, 
           {busy && <button onClick={() => abort.current?.abort()}>Cancel</button>}
           {p?.ok && <><button onClick={copy}>{copied ? 'Copied' : 'Copy as text'}</button><button onClick={() => window.print()}>Print</button></>}
         </div>
+        {busy && <Working what={'Asking the approved question as you'} since={since} />}
         {err && <p role="alert" className="error">{err}</p>}
       </header>
       {!p && !busy && <p className="muted">{PRIORITY_QUESTION}</p>}

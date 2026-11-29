@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Working, useBusySince } from './Elapsed'
 import { ask, ApiError } from './api'
 import { BRIEF_PACK, type Table } from './rcaBrief'
 import { KINDS, SOURCES_QUESTION, composeSources, health, kindLabel, summaryLine } from './sourcesModel'
@@ -8,6 +9,7 @@ export default function Sources({ table, onLoaded, onSignedOut }: { table: Table
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const abort = useRef<AbortController | null>(null)
+  const since = useBusySince(busy)
 
   async function load() {
     setBusy(true); setErr(''); abort.current = new AbortController()
@@ -30,7 +32,7 @@ export default function Sources({ table, onLoaded, onSignedOut }: { table: Table
       </header>
       <p className="muted small">The feeds Watch reads, every 30 minutes. For each item the adapter keeps a headline, its link and date, and nothing else: no article text. Reuse terms for these sites have not been read.</p>
       {err && <p role="alert" className="error">{err}</p>}
-      {busy && !table && <p role="status" className="muted">Loading feeds…</p>}
+      {busy && <Working what={table ? 'Refreshing feeds' : 'Loading feeds'} since={since} />}
       {line && <p className={line.ok ? 'srcline ok' : 'srcline warn'} role="status">{line.text}</p>}
       {table && list.length > 0 && (
         <div className="tablewrap">

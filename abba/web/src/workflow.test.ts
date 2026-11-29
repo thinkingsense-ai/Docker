@@ -90,3 +90,22 @@ describe('major-incident wording', () => {
     expect(incidentRejection(run({ rejection: { user: 'bob', reason: 'Not major: small', at: '' } }))).toBe('Not recorded as major, by bob: small. No clock starts.')
   })
 })
+
+import { assignments, chainSteps } from './workflow'
+describe('the approval chain and the assignment of an incident run', () => {
+  const run = (evidence: Record<string, unknown>, approvals: string[], stage = 'awaiting_approval') => ({ evidence, approvals: approvals.map((user) => ({ user, at: '' })), stage } as unknown as Run)
+  it('reads the chain in order and says who approved each step and which is next', () => {
+    const r = run({ approval_chain: '1 Reviewer then 2 Control owner then 3 Head of risk' }, ['bob'])
+    expect(chainSteps(r)).toEqual([{ n: 1, role: 'Reviewer', by: 'bob', state: 'done' }, { n: 2, role: 'Control owner', by: undefined, state: 'next' }, { n: 3, role: 'Head of risk', by: undefined, state: 'waiting' }])
+  })
+  it('has no next step once the run is no longer waiting, and reads a preview', () => {
+    expect(chainSteps(run({ approval_chain: '1 Reviewer then 2 Control owner (if published)' }, [], 'facts')).map((s) => s.state)).toEqual(['waiting', 'waiting'])
+    expect(chainSteps(run({ approval_chain: '1 Reviewer then 2 Control owner (if published)' }, ['bob', 'carol'], 'written_back')).map((s) => s.state)).toEqual(['done', 'done'])
+  })
+  it('is empty for a run with no chain (a payment, say)', () => { expect(chainSteps(run({}, []))).toEqual([]) })
+  it('reads each assignment and skips what it cannot read', () => {
+    const r = run({ assignment: 'Change management and pre-production testing to Head of technology risk, due 2026-12-13 (exposure Critical); garbage' }, [])
+    expect(assignments(r)).toEqual([{ control: 'Change management and pre-production testing', to: 'Head of technology risk', due: '2026-12-13', because: 'exposure Critical' }])
+    expect(assignments(run({}, []))).toEqual([])
+  })
+})

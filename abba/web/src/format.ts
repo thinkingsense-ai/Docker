@@ -64,3 +64,22 @@ export function emptyNote(columns: string[], rows: unknown[], answer: string): s
   if (columns.length === 0 && rows.length === 0 && !answer.trim()) return 'The Server returned nothing for this question. Try asking it another way, or ask an admin for help.'
   return null
 }
+
+/** "7 s" or "2 min 5 s"; nothing for the first 5 seconds, so a quick answer shows no clock. */
+export function elapsedText(s: number): string {
+  if (s < 5) return ''
+  return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`
+}
+
+/** After 20 seconds, say so: approved answers are written by a model and the first load after a deploy can take a minute. Silent before that. */
+export function slowHint(s: number): string {
+  if (s < 20) return ''
+  return s < 90 ? 'Still working: the first load after a deploy can take a minute. This is not stuck.' : 'Still working, longer than usual. You can cancel or refresh and try again.'
+}
+
+/** The Server answers a question that is not about data (an open-ended or general one) with "the model did not return a SQL query for this question -- it said: "...". That is not a failure of
+ * the system but a question of the wrong kind, so the screen says so and offers real questions instead of a bare error. Returns what the model said, or null for any other error. */
+export function generalQuestion(message: string): { said: string } | null {
+  const m = /did not return a SQL query[^"]*(?:--|-)\s*it said:?\s*"?([\s\S]*?)"?\s*$/i.exec(message ?? '')
+  return m ? { said: m[1].trim() } : null
+}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ask, ApiError } from './api'
+import { Working, useBusySince } from './Elapsed'
 import { RunCard } from './Workflows'
 import { INCIDENT, reasonText, type Definition, type Run } from './workflow'
 import { BRIEF_PACK, BRIEF_QUESTIONS, GRADES, briefText, composeBrief, gradeLabel, headline, verdictLabel, type Answers, type BriefKey } from './rcaBrief'
@@ -14,6 +15,7 @@ const CLAIM = '1'     // the November claim (rca.claims): the run is keyed by it
 export default function Brief({ onSignedOut, me, canStart, defs }: { onSignedOut: () => void; me: string; canStart: boolean; defs: Definition[] }) {
   const [answers, setAnswers] = useState<Answers | null>(null)
   const [step, setStep] = useState<number | null>(null)
+  const since = useBusySince(step !== null)
   const [err, setErr] = useState('')
   const [copied, setCopied] = useState(false)
   const abort = useRef<AbortController | null>(null)
@@ -60,13 +62,13 @@ export default function Brief({ onSignedOut, me, canStart, defs }: { onSignedOut
       <header className="brief-head">
         <h1>IT risk: problem record (root cause)</h1>
         <p className="muted small">Scope: six outages, 12 to 17 November 2026 (Microsoft 365, FAA, JPMorgan Chase, United, NSANet, Apple). Claim tested: "The November outages are AI hacking."</p>
-        <p className="muted small">The specification of the JPMC advisor, on the invented demo data. Causes are the specification's own, checked there against official statements on 19 November 2026; this system fetched nothing.</p>
+        <p className="muted small">From the IT-risk advisor's specification, on invented demo data. The causes are the advisor's own, checked there against official statements on 19 November 2026; this system fetched nothing.</p>
         <div className="brief-actions">
           <button className="primary" data-tour="brief-build" onClick={run} disabled={step !== null}>{b ? 'Build it again' : 'Build the problem record'}</button>
           {step !== null && <button onClick={() => abort.current?.abort()}>Cancel</button>}
           {b && <><button onClick={copy}>{copied ? 'Copied' : 'Copy as text'}</button> <button onClick={() => window.print()}>Print</button></>}
         </div>
-        {step !== null && <p role="status" aria-live="polite" className="muted small">Asking the approved questions as you: {step + 1} of {ORDER.length}…</p>}
+        {step !== null && <Working what={`Asking the approved questions as you: ${step + 1} of ${ORDER.length}`} since={since} />}
         {err && <p role="alert" className="error">{err}</p>}
       </header>
 
@@ -74,6 +76,12 @@ export default function Brief({ onSignedOut, me, canStart, defs }: { onSignedOut
 
       {b?.complete && <>
         <h2 className="brief-headline" data-tour="brief-headline">{headline(b)}</h2>
+        <ol className="pipeline" aria-label="From detection to action" data-tour="brief-pipeline">
+          <li><span className="n">1</span><strong>Detected</strong><span>{b.counts.total} incidents in the cluster</span></li>
+          <li><span className="n">2</span><strong>Root cause</strong><span>{b.counts.confirmed} confirmed, {b.counts.openIncidents.length} still open</span></li>
+          <li><span className="n">3</span><strong>Action</strong><span>{novControls.length ? `Assign ${novControls[0].control} to ${novControls[0].owner}` : 'No control is mapped yet, so nothing to assign'}</span></li>
+          <li><span className="n">4</span><strong>Approval</strong><span>Reviewer, then the control owner{novControls.length ? '' : ' (not needed)'}; a Critical exposure adds the head of risk</span></li>
+        </ol>
         {b.claim && <div className="verdict"><strong>Verdict on the claim: {verdictLabel(b.claim.verdict)}.</strong> {b.claim.sentence}</div>}
 
         <h2>Incidents and their causes</h2>
@@ -100,7 +108,7 @@ export default function Brief({ onSignedOut, me, canStart, defs }: { onSignedOut
         {!offered && <p className="muted small">The incident workflow is not available on this Server (it needs the commercial edition and a workflow engine), so this page can be read but not sent for approval.</p>}
         {offered && runState === undefined && <p className="muted small" role="status">Looking for a decision on this problem record…</p>}
         {offered && runState === null && <>
-          <p className="small">A named approver, not you, publishes this problem record or puts it on hold. The run re-reads the causes and sources, checks the rules, and recommends one of the two; the approval is bound to the exact problem record. Publishing is a dry run: nothing is sent anywhere.</p>
+          <p className="small">A named reviewer, not you, publishes this problem record or puts it on hold. The run re-reads the causes and sources, checks the rules, and recommends one of the two. Publishing also assigns the control fix to its owner, who accepts it as the next approval in the chain; a Critical exposure adds the head of risk. Every approval is bound to the exact problem record, the assignment and the due date. Publishing and assigning are dry runs: nothing is sent anywhere.</p>
           <div className="brief-actions"><button className="primary" data-tour="brief-send" onClick={send} disabled={starting || !canStart}>{starting ? 'Sending…' : 'Send for approval'}</button>{!canStart && <span className="muted small" role="note">Your account cannot start workflows.</span>}</div>
           {startErr && <p role="alert" className="error small">{startErr}</p>}
         </>}

@@ -43,3 +43,14 @@ export function actionFor(c: Candidate): Action {
 export function statusText(c: Candidate): string {
   return c.status === 'traced' ? `Traced: ${c.incidents} incident${c.incidents === 1 ? '' : 's'}, ${c.sources} source${c.sources === 1 ? '' : 's'}` : 'Claim not yet tested'
 }
+
+/** The strip above the list: how many events are under review, how many are traced to a root cause, and how many are still only a claim. */
+export function watchSummary(list: Candidate[]): { total: number; traced: number; untested: number; openIncidents: number } {
+  const traced = list.filter((c) => c.status === 'traced')
+  return { total: list.length, traced: traced.length, untested: list.length - traced.length, openIncidents: traced.reduce((n, c) => n + c.openIncidents, 0) }
+}
+
+/** Where an event is on the way from detection to action. Only the first two are known here: whether a decision or an assignment exists is on the problem record. */
+export function stageDots(c: Candidate): { label: string; done: boolean }[] {
+  return [{ label: 'Detected', done: true }, { label: 'Root cause', done: c.status === 'traced' }, { label: 'Action', done: false }]
+}

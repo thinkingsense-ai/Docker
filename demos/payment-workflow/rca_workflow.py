@@ -13,16 +13,7 @@ APPROVAL_TIMEOUT = timedelta(minutes=int(os.environ.get("APPROVAL_TIMEOUT_MINUTE
 RETRY = {"start_to_close_timeout": timedelta(seconds=120)}
 
 
-def summarize(facts, gate=None):
-    """The few facts a person needs on the approval card."""
-    inc = facts["incidents"]; conf = [i for i in inc if i["grade"] == "confirmed"]; open_ = [i for i in inc if i["grade"] != "confirmed"]
-    out = {"claim": facts["claim"]["claim"], "case": facts["case_id"], "causes_confirmed": "%d of %d" % (len(conf), len(inc)),
-           "open_incidents": "; ".join("%s (%s)" % (i["operator"], i["grade"].replace("_", " ")) for i in open_) or "none"}
-    if gate: out["verdict"] = gate["verdict_sentence"]
-    if gate and facts.get("links") is not None: out["judge"] = next((c["detail"] for c in gate["checks"] if c["rule"] == "grades_match_the_evidence"), "")
-    if gate and gate.get("exposure"): out["exposure"] = gate["exposure"]["sentence"]
-    for c in facts.get("controls", []): out["control_to_fix"] = "%s (%s); %s %s" % (c["owning_control"], c["owner_role"], c["framework"], c["category"])
-    return out
+summarize, chain_text = rules.summarize, rules.chain_text      # pure, so they live with the rules and are tested without Temporal
 
 
 def payload_hash(action):
@@ -67,13 +58,16 @@ class IncidentClusterRca:
         self._st(stage="recommendation", facts_summary=summarize(facts, gate), gate=gate)
         rec = await workflow.execute_activity(A.rca_recommend, args=[facts, gate], **RETRY)
         record = {"decision_id": wid, "claim_id": claim_id, "definition": "incident-cluster-rca", "case_id": facts["case_id"], "facts": facts, "rules": gate, "recommendation": rec, "started_at": workflow.now().isoformat()}
+        chain = gate["chains"][rec["recommendation"]]
         action = {"type": rec["recommendation"], "system": "briefing", "claim_id": claim_id, "case_id": facts["case_id"], "brief_digest": rules.brief_digest(facts), "idempotency_key": wid}
+        if action["type"] == PUBLISH and gate.get("assignments"): action["assignments"] = gate["assignments"]
+        action["approval_chain"] = [x["role"] for x in chain]
         if gate.get("exposure"): action["exposure_level"] = gate["exposure"]["level"]; action["exposure_set_by"] = gate["exposure"]["set_by"]
         if action["type"] == HOLD: action["waiting_for"] = list(gate["blocks"]) or [n for n in gate["notes"][:3]]
         action["payload_hash"] = payload_hash(action)
-        self._st(stage="awaiting_approval", payload_hash=action["payload_hash"], action=action, recommendation=rec, gate=gate, approvals_required=gate["approvals_required"], facts_summary=summarize(facts, gate))
+        self._st(stage="awaiting_approval", payload_hash=action["payload_hash"], action=action, recommendation=rec, gate=gate, approvals_required=len(chain), facts_summary=summarize(facts, gate, action["type"]))
         try:
-            await workflow.wait_condition(lambda: self.rejection is not None or len(self.approvals) >= gate["approvals_required"], timeout=APPROVAL_TIMEOUT)
+            await workflow.wait_condition(lambda: self.rejection is not None or len(self.approvals) >= len(chain), timeout=APPROVAL_TIMEOUT)
         except TimeoutError:
             self.state["stage"] = "expired"; record.update(outcome="no decision before the deadline: escalated", action=action, approvals=self.approvals)
             await workflow.execute_activity(A.record_decision, record, **RETRY); return {"outcome": record["outcome"]}
@@ -84,6 +78,7 @@ class IncidentClusterRca:
         action["approvers"] = [a["approver"] for a in self.approvals]
         result = await workflow.execute_activity(A.rca_write_back, action, **RETRY)
         self.state["stage"] = "done"; self.state["write_back"] = result
-        record.update(outcome="%s approved by %s: %s" % (action["type"], ", ".join(action["approvers"]), result["mode"]), action=action, approvals=self.approvals, write_back=result, ignored_signals=self.ignored)
+        steps = [{"step": i + 1, "role": chain[i]["role"], "approver": a["approver"], "at": a["at"]} for i, a in enumerate(self.approvals[:len(chain)])]
+        record.update(outcome="%s approved by %s: %s" % (action["type"], ", ".join("%s (%s)" % (x["approver"], x["role"]) for x in steps), result["mode"]), action=action, approvals=self.approvals, approval_steps=steps, write_back=result, ignored_signals=self.ignored)
         await workflow.execute_activity(A.record_decision, record, **RETRY)
         return {"outcome": record["outcome"], "write_back": result}

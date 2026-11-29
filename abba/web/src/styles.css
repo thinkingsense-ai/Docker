@@ -292,3 +292,21 @@ a.button { display: inline-block; border: 1px solid var(--edge); border-radius: 
 .tchip.warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn) }
 .tchip.link-chip { color: var(--accent); background: transparent; border-color: var(--edge); cursor: pointer } .tchip.link-chip[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent) }
 .worth { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: .45rem .75rem; font-size: .88rem } .worth ul { margin: .2rem 0 0; padding-left: 1.1rem }
+
+/* Watch summary, stage dots, the detection-to-action strip, the proposed action and the approval chain */
+.tiles { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px }
+.tiles li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px }
+.tiles strong { font-size: 1.5rem; line-height: 1; color: var(--accent) } .tiles span { color: var(--muted); font-size: .85rem }
+.dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted) }
+.dots li.done { color: var(--ink) } .dots li.done span { color: var(--ok) }
+.pipeline { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px }
+.pipeline li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; align-content: start }
+.pipeline .n { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--fill); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: .85rem }
+.pipeline li span:last-child { color: var(--muted); font-size: .88rem }
+.assignment, .chain { background: var(--accent-tint); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0 }
+.chain-steps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px }
+.chain-steps li { display: grid; grid-template-columns: 1.6rem 1fr; gap: 8px; align-items: center }
+.chain-steps .mark { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--chip); color: var(--muted); display: grid; place-items: center; font-size: .8rem; font-weight: 700 }
+.chain-steps li.done .mark { background: var(--ok); color: #fff } .chain-steps li.next .mark { background: var(--fill); color: var(--accent-ink) } .chain-steps li.next { font-weight: 600 }
+.working .small { color: var(--warn) }
+.general { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 8px 0 } .general .muted { color: var(--warn) } .general button.link { color: var(--warn); text-decoration: underline }
