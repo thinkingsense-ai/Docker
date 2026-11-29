@@ -64,6 +64,21 @@ class T(unittest.TestCase):
         self.assertEqual(handler.agency_values({"InstallAgency": "true", "AgencyWorkflows": "true"}, None, "it-risk")["agency.workflows.enabled"], "true")
         with self.assertRaises(ValueError): handler.agency_values({"AgencyWorkflows": "true"}, None, "it-risk")
 
+    def test_abba_names_work_and_equal_the_deprecated_agency_names(self):
+        old = {"InstallAgency": "true", "AgencyWorkflows": "true", "AgencyFeed": "true", "AgencyTour": "true", "AgencyImage": "i/old:1", "AgencyWorkflowsImage": "w/old:1"}
+        new = {"InstallABBA": "true", "ABBAWorkflows": "true", "ABBAFeed": "true", "ABBATour": "true", "ABBAImage": "i/old:1", "ABBAWorkflowsImage": "w/old:1"}
+        self.assertEqual(handler.agency_values(new, None, "it-risk"), handler.agency_values(old, None, "it-risk"))
+        self.assertEqual(handler.agency_values(new, None, "it-risk")["agency.image"], "i/old:1")
+
+    def test_a_stack_updated_with_old_names_keeps_abba_on_and_new_names_win_for_images(self):
+        self.assertEqual(handler.agency_values({"InstallAgency": "true", "InstallABBA": "false"}, None, "it-risk")["agency.enabled"], "true")
+        both = {"InstallABBA": "true", "ABBAImage": "new:1", "AgencyImage": "old:1"}
+        self.assertEqual(handler.agency_values(both, None, "it-risk")["agency.image"], "new:1")
+
+    def test_abba_options_need_abba(self):
+        for k in ("ABBAWorkflows", "ABBAFeed", "ABBATour"):
+            with self.assertRaises(ValueError): handler.agency_values({k: "true"}, None, "it-risk")
+
     def test_secret_values_are_redacted_from_an_error_message(self):
         a = ["upgrade", "--set", "omnigate.llmApiKey=sk-ant-SECRET", "--set", "omnigate.adminApiToken=tok", "--set", "omnigate.appUsers=demo:hash::", "--set", "demoDataset=it-risk",
              "--set-file", "omnigate.license=/tmp/omnigate-license", "--set", "tls.httpsOnly=true"]

@@ -151,13 +151,13 @@ variable "demo_dataset" {
 # --- ABBA (optional second front end) -----------------------------------------------------
 
 variable "install_agency" {
-  description = "Install ABBA for IT Risk beside the Ask app: a risk-management screen set (watch, exposure, priorities, notifications, problem records) with its own address and the same sign-in. It adds the IT-risk investigation data (schemas rca, estate and register; 39 approved questions with the IT-risk pack), the embedding model and Workspaces, and needs about 1 GiB more memory than the Ask app alone: use nodes of 8 GiB or more."
+  description = "Deprecated: use install_abba. Still honoured for one release (either one switches it on). Install ABBA for IT Risk beside the Ask app: a risk-management screen set (watch, exposure, priorities, notifications, problem records) with its own address and the same sign-in. It adds the IT-risk investigation data (schemas rca, estate and register; 39 approved questions with the IT-risk pack), the embedding model and Workspaces, and needs about 1 GiB more memory than the Ask app alone: use nodes of 8 GiB or more."
   type        = bool
   default     = false
 }
 
 variable "agency_workflows" {
-  description = "Commercial edition only, and only with install_agency: run the ABBA workflows (incident brief, vulnerability exception, risk assessment, major-incident decision) behind the app's workflow API. Needs the commercial licence and the admin API token. Nothing is ever sent to a real system: write-back is a dry run."
+  description = "Deprecated: use abba_workflows. Still honoured for one release (either one switches it on). Commercial edition only, and only with install_agency: run the ABBA workflows (incident brief, vulnerability exception, risk assessment, major-incident decision) behind the app's workflow API. Needs the commercial licence and the admin API token. Nothing is ever sent to a real system: write-back is a dry run."
   type        = bool
   default     = false
 }
@@ -205,24 +205,62 @@ variable "tls_https_only" {
 }
 
 variable "agency_image" {
-  description = "Optional. The image ABBA runs from. Blank = the one this release names (us-docker.pkg.dev/thinkingsense/omnigate/agency). Set it to run your own build or a mirror in your own registry."
+  description = "Deprecated: use abba_image. Still honoured for one release (either one switches it on). Optional. The image ABBA runs from. Blank = the one this release names (us-docker.pkg.dev/thinkingsense/omnigate/agency). Set it to run your own build or a mirror in your own registry."
   type        = string
   default     = ""
 }
 
 variable "agency_feed" {
-  description = "Only with install_agency: run a small pod that reads 12 public news and advisory feeds every 30 minutes and lists the matching stories on the Watch screen (headlines and links only, no article text). Needs access to the public internet. The publishers' reuse terms have not been reviewed: your decision."
+  description = "Deprecated: use abba_feed. Still honoured for one release (either one switches it on). Only with install_agency: run a small pod that reads 12 public news and advisory feeds every 30 minutes and lists the matching stories on the Watch screen (headlines and links only, no article text). Needs access to the public internet. The publishers' reuse terms have not been reviewed: your decision."
   type        = bool
   default     = false
 }
 
 variable "agency_tour" {
-  description = "Only with install_agency: a Quickstart tour button for the ABBA screens that only read (events under review, sources, problem record, exposure, priorities, notifications). It signs in nobody else and starts no run."
+  description = "Deprecated: use abba_tour. Still honoured for one release (either one switches it on). Only with install_agency: a Quickstart tour button for the ABBA screens that only read (events under review, sources, problem record, exposure, priorities, notifications). It signs in nobody else and starts no run."
   type        = bool
   default     = false
 }
 
 variable "agency_workflows_image" {
+  description = "Deprecated: use abba_workflows_image. Still honoured for one release (either one switches it on). Optional. The image the ABBA workflow worker and gateway run from (commercial edition only). Blank = the one this release names (us-docker.pkg.dev/thinkingsense/omnigate/agency-workflows)."
+  type        = string
+  default     = ""
+}
+
+# The ABBA names (the Agency names above are deprecated aliases for one release)
+
+variable "install_abba" {
+  description = "Install ABBA for IT Risk beside the Ask app: a risk-management screen set (watch, exposure, priorities, notifications, problem records) with its own address and the same sign-in. It adds the IT-risk investigation data (schemas rca, estate and register; 39 approved questions with the IT-risk pack), the embedding model and Workspaces, and needs about 1 GiB more memory than the Ask app alone: use nodes of 8 GiB or more."
+  type        = bool
+  default     = false
+}
+
+variable "abba_workflows" {
+  description = "Commercial edition only, and only with install_abba: run the ABBA workflows (incident brief, vulnerability exception, risk assessment, major-incident decision) behind the app's workflow API. Needs the commercial licence and the admin API token. Nothing is ever sent to a real system: write-back is a dry run."
+  type        = bool
+  default     = false
+}
+
+variable "abba_image" {
+  description = "Optional. The image ABBA runs from. Blank = the one this release names (us-docker.pkg.dev/thinkingsense/omnigate/agency). Set it to run your own build or a mirror in your own registry."
+  type        = string
+  default     = ""
+}
+
+variable "abba_feed" {
+  description = "Only with install_abba: run a small pod that reads 12 public news and advisory feeds every 30 minutes and lists the matching stories on the Watch screen (headlines and links only, no article text). Needs access to the public internet. The publishers' reuse terms have not been reviewed: your decision."
+  type        = bool
+  default     = false
+}
+
+variable "abba_tour" {
+  description = "Only with install_abba: a Quickstart tour button for the ABBA screens that only read (events under review, sources, problem record, exposure, priorities, notifications). It signs in nobody else and starts no run."
+  type        = bool
+  default     = false
+}
+
+variable "abba_workflows_image" {
   description = "Optional. The image the ABBA workflow worker and gateway run from (commercial edition only). Blank = the one this release names (us-docker.pkg.dev/thinkingsense/omnigate/agency-workflows)."
   type        = string
   default     = ""

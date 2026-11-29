@@ -154,36 +154,36 @@ resource "helm_release" "omnigate" {
   # ABBA (optional): the chart-only agency-risk pack is added to whatever demo data was chosen (all-packs means all six).
   set {
     name  = "agency.enabled"
-    value = var.install_agency
+    value = local.abba_on
   }
   set {
     name  = "agency.workflows.enabled"
-    value = var.agency_workflows
+    value = local.abba_workflows
   }
   set {
     name  = "agency.feed.enabled"
-    value = var.agency_feed
+    value = local.abba_feed
   }
   set {
     name  = "agency.tour.readOnly"
-    value = var.agency_tour
+    value = local.abba_tour
   }
   dynamic "set" {
-    for_each = var.install_agency && var.agency_workflows_image != "" ? [1] : []
+    for_each = local.abba_on && local.abba_workflows_image != "" ? [1] : []
     content {
       name  = "agency.workflows.image"
-      value = var.agency_workflows_image
+      value = local.abba_workflows_image
     }
   }
   dynamic "set" {
-    for_each = var.install_agency && var.agency_image != "" ? [1] : []
+    for_each = local.abba_on && local.abba_image != "" ? [1] : []
     content {
       name  = "agency.image"
-      value = var.agency_image
+      value = local.abba_image
     }
   }
   dynamic "set" {
-    for_each = var.install_agency ? [1] : []
+    for_each = local.abba_on ? [1] : []
     content {
       name  = "demoDatasets"
       value = "{${var.demo_dataset == "all-packs" ? "supply-chain,manufacturing,it-risk,smithsonian,bom,treasury" : var.demo_dataset},agency-risk}"
@@ -193,4 +193,14 @@ resource "helm_release" "omnigate" {
     name  = "postgres.storageSize"
     value = "${var.postgres_storage_gb}Gi"
   }
+}
+
+# ABBA: the abba_* variables, or the deprecated agency_* ones an existing stack may still carry (either switches it on; the new image names win).
+locals {
+  abba_on              = var.install_abba || var.install_agency
+  abba_workflows       = var.abba_workflows || var.agency_workflows
+  abba_feed            = var.abba_feed || var.agency_feed
+  abba_tour            = var.abba_tour || var.agency_tour
+  abba_image           = var.abba_image != "" ? var.abba_image : var.agency_image
+  abba_workflows_image = var.abba_workflows_image != "" ? var.abba_workflows_image : var.agency_workflows_image
 }

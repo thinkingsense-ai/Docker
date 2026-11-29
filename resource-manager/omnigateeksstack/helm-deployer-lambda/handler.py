@@ -40,19 +40,23 @@ SIX_PACKS = ("supply-chain", "manufacturing", "it-risk", "smithsonian", "bom", "
 
 
 def agency_values(props, packs, dataset):
-    """The form's `InstallAgency`, `AgencyWorkflows`, `AgencyFeed` and `AgencyTour` as chart values. ABBA needs the chart-only `agency-risk` pack (the IT-risk investigation data), which is added to whatever
+    """The form's `InstallABBA`, `ABBAWorkflows`, `ABBAFeed` and `ABBATour` (or their deprecated `Agency*` names) as chart values. ABBA needs the chart-only `agency-risk` pack (the IT-risk investigation data), which is added to whatever
     the form chose: the DemoPacks list if it has one, else the single Demo data (all-packs means all six). Returns {} when ABBA is not installed. `packs` is pack_selection()'s
     "{a,b}" string or None."""
-    install = str(props.get("InstallAgency", "false")).strip().lower() == "true"
-    workflows = str(props.get("AgencyWorkflows", "false")).strip().lower() == "true"
-    feed = str(props.get("AgencyFeed", "false")).strip().lower() == "true"
-    tour = str(props.get("AgencyTour", "false")).strip().lower() == "true"
+    def on(new, old):  # the ABBA* name, or the deprecated Agency* name an existing stack may still pass
+        return any(str(props.get(k, "false")).strip().lower() == "true" for k in (new, old))
+    def text(new, old):
+        return str(props.get(new) or props.get(old) or "").strip()
+    install = on("InstallABBA", "InstallAgency")
+    workflows = on("ABBAWorkflows", "AgencyWorkflows")
+    feed = on("ABBAFeed", "AgencyFeed")
+    tour = on("ABBATour", "AgencyTour")
     if workflows and not install:
-        raise ValueError("AgencyWorkflows needs InstallAgency=true")
+        raise ValueError("ABBAWorkflows needs InstallABBA=true")
     if feed and not install:
-        raise ValueError("AgencyFeed needs InstallAgency=true")
+        raise ValueError("ABBAFeed needs InstallABBA=true")
     if tour and not install:
-        raise ValueError("AgencyTour needs InstallAgency=true")
+        raise ValueError("ABBATour needs InstallABBA=true")
     if not install:
         return {}
     base = packs[1:-1].split(",") if packs else (list(SIX_PACKS) if dataset == "all-packs" else [dataset or "supply-chain"])
@@ -64,10 +68,10 @@ def agency_values(props, packs, dataset):
         out["agency.feed.enabled"] = "true"
     if tour:
         out["agency.tour.readOnly"] = "true"
-    image = str(props.get("AgencyImage") or "").strip()
+    image = text("ABBAImage", "AgencyImage")
     if image:
         out["agency.image"] = image
-    wf_image = str(props.get("AgencyWorkflowsImage") or "").strip()
+    wf_image = text("ABBAWorkflowsImage", "AgencyWorkflowsImage")
     if wf_image:
         out["agency.workflows.image"] = wf_image
     return out

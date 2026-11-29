@@ -32,9 +32,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - { image: us-docker.pkg.dev/thinkingsense/omnigate/agency, context: ., file: addons/thinking-layer/Dockerfile }
-          - { image: us-docker.pkg.dev/thinkingsense/omnigate/agency-workflows, context: demos/payment-workflow, file: demos/payment-workflow/Dockerfile }
-          - { image: us-docker.pkg.dev/thinkingsense/omnigate/agency-feed, context: addons/feed-adapter, file: addons/feed-adapter/Dockerfile }
+          - { image: us-docker.pkg.dev/thinkingsense/omnigate/agency, alias: us-docker.pkg.dev/thinkingsense/omnigate/abba, context: ., file: addons/thinking-layer/Dockerfile }
+          - { image: us-docker.pkg.dev/thinkingsense/omnigate/agency-workflows, alias: us-docker.pkg.dev/thinkingsense/omnigate/abba-agents, context: demos/payment-workflow, file: demos/payment-workflow/Dockerfile }
+          - { image: us-docker.pkg.dev/thinkingsense/omnigate/agency-feed, alias: us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds, context: addons/feed-adapter, file: addons/feed-adapter/Dockerfile }
     steps:
       - uses: actions/checkout@v4
       - name: Work out the tag
@@ -70,7 +70,10 @@ jobs:
           file: ${{ matrix.file }}
           platforms: linux/amd64,linux/arm64
           push: ${{ steps.vars.outputs.push == 'true' }}
-          tags: ${{ matrix.image }}:${{ steps.vars.outputs.tag }}
+          # The same image under its ABBA name too (one build, one digest): charts keep pinning the old names until the next pin PR flips them.
+          tags: |
+            ${{ matrix.image }}:${{ steps.vars.outputs.tag }}
+            ${{ matrix.alias }}:${{ steps.vars.outputs.tag }}
       - name: Digest to pin
         if: steps.vars.outputs.push == 'true'
         env:
