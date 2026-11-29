@@ -2,7 +2,8 @@
 """Keep the ABBA images and the app release they ship with as one named pair. See RELEASING.md.
 
   scripts/abba-pair.py check            the charts' image pins equal abba-pair.json, and the app pin has not moved past it
-  scripts/abba-pair.py pin 0.10.26      look up the digests of the three images tagged 0.10.26 (Build ABBA image runs on each
+  scripts/abba-pair.py pin 0.10.26 [--only abba abba-agents]
+                                        look up the digests of the three images tagged 0.10.26 (or of the named ones only; the rest keep their pins) (Build ABBA image runs on each
                                         app release), rewrite the pins in scripts/sync-abba-addon.py and abba-pair.json,
                                         then run scripts/sync-abba-addon.py to copy them into the four charts
 
@@ -75,17 +76,20 @@ def digest(image):
     return d
 
 
-def pin(version):
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-        raise SystemExit("version must look like 0.10.26")
-    refs = {name: "%s/%s:%s@%s" % (REGISTRY, name, version, digest("%s/%s:%s" % (REGISTRY, name, version))) for name in NAMES}
+def pin(version, only=None):
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?", version):
+        raise SystemExit("version must look like 0.10.26 or 0.10.26-rc.1")
+    only = only or list(NAMES)
+    if not set(only) <= set(NAMES): raise SystemExit("--only takes names from %s" % sorted(NAMES))
+    old = json.loads(PAIR.read_text())["images"]
+    refs = {name: ("%s/%s:%s@%s" % (REGISTRY, name, version, digest("%s/%s:%s" % (REGISTRY, name, version)))) if name in only else old[name] for name in NAMES}
     text = SYNC.read_text()
     for name, const in NAMES.items():
         text, n = re.subn(r'(?m)^' + const + r' = "[^"]+"$', lambda _m: '%s = "%s"' % (const, refs[name]), text)
         if n != 1:
             raise SystemExit("%s not found exactly once in scripts/sync-abba-addon.py" % const)
     SYNC.write_text(text)
-    PAIR.write_text(json.dumps({"_note": json.loads(PAIR.read_text())["_note"], "app": "v" + version, "images": refs, "verified": []}, indent=2) + "\n")
+    PAIR.write_text(json.dumps({"_note": json.loads(PAIR.read_text())["_note"], "app": "v" + version.split("-")[0], "images": refs, "verified": []}, indent=2) + "\n")
     subprocess.run([sys.executable, str(SYNC)], check=True)
     print("pinned the pair for v%s; verified is empty until a clean-room run says otherwise" % version)
     return 0
@@ -95,7 +99,7 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a == ["check"]:
         sys.exit(check())
-    if len(a) == 2 and a[0] == "pin":
-        sys.exit(pin(a[1]))
+    if len(a) >= 2 and a[0] == "pin" and (len(a) == 2 or a[2] == "--only" and len(a) > 3):
+        sys.exit(pin(a[1], a[3:] or None))
     print(__doc__)
     sys.exit(2)
