@@ -1,5 +1,5 @@
 """python3 agency/chart/tests/test_values.py   (needs helm; skipped without it). Guards the agency values: the image keys sit in the agency block and nowhere else, are pinned by digest, and an
-install with agency.enabled and NO image override renders a real image for the Agency pod (the first AWS rehearsals always passed an override, which hid a missing default)."""
+install with agency.enabled and NO image override renders a real image for the ABBA pod (the first AWS rehearsals always passed an override, which hid a missing default)."""
 import os, re, shutil, subprocess, sys, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -15,7 +15,7 @@ class Values(unittest.TestCase):
         for cloud, chart in D.CHARTS.items():
             with self.subTest(chart=cloud):
                 v = open(os.path.join(ROOT, chart, "values.yaml")).read(); head, _, tail = v.partition("\nagency:\n")
-                self.assertNotRegex(head, r"(?m)^  image: .*omnigate/agency", "an Agency image key leaked into another block")
+                self.assertNotRegex(head, r"(?m)^  image: .*omnigate/agency", "an ABBA image key leaked into another block")
                 self.assertEqual(len(re.findall(r"(?m)^  image: us-docker\.pkg\.dev/thinkingsense/omnigate/agency:\S+@sha256:[0-9a-f]{64}$", tail)), 1)
                 self.assertEqual(len(re.findall(r"(?m)^    image: us-docker\.pkg\.dev/thinkingsense/omnigate/agency-workflows:\S+@sha256:[0-9a-f]{64}$", tail)), 1)
     def test_the_default_image_renders_without_an_override(self):

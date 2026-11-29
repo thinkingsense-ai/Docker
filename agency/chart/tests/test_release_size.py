@@ -1,5 +1,5 @@
 """python3 agency/chart/tests/test_release_size.py   (needs helm; skipped without it). Helm stores a release in ONE Secret, capped at 1 MiB (1,048,576 bytes), and a deploy that goes over fails
-at the last step with `Secret "sh.helm.release.v1.omnigate.v1" is invalid: data: Too long`: that is how the first AWS clean-room failed, when the Agency code and UI were carried in the chart.
+at the last step with `Secret "sh.helm.release.v1.omnigate.v1" is invalid: data: Too long`: that is how the first AWS clean-room failed, when the ABBA code and UI were carried in the chart.
 This estimates the stored size the way Helm does (the chart's files base64-encoded in JSON, with the rendered manifest, gzipped, then base64) and requires every chart, for the selections
 that matter, to stay under a budget with a safety margin. The estimate matched the real failure (1.08 MB estimated, over the limit; the deploy was rejected)."""
 import base64, gzip, json, os, shutil, subprocess, sys, unittest
@@ -8,9 +8,9 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import deploy_options as D
 LIMIT = 1048576; BUDGET = int(LIMIT * 0.80)          # a fifth of headroom: the estimate is not Helm's exact encoding
 SIX = "supply-chain,manufacturing,it-risk,smithsonian,bom,treasury"
-CASES = {"all-packs": ["demoDataset=all-packs"], "it-risk + Agency": ["agency.enabled=true", "demoDatasets={it-risk,agency-risk}"],
-         "all six + Agency": ["agency.enabled=true", "demoDatasets={%s,agency-risk}" % SIX],
-         "all six + Agency + workflows": ["agency.enabled=true", "agency.workflows.enabled=true", "demoDatasets={%s,agency-risk}" % SIX, "omnigate.license=x", "omnigate.adminApiToken=t"]}
+CASES = {"all-packs": ["demoDataset=all-packs"], "it-risk + ABBA": ["agency.enabled=true", "demoDatasets={it-risk,agency-risk}"],
+         "all six + ABBA": ["agency.enabled=true", "demoDatasets={%s,agency-risk}" % SIX],
+         "all six + ABBA + workflows": ["agency.enabled=true", "agency.workflows.enabled=true", "demoDatasets={%s,agency-risk}" % SIX, "omnigate.license=x", "omnigate.adminApiToken=t"]}
 
 def stored_size(chart, sets):
     files = []

@@ -1,4 +1,4 @@
-// The answer card's pure parts (written for Agency, not copied from the Ask app): the first sentence as a headline, the trust chips, the "worth knowing" notes and which columns to show.
+// The answer card's pure parts (written for ABBA, not copied from the Ask app): the first sentence as a headline, the trust chips, the "worth knowing" notes and which columns to show.
 import { humanName } from './format'
 
 export interface Confidence { score?: number; level?: string }

@@ -1,4 +1,4 @@
-// What to draw for a result, decided from its shape alone (no model call, so it is fast and predictable). Written for Agency; it borrows the idea of Ask's shape-based detection,
+// What to draw for a result, decided from its shape alone (no model call, so it is fast and predictable). Written for ABBA; it borrows the idea of Ask's shape-based detection,
 // not its code. Everything here is pure so it is unit-tested.
 import { humanName, isNumeric } from './format'
 

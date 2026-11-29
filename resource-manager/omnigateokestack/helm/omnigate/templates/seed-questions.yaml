@@ -25,7 +25,7 @@
 {{- $questions = $kept }}
 {{- end }}
 {{- if include "omnigate.has" (dict "ctx" . "pack" "agency-risk") }}
-{{- /* The Agency IT-risk screens ask these approved questions: the incident case, the simulated estate, the priorities list and the risk register. */ -}}
+{{- /* The ABBA IT-risk screens ask these approved questions: the incident case, the simulated estate, the priorities list and the risk register. */ -}}
 {{- range $f := list "files/demo-questions-rca.json" "files/demo-questions-estate.json" "files/demo-questions-priorities.json" "files/demo-questions-register.json" }}
 {{- $questions = concat $questions ($.Files.Get $f | fromJsonArray) }}
 {{- end }}

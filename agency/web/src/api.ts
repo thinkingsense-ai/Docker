@@ -105,7 +105,7 @@ export async function ask(question: string, workspaceId: string | null, conversa
   }
   const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = ''
   let evidence: Evidence | null = null; let final: ProgressEvent | null = null; let confidence: Answer['confidence'] = null
-  // Aborting the browser request does not stop the Server's work. The first event carries the question's queryId; on an abort Agency tells the Server to cancel it (it flags the question and interrupts the
+  // Aborting the browser request does not stop the Server's work. The first event carries the question's queryId; on an abort ABBA tells the Server to cancel it (it flags the question and interrupts the
   // running SQL; a model call already in flight is only noticed at the next step, Server#143). An abort before the first event arrives has no id yet, so nothing can be cancelled.
   let queryId: string | null = null
   const cancelOnServer = () => { if (queryId) void fetch('/cancel', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'agency' }, body: JSON.stringify({ queryId }) }).catch(() => {}) }

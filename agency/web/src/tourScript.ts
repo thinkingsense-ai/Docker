@@ -28,7 +28,7 @@ export const PERSONAS: Record<Persona, string> = {
 const LEFT = 'article.run[data-stage]:not([data-stage="awaiting_approval"])'          // a run card that has moved past waiting
 export const STEPS: TourStep[] = [
   { id: 'watch', act: 'Act 1. Watch', title: 'Events under review', persona: 'alice', view: 'watch', ro: true,
-    say: 'Agency reads public feeds all day. Anything that looks like AI hacking becomes an event under review. A headline is a lead, never a conclusion.',
+    say: 'ABBA reads public feeds all day. Anything that looks like AI hacking becomes an event under review. A headline is a lead, never a conclusion.',
     look: 'Each card says where the lead came from and what is claimed. Two older ones were already traced.',
     actions: [{ label: 'Load the events', until: '[data-tour="watch-card"]', waitMs: 300000 }] },
   { id: 'sources', act: 'Act 1. Watch', title: 'Where the feed comes from', persona: 'alice', view: 'sources', ro: true,

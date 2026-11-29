@@ -45,7 +45,7 @@ Metadata:
         Parameters:
           - AllowedClientCidrs
       - Label:
-          default: "Agency (second front end, optional)"
+          default: "ABBA (second front end, optional)"
         Parameters:
           - InstallAgency
           - AgencyWorkflows
@@ -104,17 +104,17 @@ Metadata:
       AllowedClientCidrs:
         default: "Restrict access to these addresses (optional)"
       InstallAgency:
-        default: "Install Agency beside the Ask app"
+        default: "Install ABBA for IT Risk beside the Ask app"
       AgencyWorkflows:
-        default: "Agency workflows (commercial edition)"
+        default: "ABBA workflows (commercial edition)"
       AgencyFeed:
-        default: "Agency live news feed"
+        default: "ABBA live news feed"
       AgencyTour:
-        default: "Agency read-only tour"
+        default: "ABBA read-only tour"
       AgencyImage:
-        default: "Agency image (optional)"
+        default: "ABBA image (optional)"
       AgencyWorkflowsImage:
-        default: "Agency workflows image (optional)"
+        default: "ABBA workflows image (optional)"
       OmnigateLlmApiKey:
         default: "Anthropic API key"
       ClusterName:
@@ -216,30 +216,30 @@ Parameters:
     Type: String
     Default: "false"
     AllowedValues: ["false", "true"]
-    Description: "Install Agency, a second front end for risk management, beside the Ask app: own address, same sign-in, plus the IT-risk investigation data. Needs about 1 GiB more memory (use 8 GiB nodes or more)."
+    Description: "Install ABBA for IT Risk, a second front end for risk management, beside the Ask app: own address, same sign-in, plus the IT-risk investigation data. Needs about 1 GiB more memory (use 8 GiB nodes or more)."
   AgencyWorkflows:
     Type: String
     Default: "false"
     AllowedValues: ["false", "true"]
-    Description: "Commercial edition only, with Agency: run the Agency workflows behind the app's workflow API. Needs the licence and the Admin API token. Write-back is a dry run."
+    Description: "Commercial edition only, with ABBA: run the ABBA workflows behind the app's workflow API. Needs the licence and the Admin API token. Write-back is a dry run."
   AgencyFeed:
     Type: String
     Default: "false"
     AllowedValues: ["false", "true"]
-    Description: "With Agency: read 12 public news feeds into Watch (headlines and links only). Reuse terms not reviewed."
+    Description: "With ABBA: read 12 public news feeds into Watch (headlines and links only). Reuse terms not reviewed."
   AgencyTour:
     Type: String
     Default: "false"
     AllowedValues: ["false", "true"]
-    Description: "With Agency: a read-only Quickstart tour (starts nothing)."
+    Description: "With ABBA: a read-only Quickstart tour (starts nothing)."
   AgencyImage:
     Type: String
     Default: ""
-    Description: "Optional. Image Agency runs from; blank = the one this release names. Set it for your own build or a mirror."
+    Description: "Optional. Image ABBA runs from; blank = the one this release names. Set it for your own build or a mirror."
   AgencyWorkflowsImage:
     Type: String
     Default: ""
-    Description: "Optional. Image the Agency workflow pod runs from (commercial only); blank = the one this release names. Set it for your own build or a mirror."
+    Description: "Optional. Image the ABBA workflow pod runs from (commercial only); blank = the one this release names. Set it for your own build or a mirror."
   OmnigateLlmApiKey:
     Type: String
     NoEcho: true

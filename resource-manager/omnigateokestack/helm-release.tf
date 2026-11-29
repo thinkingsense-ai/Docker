@@ -207,7 +207,7 @@ resource "helm_release" "omnigate" {
     name  = "demoDataset"
     value = var.demo_dataset
   }
-  # Agency (optional): the chart-only agency-risk pack is added to whatever demo data was chosen (all-packs means all six).
+  # ABBA (optional): the chart-only agency-risk pack is added to whatever demo data was chosen (all-packs means all six).
   set {
     name  = "agency.enabled"
     value = var.install_agency

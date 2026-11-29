@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks a deployed Agency (the cloud add-on, agency.enabled) from the outside, the way verify-secure-deploy.sh checks the Ask app:
+# Checks a deployed ABBA (the cloud add-on, agency.enabled) from the outside, the way verify-secure-deploy.sh checks the Ask app:
 #   verify-agency.sh http://<agency-address>:8097 <business-user> <password>            (HTTP or HTTPS; self-signed HTTPS is accepted, set VERIFY_CA=<ca.pem> to verify)
 # It asserts: the layer and its UI answer; the guided demo tour is OFF (it signs in as named demo people and must never run on a real deployment); anonymous callers are refused;
 # a wrong password and a cross-site request are refused; the business user signs in; the layer reaches the app; the IT-risk pack answers its approved questions when asked for them

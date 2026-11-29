@@ -505,7 +505,7 @@ all-packs for those, and "mix" for any other combination, which is deployed the 
 {{- $sel = append $sel . -}}
 {{- end -}}
 {{- if and (has "manufacturing" $sel) (not (has "supply-chain" $sel)) -}}{{- $sel = append $sel "supply-chain" -}}{{- end -}}
-{{- /* agency-risk (the Agency IT-risk investigation data: schemas rca, estate, register) reads beside the IT and operational risk pack, so it brings that pack in. */ -}}
+{{- /* agency-risk (the ABBA IT-risk investigation data: schemas rca, estate, register) reads beside the IT and operational risk pack, so it brings that pack in. */ -}}
 {{- if and (has "agency-risk" $sel) (not (has "it-risk" $sel)) -}}{{- $sel = append $sel "it-risk" -}}{{- end -}}
 {{- $out := list -}}
 {{- range $known -}}{{- if has . $sel -}}{{- $out = append $out . -}}{{- end -}}{{- end -}}

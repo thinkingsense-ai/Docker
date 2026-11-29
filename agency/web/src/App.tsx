@@ -182,7 +182,7 @@ export default function App() {
     <div className={'shell' + (paneOpen ? ' with-pane' : '') + (tourOpen && wide && !tourMin ? ' with-tour' : '')}>
       <header>
         <button className="link menu" aria-expanded={navOpen} aria-controls="sidenav" onClick={() => setNavOpen((o) => !o)}>Menu</button>
-        <h1 className="brand">Agency <span className="by">by</span> <img src="/thinkingsense-wordmark.png" alt="Thinking Sense" width="117" height="26" /></h1>
+        <h1 className="brand">ABBA for IT Risk <span className="by">by</span> <img src="/thinkingsense-wordmark.png" alt="Thinking Sense" width="117" height="26" /></h1>
         <div className="who">
           <span title="Server reachability">{status ? (status.server.reachable ? 'Server reachable' : 'Server not reachable') : '…'}</span>
           {status?.edition && <span title="The edition the Server reports for this session">{status.edition === 'commercial' ? 'Commercial edition' : 'Free edition'}</span>}

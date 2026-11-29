@@ -289,30 +289,30 @@
           {
             "name": "installAgency",
             "type": "Microsoft.Common.CheckBox",
-            "label": "Install Agency beside the Ask app",
+            "label": "Install ABBA for IT Risk beside the Ask app",
             "defaultValue": false,
             "toolTip": "A risk-management screen set (watch, exposure, priorities, notifications, problem records) with its own address and the same sign-in. Adds the IT-risk investigation data, the embedding model and Workspaces; needs about 1 GiB more memory, so use nodes of 8 GiB or more."
           },
           {
             "name": "agencyFeed",
             "type": "Microsoft.Common.CheckBox",
-            "label": "Agency live news feed",
+            "label": "ABBA live news feed",
             "defaultValue": false,
-            "toolTip": "Only with Agency installed: a small pod reads 12 public news and advisory feeds every 30 minutes and lists the matching stories on the Watch screen (headlines and links only). Needs access to the public internet. The publishers' reuse terms have not been reviewed."
+            "toolTip": "Only with ABBA installed: a small pod reads 12 public news and advisory feeds every 30 minutes and lists the matching stories on the Watch screen (headlines and links only). Needs access to the public internet. The publishers' reuse terms have not been reviewed."
           },
           {
             "name": "agencyTour",
             "type": "Microsoft.Common.CheckBox",
-            "label": "Agency Quickstart tour (read-only)",
+            "label": "ABBA Quickstart tour (read-only)",
             "defaultValue": false,
-            "toolTip": "Only with Agency installed: a tour button for the screens that only read. It signs in nobody else and starts no run."
+            "toolTip": "Only with ABBA installed: a tour button for the screens that only read. It signs in nobody else and starts no run."
           },
           {
             "name": "agencyWorkflows",
             "type": "Microsoft.Common.CheckBox",
-            "label": "Agency workflows (commercial edition)",
+            "label": "ABBA workflows (commercial edition)",
             "defaultValue": false,
-            "toolTip": "Only with Agency installed: run the incident-brief, vulnerability-exception, risk-assessment and major-incident workflows behind the app's workflow API. Needs the commercial licence and the Admin API token. Write-back is a dry run."
+            "toolTip": "Only with ABBA installed: run the incident-brief, vulnerability-exception, risk-assessment and major-incident workflows behind the app's workflow API. Needs the commercial licence and the Admin API token. Write-back is a dry run."
           },
           {
             "name": "imageTag",

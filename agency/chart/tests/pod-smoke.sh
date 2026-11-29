@@ -1,5 +1,5 @@
 #!/bin/bash
-# Smoke test for the Agency cloud add-on without a cluster: builds the Agency image (addons/thinking-layer/Dockerfile, the same one the Build Agency image workflow publishes) and runs it under
+# Smoke test for the ABBA cloud add-on without a cluster: builds the ABBA image (addons/thinking-layer/Dockerfile, the same one the Build Agency image workflow publishes) and runs it under
 # the security settings the chart sets (non-root uid 10001, read-only root filesystem, no capabilities, no privilege escalation), beside a running stack whose app it asks. Then it checks
 # /health, the UI page, /status, a sign-in and the Workspace list.
 #   NETWORK=<stack>_default [SERVER_URL=http://omnigate:8080] [USER_NAME=alice USER_PASSWORD=demo] [IMAGE=<an image already built>] agency/chart/tests/pod-smoke.sh

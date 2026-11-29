@@ -1,6 +1,6 @@
 # Thinking layer (phase 2 skeleton, plus what the phase 3 UI needs)
 
-The small service between the front-ends (Agency, later Ask and Claude) and the OmniGate Server. See [docs/agency-spec.md](../../docs/agency-spec.md) section 4 and
+The small service between the front-ends (ABBA, later Ask and Claude) and the OmniGate Server. See [docs/agency-spec.md](../../docs/agency-spec.md) section 4 and
 [docs/agency-design.md](../../docs/agency-design.md). Standard library Python, no dependencies, no database.
 
 What works now:
@@ -13,7 +13,7 @@ What works now:
 | `GET /decisions?runId=` | The hash-chained decision record for a run the Server shows this user, with the chain verified here. Needs `AGENCY_DECISION_FILE` (the Server's `OMNIGATE_WORKFLOW_DECISION_FILE`, shared read-only) |
 | `GET /starters?pack=`, `GET /conversations`, `GET /conversations/get?id=` | Pass-through to the Server's starter questions (only catalogue pack ids are forwarded) and the signed-in user's conversations; the id is URL-encoded |
 | `GET/POST /preferences` | Per-user preference (`pack` only, validated) keyed by Server username; in memory, or a JSON file when `AGENCY_PREFS_FILE` is set |
-| `GET /` and other non-API paths | The built Agency UI from `AGENCY_WEB_DIST` (single-page fallback, path-escape safe, CSP `default-src 'self'`); never for `/app/` or `/api/` |
+| `GET /` and other non-API paths | The built ABBA UI from `AGENCY_WEB_DIST` (single-page fallback, path-escape safe, CSP `default-src 'self'`); never for `/app/` or `/api/` |
 | `GET /adapters`, `POST /uploads?name=&workspaceId=` (raw body), `GET /uploads[/id]`, `DELETE /uploads/id` | Upload adapters (below) and the caller's own upload records |
 | `GET /status`, `GET /tools`, `GET /health` | Reachability, whether the workflow routes exist (the free edition answers 404), and the tool list generated from `contract.json` |
 
@@ -39,7 +39,7 @@ The Server sets its session cookie on whoever finishes the provider's callback, 
 
 ## Audit view (step 8g, off by default)
 
-`AGENCY_AUDIT_FILE` (path to the workflow worker's hash-chained decision file, mounted **read-only**) and `AGENCY_AUDIT_USERS` (comma-separated Server usernames) turn on `GET /audit/records` and `GET /audit/export`. With either unset the routes answer 404 or 403 and the Agency nav hides the screen.
+`AGENCY_AUDIT_FILE` (path to the workflow worker's hash-chained decision file, mounted **read-only**) and `AGENCY_AUDIT_USERS` (comma-separated Server usernames) turn on `GET /audit/records` and `GET /audit/export`. With either unset the routes answer 404 or 403 and the ABBA nav hides the screen.
 
 - **Who:** only the listed users. **This is the layer's own list, not a Server-enforced role** (the read-only audit grant does not exist yet; design note Server#140, S1). Whoever can change the layer's environment can change the list.
 - **Records:** one entry per finished run of any workflow (payment, vulnerability, incident brief, risk assessment, major incident). `/audit/records` returns the summaries, the filter lists, the verdict on the WHOLE chain and its head hash; filters are `definition`, `actor`, `outcome` (approved, declined, expired, escalated), `control` (substring of a control, register category or regulator), `run`, `since` and `until` (dates). Summaries leave out the facts each run read.

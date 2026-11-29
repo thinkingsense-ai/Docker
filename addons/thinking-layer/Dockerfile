@@ -1,4 +1,4 @@
-# The thinking layer and the Agency UI. Build context is the repository root (it needs packs/ and agency/web/):
+# The thinking layer and the ABBA UI. Build context is the repository root (it needs packs/ and agency/web/):
 #   docker build -f addons/thinking-layer/Dockerfile -t thinking-layer .
 FROM node:20-alpine AS web
 WORKDIR /web

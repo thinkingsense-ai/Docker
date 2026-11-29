@@ -10,7 +10,7 @@
 {{- $existing := lookup "v1" "Secret" .Release.Namespace $secName }}
 {{- $pw := .Values.agency.feed.dbPassword }}
 {{- if not $pw }}{{- if and $existing $existing.data (hasKey $existing.data "FEED_DB_PASSWORD") }}{{- $pw = index $existing.data "FEED_DB_PASSWORD" | b64dec }}{{- else }}{{- $pw = randAlphaNum 32 }}{{- end }}{{- end }}
-# The Agency live feed (single source: agency/chart/agency-feed.yaml). A small, read-only pod reads public RSS and Atom feeds every agency.feed.intervalMinutes (12 starter feeds: security reporting,
+# The ABBA live feed (single source: agency/chart/agency-feed.yaml). A small, read-only pod reads public RSS and Atom feeds every agency.feed.intervalMinutes (12 starter feeds: security reporting,
 # CISA and the UK NCSC as official sources, and a few reading-only context feeds) and writes METADATA ONLY into the rca feed tables: a headline, its link and date, the source and a hash. No article
 # text is stored. It honours robots.txt, uses a conditional GET, and waits a second between requests to one host. It decides nothing: a story that matches the rules appears on Watch as an event
 # under review with its claim "not yet tested"; a person traces it. It needs access to the public internet (port 443) and to Postgres. It writes as its own database role, which may change the feed tables and the

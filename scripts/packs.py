@@ -5,7 +5,7 @@
   python3 scripts/packs.py generate   rewrite packs/catalogue.json and packs/workspaces.yaml
 
 Counts (tables, questions, questions that join two sources) are computed from the seeds and question files, never typed into a manifest.
-Nothing here is read by a stack yet: this is the single description of a pack that the deploy forms, the Ask/Agency picker and Claude's tools will share."""
+Nothing here is read by a stack yet: this is the single description of a pack that the deploy forms, the Ask/ABBA picker and Claude's tools will share."""
 import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -1,4 +1,4 @@
-# Agency web (phase 3, slice 1)
+# ABBA web (phase 3, slice 1)
 
 React 19 + TypeScript + Vite, written fresh (not copied from Ask). It talks only to the thinking layer ([addons/thinking-layer](../../addons/thinking-layer/README.md)), which serves the built files on the same origin, so there is no CORS and the Server's cookie never reaches the browser.
 
