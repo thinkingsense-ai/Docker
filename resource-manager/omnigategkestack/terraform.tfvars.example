@@ -13,8 +13,8 @@ omnigate_llm_api_key   = "CHANGE_ME" # from console.anthropic.com -- required, N
 # node_pool_size         = 1
 # node_machine_type      = "t2a-standard-2" # arm64 -- must match the published image's architecture
 
-# Agency, the second front end, beside the Ask app (optional; about 1 GiB more memory, so use nodes of 8 GiB or more):
+# ABBA, the second front end, beside the Ask app (optional; about 1 GiB more memory, so use nodes of 8 GiB or more):
 # install_agency   = true
-# agency_tour = false        # with Agency: a read-only Quickstart tour (starts nothing)
-# agency_feed = false        # with Agency: read 12 public news feeds into the Watch screen (headlines and links only)
+# agency_tour = false        # with ABBA: a read-only Quickstart tour (starts nothing)
+# agency_feed = false        # with ABBA: read 12 public news feeds into the Watch screen (headlines and links only)
 # agency_workflows = false   # commercial edition only; needs the licence and the admin API token

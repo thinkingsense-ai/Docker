@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the Agency cloud add-on identical in the four stack charts. Single sources: agency/chart/agency.yaml, agency-bootstrap.yaml, agency-workflows.yaml and _agency.tpl (the Helm templates),
+"""Keep the ABBA cloud add-on identical in the four stack charts. Single sources: agency/chart/agency.yaml, agency-bootstrap.yaml, agency-workflows.yaml and _agency.tpl (the Helm templates),
 the workflow pod's code (the files demos/payment-workflow's worker and gateway import) and the IT-risk data files. They are copied into each chart (templates/ and files/), and each chart's
 values.yaml gets the agency block (with that cloud's load balancer annotations). The layer and the UI are NOT copied: they ship as an image (addons/thinking-layer/Dockerfile), because
 a Helm release is stored in one Secret capped at 1 MiB and carrying the code in the chart took it past that.
@@ -15,7 +15,7 @@ CHARTS = {
     "resource-manager/omnigategkestack/helm/omnigate": {},
     "resource-manager/omnigateaksstack/helm/omnigate": {"service.beta.kubernetes.io/azure-load-balancer-internal": "false"},
 }
-# The Agency IT-risk investigation data (the `agency-risk` pack): seeds and approved questions, copied to each chart's files/ (not files/agency/) so the pack composer can read them.
+# The ABBA IT-risk investigation data (the `agency-risk` pack): seeds and approved questions, copied to each chart's files/ (not files/agency/) so the pack composer can read them.
 DATA = [("seed-rca-postgres.sql", "demos/it-risk-rca/seed-rca-postgres.sql"), ("seed-estate-postgres.sql", "demos/it-risk-estate/seed-estate-postgres.sql"), ("seed-register-postgres.sql", "demos/it-risk-register/seed-register-postgres.sql"),
         ("demo-questions-rca.json", "demos/it-risk-rca/demo-questions-rca.json"), ("demo-questions-estate.json", "demos/it-risk-estate/demo-questions-estate.json"),
         ("demo-questions-priorities.json", "demos/it-risk-estate/demo-questions-priorities.json"), ("demo-questions-register.json", "demos/it-risk-register/demo-questions-register.json")]
@@ -26,19 +26,19 @@ FEED_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/agency-feed:0.1.2@sha256:
 def values(annotations):
     ann = "".join('      %s: "%s"\n' % (k, v) for k, v in annotations.items())
     return '''
-# Opt-in second front end (off by default): Agency, installed beside the Ask app. The layer's code and the built UI come from ConfigMaps and run on the stock python image, so there is
+# Opt-in second front end (off by default): ABBA, installed beside the Ask app. The layer's code and the built UI come from ConfigMaps and run on the stock python image, so there is
 # no image to publish. It signs people in with the app's own business-user logins and asks the app's internal address; a restart signs everyone out (sessions are in memory).
 # It gets its own public Service (the same allowed client addresses as the Ask app apply). The workflow screens need the commercial edition and the workflow engine (not wired here yet).
 agency:
   enabled: false
   pythonImage: docker.io/library/python:3.12-slim   # the bootstrap Job and the workflow pod run on this
-  # The Agency image (addons/thinking-layer/Dockerfile: the layer and the built UI), built by the Build images workflow.
+  # The ABBA image (addons/thinking-layer/Dockerfile: the layer and the built UI), built by the Build images workflow.
   image: @AGENCY_IMAGE@
-  # HTTPS for Agency, like the Ask app: a self-signed certificate is made at install (and kept across upgrades) unless secretName names your own kubernetes.io/tls Secret.
+  # HTTPS for ABBA, like the Ask app: a self-signed certificate is made at install (and kept across upgrades) unless secretName names your own kubernetes.io/tls Secret.
   tls:
     enabled: true
     secretName: ""
-  # Where browsers reach Agency (needed only for single sign-on: the provider returns here). Leave empty otherwise.
+  # Where browsers reach ABBA (needed only for single sign-on: the provider returns here). Leave empty otherwise.
   publicUrl: ""
   # Optional link shown in the header to the admin console (a convenience, not a control: the console has its own sign-in).
   adminUrl: ""
@@ -48,7 +48,7 @@ agency:
   bootstrap:
     enabled: true
     grants: []
-  # Commercial edition only. The Agency workflows (incident brief, vulnerability exception, risk assessment, major-incident decision; the payment exception too with the Treasury pack)
+  # Commercial edition only. The ABBA workflows (incident brief, vulnerability exception, risk assessment, major-incident decision; the payment exception too with the Treasury pack)
   # behind the app's own workflow API: one pod with a Temporal dev server, the worker and the gateway. Needs agency.enabled, the agency-risk pack, a signed licence and
   # omnigate.adminApiToken; excludes paymentWorkflow.gateway. Write-back is a dry run; recommendations come from the rules unless set to "model" (then omnigate.llmApiKey is used).
   workflows:
@@ -65,7 +65,7 @@ agency:
     type: LoadBalancer
     port: 8097
     annotations:%s'''.replace("@AGENCY_IMAGE@", AGENCY_IMAGE).replace("@WORKFLOWS_IMAGE@", WORKFLOWS_IMAGE).replace("@FEED@", FEED_RAW.replace("@FEED_IMAGE@", FEED_IMAGE).replace("%", "%%")).replace("@TOUR@", TOUR_RAW.replace("%", "%%")) % ((" {}\n" if not ann else "\n" + ann))
-WF_RAW = '''  # Commercial edition only. The Agency workflows (incident brief, vulnerability exception, risk assessment, major-incident decision; the payment exception too with the Treasury pack)
+WF_RAW = '''  # Commercial edition only. The ABBA workflows (incident brief, vulnerability exception, risk assessment, major-incident decision; the payment exception too with the Treasury pack)
   # behind the app's own workflow API: one pod with a Temporal dev server, the worker and the gateway. Needs agency.enabled, the agency-risk pack, a signed licence and
   # omnigate.adminApiToken; excludes paymentWorkflow.gateway. Write-back is a dry run; recommendations come from the rules unless set to "model" (then omnigate.llmApiKey is used).
   workflows:
@@ -123,8 +123,8 @@ def main(check):
         if "\nagency:\n" in v and "\n  tls:\n    enabled" not in v.split("\nagency:\n", 1)[1]:
             bad.append(os.path.relpath(vp, ROOT))
             if not check:
-                assert "\n  # Where browsers reach Agency" in v, vp
-                v = v.replace("\n  # Where browsers reach Agency", "\n  # HTTPS for Agency, like the Ask app: a self-signed certificate is made at install (and kept across upgrades) unless secretName names your own kubernetes.io/tls Secret.\n  tls:\n    enabled: true\n    secretName: \"\"\n  # Where browsers reach Agency", 1)
+                assert "\n  # Where browsers reach ABBA" in v, vp
+                v = v.replace("\n  # Where browsers reach ABBA", "\n  # HTTPS for ABBA, like the Ask app: a self-signed certificate is made at install (and kept across upgrades) unless secretName names your own kubernetes.io/tls Secret.\n  tls:\n    enabled: true\n    secretName: \"\"\n  # Where browsers reach ABBA", 1)
                 open(vp, "w").write(v)
         if "\n  workflows:\n    enabled: false" in v and "omnigate-agency-workflows" not in v and "omnigate/agency-workflows" not in v:
             bad.append(os.path.relpath(vp, ROOT))
@@ -135,7 +135,7 @@ def main(check):
             bad.append(os.path.relpath(vp, ROOT))
             if not check:
                 assert "\n  pythonImage: docker.io/library/python:3.12-slim" in v, vp
-                v = v.replace("\n  pythonImage: docker.io/library/python:3.12-slim", "\n  pythonImage: docker.io/library/python:3.12-slim   # the bootstrap Job and the workflow pod run on this\n  # The Agency image (addons/thinking-layer/Dockerfile: the layer and the built UI), built by the Build images workflow.\n  image: us-docker.pkg.dev/thinkingsense/omnigate/agency:0.1.0", 1)
+                v = v.replace("\n  pythonImage: docker.io/library/python:3.12-slim", "\n  pythonImage: docker.io/library/python:3.12-slim   # the bootstrap Job and the workflow pod run on this\n  # The ABBA image (addons/thinking-layer/Dockerfile: the layer and the built UI), built by the Build images workflow.\n  image: us-docker.pkg.dev/thinkingsense/omnigate/agency:0.1.0", 1)
                 open(vp, "w").write(v)
         if "\nagency:\n" in v and "\n  feed:\n    enabled" not in v:
             bad.append(os.path.relpath(vp, ROOT) + " (feed block)")
@@ -167,12 +167,12 @@ def main(check):
     import re
     for chart in CHARTS:
         vp = os.path.join(ROOT, chart, "values.yaml"); v = open(vp).read()
-        # The Agency image keys belong to the agency block, and only there. An earlier version of this script put them after the FIRST `pythonImage:` line, which is the paymentWorkflow block's:
+        # The ABBA image keys belong to the agency block, and only there. An earlier version of this script put them after the FIRST `pythonImage:` line, which is the paymentWorkflow block's:
         # repair that, then make sure the agency block has its own `image:`.
         head, sep, tail = v.partition("\nagency:\n")
-        fixed = re.sub(r"(?m)^  pythonImage: docker\.io/library/python:3\.12-slim[^\n]*\n(?:  # The Agency image[^\n]*\n  image: [^\n]*\n)+", "  pythonImage: docker.io/library/python:3.12-slim\n", head)
+        fixed = re.sub(r"(?m)^  pythonImage: docker\.io/library/python:3\.12-slim[^\n]*\n(?:  # The ABBA image[^\n]*\n  image: [^\n]*\n)+", "  pythonImage: docker.io/library/python:3.12-slim\n", head)
         if sep and not re.search(r"(?m)^  image: ", tail.split("\n  workflows:\n", 1)[0]):
-            tail = tail.replace("  pythonImage: docker.io/library/python:3.12-slim\n", "  pythonImage: docker.io/library/python:3.12-slim   # the bootstrap Job and the workflow pod run on this\n  # The Agency image (addons/thinking-layer/Dockerfile: the layer and the built UI), built by the Build Agency image workflow.\n  image: " + AGENCY_IMAGE + "\n", 1)
+            tail = tail.replace("  pythonImage: docker.io/library/python:3.12-slim\n", "  pythonImage: docker.io/library/python:3.12-slim   # the bootstrap Job and the workflow pod run on this\n  # The ABBA image (addons/thinking-layer/Dockerfile: the layer and the built UI), built by the Build Agency image workflow.\n  image: " + AGENCY_IMAGE + "\n", 1)
         tail = re.sub(r"(    # Built from demos/payment-workflow[^\n]*\n    image: [^\n]*\n)\1+", r"\1", tail)          # an earlier run of this script could add the pair twice
         if fixed + sep + tail != v:
             bad.append(os.path.relpath(vp, ROOT) + " (agency image placement)")

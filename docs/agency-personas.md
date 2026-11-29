@@ -1,4 +1,4 @@
-# Agency and its three personas (what the Server already gives each)
+# ABBA and its three personas (what the Server already gives each)
 
 Written 2026-11-18 from the Server's web app and routes (app 0.10.21). The Server repository is private, so this describes behaviour, not code. Companion to `agency-spec.md`
 (requirements) and `agency-design.md` (shape). Status: for review.
@@ -7,7 +7,7 @@ Written 2026-11-18 from the Server's web app and routes (app 0.10.21). The Serve
 
 | | Does | Works in |
 |---|---|---|
-| **End-user** | Asks questions of governed data, reads answers, brings a file, starts or approves a workflow, says when an answer is wrong | the front-end: Ask today, Agency alongside it |
+| **End-user** | Asks questions of governed data, reads answers, brings a file, starts or approves a workflow, says when an answer is wrong | the front-end: Ask today, ABBA alongside it |
 | **Business analyst** | Decides what the data means and which answers to trust: terms, metrics, trusted questions, reviews what people flagged, curates dashboards | the Server's admin console, areas *Business Catalog* and *Answer Quality* |
 | **IT-admin** | Connects sources, decides who can reach what, picks models, keeps it healthy and auditable | the admin console, areas *Data Sources*, *Operations* and *Settings* |
 
@@ -33,7 +33,7 @@ Quality loop board, **Trusted questions** (the curated question-to-SQL pairs ser
 *Data Sources*: sources, uploads, SaaS connectors, MCP servers, documents. *Settings*: models, **Groups (which are the Workspaces)**, security (column tags and the access policy), **Users and access (accounts, roles, the grants above)**,
 API and MCP. *Operations*: health, infrastructure (version, licence, certificate, connectivity), system pressure, cost and usage, the audit log.
 
-## The loop that joins them, and why it matters for Agency
+## The loop that joins them, and why it matters for ABBA
 
 ```
 end-user asks  --thumbs / note / help request-->  Review (analyst)  --approves a fix or a trusted question-->  trusted-question bank  --> starters and fast answers for every end-user
@@ -41,20 +41,20 @@ end-user saves a reusable question  ----------->  held until an analyst approves
 IT-admin sets Groups and grants  -------------->  decides which Workspaces and which actions each end-user sees
 ```
 
-Everything the analyst and the IT-admin do lands in the same Server, so **any front-end that talks to the same `/app/*` routes inherits it for free**: Agency's starter tiles are the analyst's trusted
-questions, its Workspaces are the IT-admin's Groups, its grants are the IT-admin's switches, and everything an Agency user asks is audited under their own name (the layer signs in as the user, not as a service).
+Everything the analyst and the IT-admin do lands in the same Server, so **any front-end that talks to the same `/app/*` routes inherits it for free**: ABBA's starter tiles are the analyst's trusted
+questions, its Workspaces are the IT-admin's Groups, its grants are the IT-admin's switches, and everything an ABBA user asks is audited under their own name (the layer signs in as the user, not as a service).
 
-## What Agency relies on today, and what is missing for the end-user
+## What ABBA relies on today, and what is missing for the end-user
 
 Relies on: ask, conversations, starters, Workspaces, `whoami` (grants, edition), the workflow routes, the decision-record route.
 
-Ask's end-user features that Agency does **not** have yet, ranked by what they give the other two personas:
-1. **Feedback (thumbs and a note) and "ask an admin for help"**: without them an Agency user has no way to tell the analyst an answer is wrong, so the quality loop is blind to Agency.
+Ask's end-user features that ABBA does **not** have yet, ranked by what they give the other two personas:
+1. **Feedback (thumbs and a note) and "ask an admin for help"**: without them an ABBA user has no way to tell the analyst an answer is wrong, so the quality loop is blind to ABBA.
 2. **Save as a reusable question**: how an end-user nominates a trusted question for the analyst.
-3. **Temporary file uploads through the Server** (`/app/uploads`): Agency's table adapter describes a CSV but cannot make it askable; the Server route does exactly that (conversation-scoped, same upload grant). Using it closes the largest gap noted in the adapter work.
+3. **Temporary file uploads through the Server** (`/app/uploads`): ABBA's table adapter describes a CSV but cannot make it askable; the Server route does exactly that (conversation-scoped, same upload grant). Using it closes the largest gap noted in the adapter work.
 4. Export an answer, add to a dashboard, the glossary, the sources list, deep analysis: useful, lower priority.
 
-## What Agency adds that has no home for the analyst or IT-admin
+## What ABBA adds that has no home for the analyst or IT-admin
 
 Adapters and their licence flags, upload sharing, the pack catalogue and Workspace generation, the workflow definitions manifest, the Temporal gateway and the cloud add-on, the chart rules. Today these are environment
 variables, files and READMEs. The admin console shows none of them.
@@ -62,20 +62,20 @@ variables, files and READMEs. The admin console shows none of them.
 ## Identity
 
 - **One session, the user's own.** The layer keeps the Server session cookie and the browser gets only the layer's. That is right for audit and grants.
-- **Gap: single sign-on.** The Ask login offers "Continue with <provider>" (a redirect to `/app/oidc/login`). Agency's sign-in is a username and password form, so an organisation that uses SSO cannot sign in to Agency.
-- **Admin sign-in is separate** (`/admin/login`). Agency has no way to know a user is also an admin.
+- **Gap: single sign-on.** The Ask login offers "Continue with <provider>" (a redirect to `/app/oidc/login`). ABBA's sign-in is a username and password form, so an organisation that uses SSO cannot sign in to ABBA.
+- **Admin sign-in is separate** (`/admin/login`). ABBA has no way to know a user is also an admin.
 
 ## Recommendation
 
-1. **Keep the admin console as the one back end for analyst and IT-admin, with Ask's look and feel.** Agency is the end-user front-end only; it does not rebuild admin pages.
-2. **Add a quiet "Manage" link** in Agency's header that opens the admin console (its own sign-in decides who gets in), configured by `AGENCY_ADMIN_URL`.
-3. **Close the feedback loop first**: thumbs and a note, "ask an admin", save as a reusable question, all posting to the existing routes, so Agency users feed the analyst's Review and Trusted-questions queues.
+1. **Keep the admin console as the one back end for analyst and IT-admin, with Ask's look and feel.** ABBA is the end-user front-end only; it does not rebuild admin pages.
+2. **Add a quiet "Manage" link** in ABBA's header that opens the admin console (its own sign-in decides who gets in), configured by `AGENCY_ADMIN_URL`.
+3. **Close the feedback loop first**: thumbs and a note, "ask an admin", save as a reusable question, all posting to the existing routes, so ABBA users feed the analyst's Review and Trusted-questions queues.
 4. **Move the table adapter onto `/app/uploads`** so an uploaded CSV can be asked about (the layer would use the user's own session and grant).
-5. **SSO sign-in** through the Server's OIDC redirect before any customer who uses it sees Agency.
-6. Later, and with Kumar: a place in the admin console for Agency's own settings (adapters, sharing, workflow definitions), so the IT-admin does not edit environment variables.
+5. **SSO sign-in** through the Server's OIDC redirect before any customer who uses it sees ABBA.
+6. Later, and with Kumar: a place in the admin console for ABBA's own settings (adapters, sharing, workflow definitions), so the IT-admin does not edit environment variables.
 
 ## Decisions for you
 
-- Is Agency strictly the end-user front-end, with analysts and IT-admins sent to the admin console? (Recommended.)
+- Is ABBA strictly the end-user front-end, with analysts and IT-admins sent to the admin console? (Recommended.)
 - Order of the parity items: feedback and help first, then reusable questions, then `/app/uploads`, then SSO?
-- Does the analyst need anything in Agency itself beyond the Manage link, for example a "needs review" badge on an answer they flagged?
+- Does the analyst need anything in ABBA itself beyond the Manage link, for example a "needs review" badge on an answer they flagged?

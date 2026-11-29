@@ -265,7 +265,7 @@ PYEOF
         printf '%s' "$TLS_KEYSTORE_PASSWORD" > /tmp/omnigate-tls-password
         PULL_ARGS="$PULL_ARGS --set-file tls.keystore=/tmp/omnigate-tls-keystore --set-file tls.keystorePassword=/tmp/omnigate-tls-password"
       fi
-      # Agency (optional): the chart-only agency-risk pack is added to whatever demo data was chosen (all-packs means all six). No spaces, no braces expanded here: helm gets the list as written.
+      # ABBA (optional): the chart-only agency-risk pack is added to whatever demo data was chosen (all-packs means all six). No spaces, no braces expanded here: helm gets the list as written.
       AGENCY_ARGS=""
       if [ "$INSTALL_AGENCY" = true ]; then
         if [ "$DEMO_DATASET" = all-packs ]; then PACKS="supply-chain,manufacturing,it-risk,smithsonian,bom,treasury"; else PACKS="$DEMO_DATASET"; fi
@@ -311,7 +311,7 @@ PYEOF
       else
         ASK_APP_URL="pending -- run: kubectl get svc omnigate-omnigate-http"
       fi
-      # Agency has its own LoadBalancer Service (HTTPS on 8097 with a self-signed certificate, same sign-in as the Ask app); its address can take a few minutes to appear.
+      # ABBA has its own LoadBalancer Service (HTTPS on 8097 with a self-signed certificate, same sign-in as the Ask app); its address can take a few minutes to appear.
       AGENCY_URL="not installed"
       if [ "$INSTALL_AGENCY" = true ]; then
         AGENCY_IP=""

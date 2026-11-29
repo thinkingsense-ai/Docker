@@ -11,7 +11,7 @@ const ICONS: Record<Icon, React.ReactElement> = {      // 24 by 24, drawn as out
 const lsGet = () => { try { return clampSpeed(Number(localStorage.getItem('agency.flowspeed') ?? SPEEDS.start)) } catch { return SPEEDS.start } }
 
 /**
- * Data moving through Agency: sources, the Thinking Sense layer (access, approved questions, stated rules), analysis, reporting, decisions and the record.
+ * Data moving through ABBA: sources, the Thinking Sense layer (access, approved questions, stated rules), analysis, reporting, decisions and the record.
  * An illustration of the path, not live traffic. `focus` lights up nodes (the tour passes the ones its step is about) and sends balls through them more often.
  */
 const focus0 = { current: [] as string[] }
@@ -47,7 +47,7 @@ export default function Flow({ focus = [], compact = false }: { focus?: string[]
   return (
     <section ref={root} className={'flow' + (compact ? ' compact' : '') + (present ? ' present' : '')} aria-label="Data flow">
       {!compact && <header className="brief-head">
-        <h2>How data moves through Agency</h2>
+        <h2>How data moves through ABBA</h2>
         <p className="notbuilt" role="note"><strong>An illustration of the path.</strong> The balls are not live traffic. They show what each kind of data goes through: it is read as you, asked for by an approved question, checked by stated rules (no model decides), reported, decided by a named person, and recorded.</p>
       </header>}
       <div className="flow-controls">

@@ -1,4 +1,4 @@
-# Agency: a second front-end and a thinking layer (design note)
+# ABBA: a second front-end and a thinking layer (design note)
 
 Status: proposal for review, nothing built yet. Written 2026-11-17.
 
@@ -14,13 +14,13 @@ release for each one, and without forking the part of Ask that is hard to get ri
 - We do not copy `AskRoute` or the planning, join, ontology, question-bank or approval logic. That is the product; a fork would drift and would
   put private code in a public repo.
 - We do not copy `Ask.tsx` into this repo. The Server repo has no licence file (see the licence register), so copying its code into a public
-  repo is a question for counsel. Agency is written fresh; it borrows behaviour (what the product does), not source.
+  repo is a question for counsel. ABBA is written fresh; it borrows behaviour (what the product does), not source.
 
 ## Shape
 
 ```
 Claude (MCP / chat) -+
-Agency (new UI)     -+--> Thinking layer API --> OmniGate Server (/app/*, /api/query, /mcp)
+ABBA (new UI)     -+--> Thinking layer API --> OmniGate Server (/app/*, /api/query, /mcp)
 Ask (existing)      -+         |
                                +-- modality adapters (audio, image, document, file)
                                +-- vector search (pgvector)
@@ -30,11 +30,11 @@ Ask (existing)      -+         |
 
 Three layers, each usable without the one above it:
 
-1. **Server (unchanged).** Answers questions, enforces access, owns the data and the ontology. Agency is a client of the released image, the same way
+1. **Server (unchanged).** Answers questions, enforces access, owns the data and the ontology. ABBA is a client of the released image, the same way
    `demos/payment-workflow` is. Gaps become Server issues or PRs for Kumar, not local patches.
 2. **Thinking layer (new, `Docker/addons/thinking-layer`).** One small HTTP service with a stable contract. It holds everything that is about
-   *what to do with an input before or after Server answers*. It is the only thing that talks to Server on behalf of Agency and Claude.
-3. **Front-ends.** Agency (browser), Ask (as is), and Claude through MCP tools generated from the same contract.
+   *what to do with an input before or after Server answers*. It is the only thing that talks to Server on behalf of ABBA and Claude.
+3. **Front-ends.** ABBA (browser), Ask (as is), and Claude through MCP tools generated from the same contract.
 
 ### Thinking layer contract (first cut)
 
@@ -108,7 +108,7 @@ controls, one of them inert.
 Proposal: **one concept, the Workspace, is the pack.** Each pack manifest generates a Workspace entry (id = pack id, name = title, the pack's
 backends, access from the manifest) and the picker is the Workspace selector. Choosing "Treasury" then really tells Server the domain of the
 question: which data the planner may see, who may use it, and which model settings apply. `All data` is the computed default Workspace.
-Agency sends the Workspace id with every `POST /ask` and shows it in the evidence block ("answered in: Treasury").
+ABBA sends the Workspace id with every `POST /ask` and shows it in the evidence block ("answered in: Treasury").
 
 What Server does and does not do today (read from `Namespace`, `NamespaceStore`, `NamespaceConfig`; not yet exercised with packs):
 
@@ -120,8 +120,8 @@ What Server does and does not do today (read from `Namespace`, `NamespaceStore`,
 | Access per pack | Workspace `access` (roles, attributes, members) | Already there |
 | MCP tools per pack | `mcpServerIds` recorded, **not enforced** in Ask | Enforcement (Server) |
 
-Until the Server changes land, Agency narrows the question itself (adds the pack's schemas and domain text to the request and says "scope applied by
-Agency, not enforced by Server" in the evidence block), so the design works as a demo and tightens when Server enforces it.
+Until the Server changes land, ABBA narrows the question itself (adds the pack's schemas and domain text to the request and says "scope applied by
+ABBA, not enforced by Server" in the evidence block), so the design works as a demo and tightens when Server enforces it.
 
 ### 3. A picker that explains itself
 
@@ -142,23 +142,23 @@ share one Postgres, one MariaDB and one object store, so no mix goes over the fr
 `all-packs` expands to the list. A later step lets an operator add or remove a pack on a running stack (re-seed that pack only), which
 is not possible today because the choice is "fresh install only".
 
-## Serving Ask and Agency together
+## Serving Ask and ABBA together
 
 Server serves one web app: `SpaResourceHandler` serves the folder named by `OMNIGATE_WEB_DIST_DIR` at `/`, and any path it does not recognise falls
 back to Ask's `index.html`. Paths starting `/api/`, `/app/`, `/auth/`, `/scim/`, `/mcp`, `/metrics`, `/console`, `/logout` and `/admin/login` are left to
-Server's own routes. There is no setting for a second app at a prefix, so Server alone cannot serve Agency today.
+Server's own routes. There is no setting for a second app at a prefix, so Server alone cannot serve ABBA today.
 
 | Option | How | Server change | Workspace shared between the apps |
 |---|---|---|---|
-| 1. Sibling container with its own proxy (start here) | The Agency service serves its UI and forwards `/app/*` and `/api/*` to Server; one extra compose service and port | None | No: Agency signs in on its own, so each app keeps its own Workspace |
-| 2. One URL through the ingress or load balancer | Ask on `/`, Agency on `/agency`; Server's own paths go to Server | None | Yes, when both reach Server on the same origin (one login cookie; the Workspace lives in the session) |
+| 1. Sibling container with its own proxy (start here) | The ABBA service serves its UI and forwards `/app/*` and `/api/*` to Server; one extra compose service and port | None | No: ABBA signs in on its own, so each app keeps its own Workspace |
+| 2. One URL through the ingress or load balancer | Ask on `/`, ABBA on `/agency`; Server's own paths go to Server | None | Yes, when both reach Server on the same origin (one login cookie; the Workspace lives in the session) |
 | 3. Server serves both | A second dist folder and mount prefix, for example `OMNIGATE_EXTRA_WEB=/agency=/opt/agency` | Yes (PR for Kumar) | Yes |
 
 Plan: option 1 for the demo and the compose files, option 2 as a path rule on the four cloud load balancers if wanted, and a Server issue for option 3
 so customers get one container and one port later. Because packs are generated Workspaces (above), Ask's existing Workspace dropdown shows them
 with no Ask change, so Ask users benefit as soon as the manifests generate the config.
 
-## Agency UI, first slice
+## ABBA UI, first slice
 
 A single front-end, no build step to start (as the audio demo), served by the layer:
 
@@ -170,17 +170,17 @@ Decision on stack (plain HTML + small JS vs React + Vite) is open; the contract 
 
 ## Open points and risks
 
-- **Licensing.** Agency code is ours. Demo data and models in the audio and image adapters are non-commercial; those adapters stay Docker-only
+- **Licensing.** ABBA code is ours. Demo data and models in the audio and image adapters are non-commercial; those adapters stay Docker-only
   and badged until counsel answers the register's questions. The workflow part (Temporal MIT, invented data) is the low-risk candidate for cloud.
 - **Server gaps this will expose** (to file for Kumar as they appear): governed SQL against REST sources (Server#102), a text-to-vector tool
   (Server#95), `backend.schema` entries and domain text in a Workspace, question-bank retrieval that follows the Workspace, enforcement of `mcpServerIds`, and an accepted upload type for adapter output.
-- **Edition.** The workflow API is commercial only; in the free edition Agency uses the Temporal demo behind the same contract.
+- **Edition.** The workflow API is commercial only; in the free edition ABBA uses the Temporal demo behind the same contract.
 - **Not measured.** Accuracy of free-form questions under pack scope versus all data; the scope narrowing is expected to help, not shown.
 
 ## Proposed phases (each its own PR)
 
 1. Pack manifests for the five existing packs + catalogue endpoint + generated Workspace config (no behaviour change; byte-identical charts) and a Server issue/PR for schema-level Workspaces.
 2. Thinking layer skeleton: `/packs`, `/ask` (pass-through with scope), `/decisions`; MCP tool list generated from the contract.
-3. Agency UI first slice (questions, pack cards, evidence).
+3. ABBA UI first slice (questions, pack cards, evidence).
 4. Upload adapters: audio (existing demo moved behind the contract), then table and document.
 5. Workflows inline; deploy-form multi-select for packs on the four clouds (docs-site and stack releases follow the normal release procedure).

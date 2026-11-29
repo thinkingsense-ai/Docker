@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the local Agency stack ready to use (idempotent; run by up.sh): loads the pack Workspaces into the Server and sets what each demo login may do.
+"""Makes the local ABBA stack ready to use (idempotent; run by up.sh): loads the pack Workspaces into the Server and sets what each demo login may do.
   python3 agency/local/bootstrap.py [--server http://localhost:8080]
 Needs the admin login of the all-packs stack (admin / Admin-SI-1). Standard library only."""
 import http.cookiejar, json, os, sys, time, urllib.error, urllib.parse, urllib.request

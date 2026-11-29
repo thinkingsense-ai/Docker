@@ -1,5 +1,5 @@
 #!/bin/bash
-# Agency on this machine: the all-packs stack (six packs, 76 approved questions), the thinking layer with the new UI, the table/document/image adapters, upload sharing on,
+# ABBA on this machine: the all-packs stack (six packs, 76 approved questions), the thinking layer with the new UI, the table/document/image adapters, upload sharing on,
 # pack Workspaces loaded, and demo logins with different grants. From anywhere:
 #   agency/local/up.sh            start (first run builds images and downloads the embedding model and the museum sample: several minutes)
 #   agency/local/up.sh down       stop and wipe the data
@@ -40,6 +40,6 @@ python3 "$HERE/bootstrap.py"
 # A question whose SQL changed after it was first seeded is skipped by the seeder (it matches on text): replace those entries so the screens do not fail with errors such as "column s.tier does not exist".
 python3 "$HERE/refresh-questions.py" --seed || true
 echo
-echo "Agency  http://localhost:8097   sign in as curator / Curator-SI-1 (everything), alice / demo (starts workflows), bob and carol / demo (approve), public / Public-SI-1 (restricted)"
+echo "ABBA  http://localhost:8097   sign in as curator / Curator-SI-1 (everything), alice / demo (starts workflows), bob and carol / demo (approve), public / Public-SI-1 (restricted)"
 echo "Ask     http://localhost:8080   Admin  http://localhost:8080/admin  admin / Admin-SI-1"
 [ -z "${OMNIGATE_LLM_API_KEY##dummy}" ] && echo "No model key set: approved questions work, free-form ones will not (export OMNIGATE_LLM_API_KEY=sk-ant-... and run this again)."

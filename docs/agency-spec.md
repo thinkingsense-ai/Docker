@@ -1,11 +1,11 @@
-# Agency: application specification (draft)
+# ABBA: application specification (draft)
 
 Status: draft for review, nothing built. Written 2026-11-17. Builds on [agency-design.md](agency-design.md) (architecture, packs as Workspaces, serving) and
-[packs/](../packs/README.md) (phase 1). This document says what Agency does, for whom, through which API, and how we will know it works.
+[packs/](../packs/README.md) (phase 1). This document says what ABBA does, for whom, through which API, and how we will know it works.
 
 ## 1. Purpose
 
-Agency is a second front-end to OmniGate for people who ask questions of governed data, bring other kinds of input (audio, images, documents, tables),
+ABBA is a second front-end to OmniGate for people who ask questions of governed data, bring other kinds of input (audio, images, documents, tables),
 and act on answers through approved workflows. It exists so we can show and ship those capabilities without a Server release for each one. It is a client of
 the Server and of a small thinking-layer service; it does not contain query planning, joins, ontology or access control.
 
@@ -19,15 +19,15 @@ Non-goals: replacing Ask; an admin console; a second query planner; storing cust
 | Approver | See what is waiting, see facts and the AI recommendation, approve or reject; cannot approve their own requests |
 | Presenter / evaluator | Switch domains quickly, try an upload, see what is loaded and what is not, no surprises about edition or licence |
 | Claude (as a front-end) | The same operations as tools, with the same access checks |
-| Operator | Know what Agency can reach, which adapters are on, which edition it is running |
+| Operator | Know what ABBA can reach, which adapters are on, which edition it is running |
 
 ## 3. Functional requirements
 
 IDs are stable so tests and PRs can cite them. "Server" means the OmniGate Server APIs as released; a requirement that needs a Server change says so.
 
 ### 3.1 Sign-in and session
-- FR-1 Sign in with the Server's business-user login (local accounts or SSO); Agency stores no passwords. Agency has its **own Server login**: its layer signs the user in at the Server's business-user login and holds that session itself, so the Workspace chosen in Agency is separate from the one chosen in Ask (decision, section 10).
-- FR-2 The caller's identity is forwarded on every call; Agency never widens access. A 401/403 from Server is shown as such, not retried as another user.
+- FR-1 Sign in with the Server's business-user login (local accounts or SSO); ABBA stores no passwords. ABBA has its **own Server login**: its layer signs the user in at the Server's business-user login and holds that session itself, so the Workspace chosen in ABBA is separate from the one chosen in Ask (decision, section 10).
+- FR-2 The caller's identity is forwarded on every call; ABBA never widens access. A 401/403 from Server is shown as such, not retried as another user.
 - FR-3 Shows who is signed in, the edition (free/commercial) and the Server version.
 
 ### 3.2 Pack (Workspace) selection
@@ -40,7 +40,7 @@ IDs are stable so tests and PRs can cite them. "Server" means the OmniGate Serve
 ### 3.3 Asking
 - FR-9 A question box sends the question with the Workspace and optional attachments; shows progress while the Server plans and runs steps (the Server's own events), and a cancel control.
 - FR-10 Shows the answer text, result table, and chart where the Server returns one, with the same value formatting rules as Ask for dates, money and large numbers.
-- FR-11 An **evidence block** on every answer: Workspace used, whether the scope was enforced by Server or only applied by Agency (until Server#109), sources and tables touched, the SQL, whether the answer came from an approved question or was generated, and timing.
+- FR-11 An **evidence block** on every answer: Workspace used, whether the scope was enforced by Server or only applied by ABBA (until Server#109), sources and tables touched, the SQL, whether the answer came from an approved question or was generated, and timing.
 - FR-12 Follow-up questions keep the conversation; conversations are listed per user and per Workspace (Server conversations API).
 - FR-13 Feedback (thumbs, with comment) and "ask an expert" are passed to the Server's feedback and help-request routes.
 - FR-14 Export an answer as the Server's report (CSV/PDF where Server offers it); add to a dashboard where the Server's dashboard API allows.
@@ -49,7 +49,7 @@ IDs are stable so tests and PRs can cite them. "Server" means the OmniGate Serve
 ### 3.4 Uploads and modalities
 - FR-16 A drop zone accepts only types some enabled adapter handles; the list comes from the adapter catalogue, not a constant in the page.
 - FR-17 Each upload becomes an **upload record** (id, name, kind, adapter, derived rows/vectors, licence note, owner, expiry). Records are private to the uploader unless sharing is on (FR-17a).
-- FR-17a **Sharing within the group.** An admin setting `uploadSharing` (`off` default, `workspace`) lets an uploader share a record with the other members of the Workspace it was uploaded in; a shared record is read-only to them, shows who shared it and when, and can be unshared or deleted by its owner and by an admin. Only users with the Server's `canUploadFiles` grant can upload; sharing never extends a grant or a Workspace's access rules. Ask's own uploads are conversation-only and visible to no one else, so this is new behaviour in Agency, not a copy of an Ask setting.
+- FR-17a **Sharing within the group.** An admin setting `uploadSharing` (`off` default, `workspace`) lets an uploader share a record with the other members of the Workspace it was uploaded in; a shared record is read-only to them, shows who shared it and when, and can be unshared or deleted by its owner and by an admin. Only users with the Server's `canUploadFiles` grant can upload; sharing never extends a grant or a Workspace's access rules. Ask's own uploads are conversation-only and visible to no one else, so this is new behaviour in ABBA, not a copy of an Ask setting.
 - FR-18 After ingest the page offers "ask about this" prompts that name the upload record; the question and the derived data go to the Server like any other.
 - FR-19 Audio: an identify action returning BirdNET top 3 restricted to the pack's species vs unaided, nearest recordings from vector search with spectrogram and player (reuses `demos/audio-demo`). Marked demo-only, non-commercial.
 - FR-20 Image, document and table adapters follow the same contract. An adapter that is not enabled is not offered. Accuracy claims are shown only where measured (image-to-species vectors were 29%, so no accuracy language there).
@@ -57,12 +57,12 @@ IDs are stable so tests and PRs can cite them. "Server" means the OmniGate Serve
 
 ### 3.5 Search
 - FR-22 Vector and hybrid search over a pack's vector tables (for example `sounds.recording_embeddings`): audio to audio, text to audio, with SQL filters (licence, country) joined to metadata. Needs the pgvector extension in the schema the Server uses (`currentSchema`), or every vector query fails.
-- FR-23 Text-to-vector needs an embedding service; where the Server has no such tool, Agency calls the adapter and says so in the evidence block.
+- FR-23 Text-to-vector needs an embedding service; where the Server has no such tool, ABBA calls the adapter and says so in the evidence block.
 
 ### 3.6 Workflows and approvals
 - FR-24 Rows carrying a workflow key (for example `payment_id`) show an action; starting a run needs the user's `canStartWorkflows` grant (commercial edition, Server v0.10.19+) or the Temporal demo in the free edition, both behind one contract.
 - FR-25 A **queue** ("Waiting for me") and inline approval cards show facts, rules result, the AI recommendation (clamped to allowed actions) and the payload hash the approval is bound to.
-- FR-26 Approve/reject sends the hash; a mismatch (409) tells the user the facts changed and reloads the card. Segregation of duties is enforced by the Server (initiator, AI and non-human identities cannot approve; dual approval over the limit). Agency shows the Server's refusal code in plain words and never hides a button's reason when disabled.
+- FR-26 Approve/reject sends the hash; a mismatch (409) tells the user the facts changed and reloads the card. Segregation of duties is enforced by the Server (initiator, AI and non-human identities cannot approve; dual approval over the limit). ABBA shows the Server's refusal code in plain words and never hides a button's reason when disabled.
 - FR-27 Dry-run is the default; a live write-back is a separate, labelled step and absent unless the deployment enables it.
 - FR-28 The decision record is viewable and its hash chain verifiable in the page. With app 0.10.20 and later the Server serves it (`GET /app/workflows/runs/{id}/decisions`, Server#112): the page shows the Server's chain verdict and that each entry's hash was recomputed in the layer; an older Server needs the shared decision file.
 
@@ -121,7 +121,7 @@ Only: upload records and their expiry, per-user preferences, a cache of the pack
 | Packs | catalogue matches `packs/catalogue.json`; unloaded packs disabled | `python3 scripts/packs.py check` plus a page test |
 | Asking | all 24 approved Treasury questions word for word return the approved answer with `origin: approved` | reference SQL in the question files, as in earlier live checks |
 | Scope | a Treasury-Workspace question cannot read `pg.bom.*` | needs Server#109; until then the evidence block must say `agency` |
-| Workflows | the 27 checks of `demos/payment-workflow/tests/server-workflow-api.py` pass through Agency's API and hash-chain verification still validates | existing test, run via the layer |
+| Workflows | the 27 checks of `demos/payment-workflow/tests/server-workflow-api.py` pass through ABBA's API and hash-chain verification still validates | existing test, run via the layer |
 | Free edition | workflow routes 404 become a clear "needs the commercial edition" message | v0.10.19 behaviour |
 | Uploads | audio drop shows top 3 restricted vs unaided, nearest recordings; an unsupported type is refused before upload | `demos/audio-demo` fixtures |
 | Security | approval with a stale hash gets 409 and the card reloads; the initiator's approve button is disabled with the reason | Server refusal codes |
@@ -129,21 +129,21 @@ Only: upload records and their expiry, per-user preferences, a cache of the pack
 
 ## 9. Phases (each its own PR)
 
-0. Licence file and terms for Agency (and the Docker repo), text from counsel.
+0. Licence file and terms for ABBA (and the Docker repo), text from counsel.
 1. Done: pack manifests, catalogue, Workspace config (Docker#197).
 2. Layer skeleton: `/packs`, `/status`, `/ask` pass-through with the evidence block, `/decisions`, MCP tool list generated from the contract.
 3. Done in slice 1 (React + Vite, `agency/web`): sign-in, pack cards, ask with progress and cancel, evidence pane, starters, conversations (list and reopen), remembered pack. Not in slice 1: feedback, export, dashboards, status page, uploads, workflows (later phases).
 4. Adapters: audio behind the contract is done in slice 1 (manifest, ingest, layer upload routes with private expiring records, UI drop zone); the table adapter (CSV/XLSX, `addons/table-adapter`) reads and describes a file but does not load it anywhere; the document adapter (PDF/DOCX/Markdown/text, `addons/document-adapter`) the same; the image adapter (`addons/image-adapter`) describes the file (size, metadata, colours, thumbnail) and deliberately has no model; sharing within a Workspace (FR-17a, `AGENCY_UPLOAD_SHARING`, built as described in the layer README: visibility follows the viewer's own Workspace list; an operator setting and an admin-name list, not an Admin console screen), media playback and the Server-side ingest of derived rows are not built.
-5. Workflows inline and queue: built in slice 1 (layer relay of the Server's v0.10.19 workflow API, a Start action on rows that carry a definition's key field, run cards with progress, rules, recommendation, approvals bound to the payload hash, dry-run write-back, decision record, and a "Waiting for me" queue); tested against the Server's local simulator, and then against real Temporal through the gateway behind the Server's engine contract (`demos/payment-workflow/gateway.py`, Treasury payments only). The cloud add-on has a gateway mode for licensed deployments (`paymentWorkflow.gateway.enabled`, rendered and smoke-tested, not deployed on a cluster). Not built: a compose service for Agency itself.
+5. Workflows inline and queue: built in slice 1 (layer relay of the Server's v0.10.19 workflow API, a Start action on rows that carry a definition's key field, run cards with progress, rules, recommendation, approvals bound to the payload hash, dry-run write-back, decision record, and a "Waiting for me" queue); tested against the Server's local simulator, and then against real Temporal through the gateway behind the Server's engine contract (`demos/payment-workflow/gateway.py`, Treasury payments only). The cloud add-on has a gateway mode for licensed deployments (`paymentWorkflow.gateway.enabled`, rendered and smoke-tested, not deployed on a cluster). Not built: a compose service for ABBA itself.
 6. Deploy-form pack multi-select on the four clouds (selection model and chart composer done; the AWS form has a `DemoPacks` list parameter with Rules, generated from `packs/deploy-options.json`, not yet in a stack release and not deployed end to end; OCI, Azure and GCP forms not started); Server#109 to #111 adopted as they land.
 
 ## 10. Decisions (2026-11-17) and what is still open
 
 Decided:
 1. **UI stack: React + TypeScript + Vite**, the same toolchain as Ask (not Ask's code; see agency-design.md on licensing). The UI lives in the Docker repo under `agency/web`, is built in the layer's Dockerfile and served by the layer.
-2. **Per-user store:** the Server has none that I could find: its per-user data is the session (login and chosen Workspace), `AppUserAccess` (three grants: see SQL, see sources, upload files), and conversations. No preference or settings route turned up in a code search (read, not run). So Agency keeps its own small preference table in the layer, keyed by Server username. A Server PR is optional later, if Kumar wants preferences shared by Ask and Agency.
-3. **Own login:** Agency signs in to the Server itself (FR-1). Consequence: Ask and Agency do not share a Workspace unless both are reached on one origin through the ingress.
-4. **Licence file:** Agency (and ideally the whole Docker repo) gets a LICENSE and a short terms note before any public release. The text is for counsel to choose; this spec does not pick it. Phase 0 below.
+2. **Per-user store:** the Server has none that I could find: its per-user data is the session (login and chosen Workspace), `AppUserAccess` (three grants: see SQL, see sources, upload files), and conversations. No preference or settings route turned up in a code search (read, not run). So ABBA keeps its own small preference table in the layer, keyed by Server username. A Server PR is optional later, if Kumar wants preferences shared by Ask and ABBA.
+3. **Own login:** ABBA signs in to the Server itself (FR-1). Consequence: Ask and ABBA do not share a Workspace unless both are reached on one origin through the ingress.
+4. **Licence file:** ABBA (and ideally the whole Docker repo) gets a LICENSE and a short terms note before any public release. The text is for counsel to choose; this spec does not pick it. Phase 0 below.
 5. **Upload sharing within the Workspace's group**, controlled by an admin setting (FR-17a). Default `off`. Open: the default expiry of a shared record, and whether an admin can see all records or only shared ones.
 
 Still open: the Server-side items filed as Server#109 to #111; counsel's answers on non-commercial adapters; whether the free edition limits the number of shared uploads.

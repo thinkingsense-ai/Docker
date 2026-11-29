@@ -1,4 +1,4 @@
-# Agency for AI-native risk management: IT risk first (input, output, action, workflow)
+# ABBA for AI-native risk management: IT risk first (input, output, action, workflow)
 
 Status: proposal for review. Nothing in this note is built. Written 2026-11-20 against app v0.10.22 (the stacks and `docker-compose.yml` already pin it).
 Source specification: *Use Case: IT Risk Root-Cause Analysis* ("Seeing past the fear"), prepared by Leo (our JPMC advisor) for Kumar and the team, call of 2026-11-20.
@@ -164,10 +164,10 @@ confirmed or rejected, time from incidents to brief, against the zero-shot basel
 | Facts | Governed queries through the Server | Reads of `rca.*` and the firm's `risk.*`; the public signals come from the adapter |
 | Rules | `it_rules.py` pattern (pure functions) | `rca_rules.py` with the six rules above |
 | Recommendation | `recommend.py`, clamped to allowed actions, falls back to `rules-only` | A draft-brief step and a judge prompt |
-| Agency | Workflow card, decision record, evidence pane, charts | Scope form, brief view with grade chips and source popovers, PDF export |
+| ABBA | Workflow card, decision record, evidence pane, charts | Scope form, brief view with grade chips and source popovers, PDF export |
 | Signals | Adapter contract (`AGENCY_ADAPTERS`) | A signal adapter: allow-listed URLs only, snapshot and hash, no cookies, robots respected; X later, only with an API plan whose terms allow it |
 
-## 7. Agency tailoring (the category, then IT risk)
+## 7. ABBA tailoring (the category, then IT risk)
 
 - **Category profile.** A catalogue profile `risk` that shows three Workspaces on the landing screen: *IT risk* (`it-risk`), *BOM risk* (`bom`), *Supply chain and logistics risk*. The first two exist as packs.
   **Gap:** the existing `supply-chain` pack is suppliers, inventory and procurement, not logistics (shipments, lanes, ports, carriers); a logistics pack would be new data and is out of scope for this deliverable.
@@ -189,7 +189,7 @@ confirmed or rejected, time from incidents to brief, against the zero-shot basel
 2. `rca` schema, the November and July seed (our paraphrases, links, no article text), ontology descriptions, approved questions; verified through Ask on the local stack.
 3. `rca_rules.py` and the judge prompt; the gold-set benchmark with the zero-shot brief as baseline.
 4. The `incident-cluster-rca` definition through the gateway; start and approve through the Server's workflow API.
-5. Agency: scope form, brief view, actions, PDF export.
+5. ABBA: scope form, brief view, actions, PDF export.
 6. Signal adapter with allow-listed sources; X only after the plan and terms are checked.
 7. Change records in the `it-risk` pack (change calendar, test capacity) so the root condition can move from `to be tested` to confirmed or rejected on a firm's own data.
 
@@ -199,5 +199,5 @@ confirmed or rejected, time from incidents to brief, against the zero-shot basel
 - Who is the approver in a bank (head of technology risk, CRO office), and may the brief leave the firm?
 - Should an `inferred` driver ever appear in the headline, or only in the table?
 - Which public sources are acceptable to a bank's compliance team, and is X allowed at all, even for the story only?
-- For Kumar: can the Server expose a link/grade column type or description so the judge's grades are first-class, and is a signal-fetching source (allow-list, snapshot) in scope for the Server or an Agency adapter?
+- For Kumar: can the Server expose a link/grade column type or description so the judge's grades are first-class, and is a signal-fetching source (allow-list, snapshot) in scope for the Server or an ABBA adapter?
 - What does "the firm's change records" look like at JPMC (system, fields), and can a pilot read them read-only?

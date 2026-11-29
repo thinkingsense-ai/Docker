@@ -27,9 +27,9 @@
 {{- end }}
 {{- $connectors := "risk=pg,security=mdb" }}
 {{- if include "omnigate.has" (dict "ctx" . "pack" "treasury") }}{{- $connectors = printf "treasury=pg,erp=mdb,%s" $connectors }}{{- end }}
-# The Agency workflows (incident brief, vulnerability exception, risk assessment, major-incident decision, and the payment exception when the Treasury pack is in the selection),
+# The ABBA workflows (incident brief, vulnerability exception, risk assessment, major-incident decision, and the payment exception when the Treasury pack is in the selection),
 # behind the app's own workflow API (single source: agency/chart/agency-workflows.yaml). COMMERCIAL EDITION ONLY. One pod holds a Temporal dev server, the worker and the gateway
-# (port 8094, bearer token, reachable only from the app's pods). There is no approval inbox: the app's own API starts and decides runs, and Agency shows them. The code comes from an
+# (port 8094, bearer token, reachable only from the app's pods). There is no approval inbox: the app's own API starts and decides runs, and ABBA shows them. The code comes from an
 # image (agency.workflows.image, built from demos/payment-workflow/Dockerfile: the code, the Temporal SDK and the psql client the register write uses), not from chart files: a Helm
 # release is stored in one Secret capped at 1 MiB. Nothing is ever sent to a real system: write-back is a dry run.
 # The worker reads the governed data through the app with the admin API token (it holds admin rights: a reason the pod is private). It adds rows to the risk register as its own
@@ -179,7 +179,7 @@ spec:
             - { name: APPROVAL_TIMEOUT_MINUTES, value: {{ .Values.agency.workflows.approvalTimeoutMinutes | quote }} }
             - { name: DECISIONS_FILE, value: /data/decisions.jsonl }
             - { name: RCA_TABLE_PREFIX, value: "pg." }                 # the all-packs way: tables are addressed connector.schema.table
-            - { name: RCA_WORKSPACE, value: it-risk }                  # /api/query runs inside a Workspace (loaded by the Agency bootstrap Job; the Default one is empty once every source is in a pack Workspace)
+            - { name: RCA_WORKSPACE, value: it-risk }                  # /api/query runs inside a Workspace (loaded by the ABBA bootstrap Job; the Default one is empty once every source is in a pack Workspace)
             - { name: QUERY_WORKSPACE, value: all-data }
             - { name: SQL_SCHEMA_CONNECTORS, value: {{ $connectors | quote }} }
             - { name: REGISTER_DB_HOST, value: {{ include "omnigate.postgresHost" . | quote }} }

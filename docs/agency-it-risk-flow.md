@@ -1,12 +1,12 @@
-# Agency for IT risk: application brief and flow (design, not built)
+# ABBA for IT risk: application brief and flow (design, not built)
 
-Status: design for review, 2026-11-20. Nothing in this note is implemented. It replaces the "category with three Workspaces" framing of `agency-risk-it.md` section 7 for the first release: Agency does IT risk only, and other domains come later through a Workspace dropdown.
+Status: design for review, 2026-11-20. Nothing in this note is implemented. It replaces the "category with three Workspaces" framing of `agency-risk-it.md` section 7 for the first release: ABBA does IT risk only, and other domains come later through a Workspace dropdown.
 
 Source: Leo's specification (`itrisk.md`, call with Kumar on 2026-11-20). The copy used here is the one in Downloads; the newer copy sent through Messages could not be opened from this machine (macOS blocks the Messages folder), so anything that changed in it is not reflected. Section 8 of that file (first release: MVP, Pilot, Scale) was pasted in the request and is quoted below.
 
 ## 1. The application in one paragraph
 
-Agency for IT risk is a place where a head of technology risk answers two questions, in this order, and gets a graded, sourced answer to each.
+ABBA for IT risk is a place where a head of technology risk answers two questions, in this order, and gets a graded, sourced answer to each.
 
 1. **What is making the news as "AI hacking", and is it true?** A continuous watch over technical news turns each wave of incidents into a candidate. The system traces each candidate from symptom to root cause, grades every link by its evidence, and gives a verdict on the claim. This is Leo's use case, run as a standing process instead of a one-off brief.
 2. **Could the same thing happen to us?** For a chosen incident, the system looks at where our own critical resources live (databases, object storage, Slack, SharePoint), asks five fixed questions of those records, and returns a rating with the rows behind it. This is the "are we exposed?" step of the Scale stage.
@@ -23,7 +23,7 @@ Every answer carries its evidence. Anything the system infers is labelled inferr
 
 ## 3. Decisions taken from the request
 
-1. **IT risk only.** The domain chips and the "Compare domains" cards leave the screen. Agency opens straight into IT risk.
+1. **IT risk only.** The domain chips and the "Compare domains" cards leave the screen. ABBA opens straight into IT risk.
 2. **Workspaces become a dropdown at the top right**, like the Ask app's Workspace selector (`Server/web/src/pages/GroupPicker.tsx`: a dropdown in the top-right corner, one Workspace at a time, the session's Workspace is stored by the Server). Today it lists one entry, "IT and operational risk". Later domains (BOM risk, supply chain risk, Treasury, and so on) appear as more entries without changing the layout.
 3. **A bluer palette.** The warm pastel goes. The accent moves from the logo's teal (`#0BA9AA`) a shade toward blue (section 7).
 4. **Two asks, two screens.** Watch and Exposure are separate steps in the left navigation, not one long page.
@@ -31,7 +31,7 @@ Every answer carries its evidence. Anything the system infers is labelled inferr
 ## 4. Flow
 
 ```
-Top bar:  Agency by thinking sense                         [ Workspace: IT and operational risk v ]  curator  Sign out
+Top bar:  ABBA for IT Risk by thinking sense                         [ Workspace: IT and operational risk v ]  curator  Sign out
 
 Left nav            Main
 ---------           ---------------------------------------------------------------------------
@@ -48,7 +48,7 @@ Sources                |         each link graded, verdict on the claim, control
                                  (named approver, bound to the exact text, dry run)
 ```
 
-Who sees what: everyone with access reads Watch and Incident. Exposure needs the right to read the estate sources (the Server decides this per person, as it does for every answer). Starting a decision needs `canStartWorkflows`; approving needs `canApprove`. This is the same rule set Agency already relays.
+Who sees what: everyone with access reads Watch and Incident. Exposure needs the right to read the estate sources (the Server decides this per person, as it does for every answer). Starting a decision needs `canStartWorkflows`; approving needs `canApprove`. This is the same rule set ABBA already relays.
 
 ## 5. Ask 1: Watch, the continuous process
 
@@ -91,7 +91,7 @@ Each feed was fetched once with a plain client and read for item count, newest d
 
 ### 5.2b The user's feed list, checked the same way (2026-11-20)
 
-The user supplied 13 feeds. Fetched once each: 12 work; Trend Micro's address does not resolve. Robots results below used a generic user agent and must be re-checked with the real Agency user agent.
+The user supplied 13 feeds. Fetched once each: 12 work; Trend Micro's address does not resolve. Robots results below used a generic user agent and must be re-checked with the real ABBA user agent.
 
 | Feed | Items / newest | AI in title | Verdict |
 |---|---|---|---|
@@ -146,7 +146,7 @@ New tables beside the existing `rca` schema: `feed_sources`, `feed_items` (the s
 
 ### 5.5 Where it runs
 
-A small stdlib Python service, `addons/feed-adapter`, like the other adapters: it only fetches and writes, it holds no user sessions, and it writes through the Server's own routes or a dedicated schema owner (open question 3). The Agency layer lists candidates as the signed-in user.
+A small stdlib Python service, `addons/feed-adapter`, like the other adapters: it only fetches and writes, it holds no user sessions, and it writes through the Server's own routes or a dedicated schema owner (open question 3). The ABBA layer lists candidates as the signed-in user.
 
 ### 5.6 What can go wrong, and the answer
 
@@ -162,7 +162,7 @@ A small stdlib Python service, `addons/feed-adapter`, like the other adapters: i
 
 ### 6.1 The estate
 
-The question needs a map of what the firm owns. The resources named in the request, and how Agency reaches each one:
+The question needs a map of what the firm owns. The resources named in the request, and how ABBA reaches each one:
 
 | Resource | What we ask of it | How the Server reaches it |
 |---|---|---|
@@ -229,7 +229,7 @@ The same decision as today, widened: *publish the brief and the exposure rating*
 
 | Today | Design |
 |---|---|
-| Agency opens on a domain choice and pack cards | Opens on Watch |
+| ABBA opens on a domain choice and pack cards | Opens on Watch |
 | Incident brief is a page you reach under Investigate | Incident detail, one click from a Watch candidate |
 | The November and July cases are seeded | They stay as the two seeded candidates; new ones arrive through the feed |
 | One approval for the brief | One approval for the brief plus the exposure rating |
@@ -248,7 +248,7 @@ Each step is a small pull request that can be tested without the next one.
 2. **Watch with seeded candidates:** `candidates` tables, the November and July cases listed as candidates, the Watch screen and Incident detail. No live feed yet.
 3. **Estate data:** the `estate` schema, the event tables for SharePoint and Slack with a replay service that fills them like a Kafka connector would, approved questions for the five, and the grants.
 4. **Exposure screen and rating:** the rating rules as a pure module with a gold set (including planted errors, like the judge), the five-question run, the exposure view.
-5. **Decision for both (built):** `incident-cluster-rca` reads the five exposure answers, recomputes the rating with a Python port tested against the same gold set, includes rating and answers in the digest, and blocks *publish* when the rating is incomplete (rule `exposure_is_rated`). Agency shows the rating as one line on the approval card.
+5. **Decision for both (built):** `incident-cluster-rca` reads the five exposure answers, recomputes the rating with a Python port tested against the same gold set, includes rating and answers in the digest, and blocks *publish* when the rating is incomplete (rule `exposure_is_rated`). ABBA shows the rating as one line on the approval card.
 6. **Feed adapter (built):** `addons/feed-adapter` reads the merged starter set of RSS and Atom feeds, stores headline metadata only in `rca.feed_items` (decided: no article text, 400-day retention, 30-minute polls, a dedicated `feed_writer` role using `psql`), keeps what the rules call a possible AI-hacking story, clusters it into candidates, and records each feed's health. Watch lists the candidates (untraced ones are leads, with the lead headline's link) and shows a feed health line; a Sources screen shows each feed. A live REST read of the feeds was rejected: the Server's REST source reads JSON only, and a live read has no history, so no trends. X only once the plan and terms are known. A Trends panel is a follow-up.
 7. **Server design note for Kumar (a pull request on the Server repo, to be opened with the user's go-ahead):** how an add-on feed and the Kafka-to-Postgres event tables reach the Server as sources (Q5, Q6). It can go in parallel with steps 2 to 4 and gates only step 6 and a real connector.
 8. **Pilot hardening:** a real feed run for several days, with Leo's reading of what it caught and missed.
@@ -291,7 +291,7 @@ Why it matters: today the layer only reads through the Server. Assumed if unansw
 Why it matters: our simulation should mimic the real route. Assumed if unanswered: both as generic REST sources (Microsoft Graph and Slack's web API shapes), mock services standing in.
 **Answer:** Create a stream into Postgres, using Kafka connectors. Slack and SharePoint activity arrives as events, lands in Postgres tables, and the Server reads those tables as ordinary SQL sources. This replaces the idea of the Server calling Slack and SharePoint over REST. In this release the stream is **simulated**: a replay of invented events into the same tables, so the Kafka-to-Postgres shape is what the demo shows.
 
-**Q7. Will the Workspace list stay the way the Ask app shows it (one Workspace per session), so Agency's dropdown can read it directly?**
+**Q7. Will the Workspace list stay the way the Ask app shows it (one Workspace per session), so ABBA's dropdown can read it directly?**
 Why it matters: the dropdown should not invent its own list. Assumed if unanswered: yes, one Workspace at a time, read from `/app/namespaces`.
 **Answer:** One Workspace at a time, as in the Ask app.
 

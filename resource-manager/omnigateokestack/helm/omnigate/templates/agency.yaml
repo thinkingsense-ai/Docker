@@ -1,6 +1,6 @@
 {{- if .Values.agency.enabled }}
 {{- $fullname := include "omnigate.fullname" . }}
-# Agency, the second front end (React UI plus the "thinking layer", standard-library Python) installed beside the Ask app. Single source: agency/chart/agency.yaml in the Docker
+# ABBA, the second front end (React UI plus the "thinking layer", standard-library Python) installed beside the Ask app. Single source: agency/chart/agency.yaml in the Docker
 # repository, copied into the four stack charts by scripts/sync-agency-addon.py. It runs from ONE small image (addons/thinking-layer/Dockerfile, built by the Build images workflow
 # and published to ghcr; agency.image names it). The code is deliberately NOT carried in the chart: a Helm release is stored in a single Secret capped at 1 MiB, and the built UI plus
 # the layer's code, stored once as chart files and again in the rendered manifest, took the release past it (found in the first AWS clean-room).

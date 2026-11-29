@@ -1,4 +1,4 @@
-# Agency IT-risk: register, priorities and regulatory clocks (plan, step 8 and after)
+# ABBA IT-risk: register, priorities and regulatory clocks (plan, step 8 and after)
 
 Status: plan, written 2026-11-21, nothing built. It replaces the old step 8 ("pilot hardening") in `docs/agency-it-risk-flow.md` section 9 with a longer sequence, using the answers Leo and Kumar wrote into the shared report ("AI-driven IT risk: taxonomy, levels and regulation", Claude doc `NvgtKHscscczqe8tpjmQ5v`). Facts about outside standards below are ours from general knowledge unless marked checked.
 
@@ -46,7 +46,7 @@ Status: plan, written 2026-11-21, nothing built. It replaces the old step 8 ("pi
 | Second (risk) | Judge: approve or send back a rating, decide treatment | Approve what they proposed |
 | Third (audit) | Read everything, export the decision record | Change anything, approve |
 
-Today the Server has `canStartWorkflows`, `canApprove`, `canUploadFiles`. The first line maps to start, the second to approve; **the third needs a read-only, record-export grant that does not exist**. That is Server PR S1 (below). Until then Agency shows the role it infers from grants and says so.
+Today the Server has `canStartWorkflows`, `canApprove`, `canUploadFiles`. The first line maps to start, the second to approve; **the third needs a read-only, record-export grant that does not exist**. That is Server PR S1 (below). Until then ABBA shows the role it infers from grants and says so.
 
 ## 4. Priorities, the TRP-style list (step 8c)
 
@@ -63,7 +63,7 @@ Thresholds are demo constants and labelled as such. Window functions are avoided
 
 ## 5. Notification clocks (step 8e, after Leo defines material)
 
-A table of rules: regulator, what starts the clock, durations, report kind, source, and whether we checked it. Agency shows the clocks an incident would start **only once a person has recorded the decision** that it is major or material; nothing is inferred and nothing is sent.
+A table of rules: regulator, what starts the clock, durations, report kind, source, and whether we checked it. ABBA shows the clocks an incident would start **only once a person has recorded the decision** that it is major or material; nothing is inferred and nothing is sent.
 
 - **First: DORA (EU).** Initial notification within 4 hours of classifying an incident as major and no later than 24 hours from awareness; intermediate after 72 hours; final within one month. Checked in secondary sources 2026-11-21; read the delegated regulation before a customer sees it.
 - **Second: MAS (Singapore).** 1 hour to notify, 14 days for the root-cause report, under the notices that replaced Notice 644 (which notice applies depends on the entity type).
@@ -94,7 +94,7 @@ Leo labels a sample of what the feed raised: real and relevant, real but not for
 
 ## 8. Audit export (step 8g) and Server pull requests
 
-Agency side: a decision-record view per run and per control, filterable by control, actor, date and outcome, with the chain check already built. The **signature has to come from the Server**.
+ABBA side: a decision-record view per run and per control, filterable by control, actor, date and outcome, with the chain check already built. The **signature has to come from the Server**.
 
 Server PRs we would open for Kumar (design notes first, he merges):
 

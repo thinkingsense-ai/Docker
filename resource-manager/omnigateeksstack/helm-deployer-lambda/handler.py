@@ -40,8 +40,8 @@ SIX_PACKS = ("supply-chain", "manufacturing", "it-risk", "smithsonian", "bom", "
 
 
 def agency_values(props, packs, dataset):
-    """The form's `InstallAgency`, `AgencyWorkflows`, `AgencyFeed` and `AgencyTour` as chart values. Agency needs the chart-only `agency-risk` pack (the IT-risk investigation data), which is added to whatever
-    the form chose: the DemoPacks list if it has one, else the single Demo data (all-packs means all six). Returns {} when Agency is not installed. `packs` is pack_selection()'s
+    """The form's `InstallAgency`, `AgencyWorkflows`, `AgencyFeed` and `AgencyTour` as chart values. ABBA needs the chart-only `agency-risk` pack (the IT-risk investigation data), which is added to whatever
+    the form chose: the DemoPacks list if it has one, else the single Demo data (all-packs means all six). Returns {} when ABBA is not installed. `packs` is pack_selection()'s
     "{a,b}" string or None."""
     install = str(props.get("InstallAgency", "false")).strip().lower() == "true"
     workflows = str(props.get("AgencyWorkflows", "false")).strip().lower() == "true"
@@ -383,7 +383,7 @@ def lambda_handler(event, context):
             set_values = dict(props.get("HelmSetValues", {}))
             set_values.setdefault("storageClassName", "gp3")
             if packs: set_values["demoDatasets"] = packs             # wins over demoDataset in the chart; the Rules on the form stop both being used
-            set_values.update(agency_values(props, packs, set_values.get("demoDataset")))     # Agency adds its own pack to the choice
+            set_values.update(agency_values(props, packs, set_values.get("demoDataset")))     # ABBA adds its own pack to the choice
             # Local admin login for the admin console, admin API and /mcp: without it those are open
             # to anyone who can reach the load balancer.
             set_sensitive_values = {

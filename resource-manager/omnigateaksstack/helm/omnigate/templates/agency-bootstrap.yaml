@@ -1,8 +1,8 @@
 {{- if and .Values.agency.enabled .Values.agency.bootstrap.enabled (include "omnigate.packs" .) }}
 {{- $fullname := include "omnigate.fullname" . }}
-# Makes the stack ready for Agency after install and upgrade (single source: agency/chart/agency-bootstrap.yaml; copied into the four charts by scripts/sync-agency-addon.py).
+# Makes the stack ready for ABBA after install and upgrade (single source: agency/chart/agency-bootstrap.yaml; copied into the four charts by scripts/sync-agency-addon.py).
 #   1. Loads one Workspace per pack in the selection, plus `all-data`, through the admin API, but ONLY when the Server has no Workspace configured yet (it never overwrites a
-#      customer's own). Without Workspaces Agency uses the default scope. Workspaces scope by backend (pg, mdb, files), not by schema, so a pack on the shared Postgres still sees
+#      customer's own). Without Workspaces ABBA uses the default scope. Workspaces scope by backend (pg, mdb, files), not by schema, so a pack on the shared Postgres still sees
 #      the other packs' schemas until the Server scopes Workspaces to schemas (Server#109).
 #   2. Sets what each named login may do (agency.bootstrap.grants), for logins the Server knows. Nothing is granted unless you list it.
 # It never fails the release: if the app is slow or the admin login is refused it logs why and exits 0.

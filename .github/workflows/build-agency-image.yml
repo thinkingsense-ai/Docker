@@ -1,4 +1,4 @@
-# Builds the three Agency images and publishes them to Google Artifact Registry (the public `omnigate` repository the app image already uses, so there is no visibility step): `agency` (the thinking layer and the built UI: addons/thinking-layer/Dockerfile) and `agency-workflows`
+# Builds the three ABBA images and publishes them to Google Artifact Registry (the public `omnigate` repository the app image already uses, so there is no visibility step): `agency` (the thinking layer and the built UI: addons/thinking-layer/Dockerfile) and `agency-workflows`
 # (the workflow worker and gateway with the Temporal SDK and the psql client: demos/payment-workflow/Dockerfile), which is public and needs no secret beyond the
 # workflow's own token. The cloud stacks run it as `agency.image`. It builds on every app release (tag vX.Y.Z, the image tag is the app version, so the pair is named by one number),
 # and can still be run by hand or by pushing a tag `agency-image-vX.Y.Z` for an ABBA-only fix. After it, `scripts/release.sh abba <version>` pins the digests (see RELEASING.md).
@@ -78,5 +78,5 @@ jobs:
           IMAGE: ${{ matrix.image }}
           TAG: ${{ steps.vars.outputs.tag }}
         run: |
-          echo "### Agency image published" >> "$GITHUB_STEP_SUMMARY"
+          echo "### ABBA image published" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$IMAGE:$TAG\` digest \`$DIGEST\`: pin it in the stack charts values (agency.image for agency, agency.workflows.image for agency-workflows) with scripts/sync-agency-addon.py, then run the stack clean-room." >> "$GITHUB_STEP_SUMMARY"

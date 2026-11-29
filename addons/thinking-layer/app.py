@@ -4,7 +4,7 @@ answer with an evidence block, reads the decision record, and lists the MCP tool
 
 Environment: SERVER_URL (default http://omnigate:8080), PACKS_CATALOGUE, AGENCY_DECISION_FILE (only for a Server older than 0.10.20: its OMNIGATE_WORKFLOW_DECISION_FILE, shared read-only),
 AGENCY_SCOPE_HINT=on to add the pack's data sets to the question when no Workspace exists (off by default: its effect on accuracy is not measured),
-AGENCY_SESSION_HOURS (default 8), AGENCY_WEB_DIST (the built Agency UI, served at / when the folder exists), AGENCY_PREFS_FILE (per-user preferences, kept in
+AGENCY_SESSION_HOURS (default 8), AGENCY_WEB_DIST (the built ABBA UI, served at / when the folder exists), AGENCY_PREFS_FILE (per-user preferences, kept in
 memory when unset), AGENCY_ADAPTERS (comma-separated adapter base URLs), AGENCY_UPLOAD_HOURS (record lifetime, default 1), AGENCY_UPLOAD_SHARING (off, the default, or workspace), AGENCY_UPLOAD_ADMINS (comma-separated Server usernames who may unshare or delete shared records), AGENCY_ADMIN_URL (the admin console, shown as a quiet Manage link) and AGENCY_ADMIN_USERS (optional: only these usernames see it), AGENCY_PUBLIC_URL (where browsers reach the layer; turns on single sign-on, and PUBLIC_URL/app/oidc/callback must be registered with the identity provider), PORT (default 8097).
 The layer logs no question text and no file content."""
 import json, mimetypes, os, re, secrets, sys, threading, time
@@ -56,7 +56,7 @@ STARTER_TTL = 900
 
 
 def prefetch_starters(s):
-    """Once a Server session has a Workspace selected, /app/starter-questions answers with NOTHING (every Workspace, even all-data; app 0.10.21). Agency selects one on the first
+    """Once a Server session has a Workspace selected, /app/starter-questions answers with NOTHING (every Workspace, even all-data; app 0.10.21). ABBA selects one on the first
     question, so a page reloaded after it would show no approved questions. The starters are read here, right after sign-in while the session has none, and kept."""
     for key in [""] + [p["id"] for p in catalogue.load()]:
         try: code, d = SERVER.json("GET", "/app/starter-questions" + ("?pack=" + quote(key, safe="") if key else ""), s.cookie)
@@ -404,7 +404,7 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
 
     def sso_login(self):
-        if not sso_enabled(): return self.err(404, "not_found", "Single sign-on is not set up for Agency (AGENCY_PUBLIC_URL).")
+        if not sso_enabled(): return self.err(404, "not_found", "Single sign-on is not set up for ABBA (AGENCY_PUBLIC_URL).")
         pu = urlparse(PUBLIC)
         try: code, where, ck = SERVER.sso_start(pu.netloc, pu.scheme)
         except OSError: return self.redirect("/?sso=failed")
@@ -420,7 +420,7 @@ class H(BaseHTTPRequestHandler):
 
     def sso_callback(self, query):
         gone = "%s=; Path=/app/oidc; Max-Age=0" % SSO_COOKIE
-        if not sso_enabled(): return self.err(404, "not_found", "Single sign-on is not set up for Agency.")
+        if not sso_enabled(): return self.err(404, "not_found", "Single sign-on is not set up for ABBA.")
         bind = ""
         for part in (self.headers.get("Cookie") or "").split(";"):
             k, _, v = part.strip().partition("=")

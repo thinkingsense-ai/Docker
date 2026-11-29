@@ -1,5 +1,5 @@
 #!/bin/bash
-# Smoke test for the Agency workflows pod (agency.workflows.enabled) without a cluster. Builds the workflow image (demos/payment-workflow/Dockerfile, the one the Build Agency image workflow publishes) and uses the
+# Smoke test for the ABBA workflows pod (agency.workflows.enabled) without a cluster. Builds the workflow image (demos/payment-workflow/Dockerfile, the one the Build Agency image workflow publishes) and uses the
 # ensure-register-writer script exactly as the chart renders it:
 #  1. a scratch Postgres with the register seed: the init script creates the writer role, which can INSERT but not UPDATE or DELETE;
 #  2. the pod's three containers (Temporal, worker, gateway) under the chart's security settings (uid 10001, read-only root filesystem, no capabilities), sharing one network like a pod,

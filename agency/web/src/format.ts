@@ -29,7 +29,7 @@ export function badges(p: { editions: string[]; licence: { nonCommercial?: boole
 
 export function scopeLine(s: 'server-backends' | 'agency-hint' | 'none'): string {
   if (s === 'server-backends') return 'Scope enforced by the Server (limits data sources, not schemas)'
-  if (s === 'agency-hint') return 'Scope applied by Agency, not enforced by the Server'
+  if (s === 'agency-hint') return 'Scope applied by ABBA, not enforced by the Server'
   return 'No scope: asked in All data'
 }
 

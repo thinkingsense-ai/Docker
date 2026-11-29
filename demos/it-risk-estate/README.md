@@ -23,7 +23,7 @@ docker run --rm --network agency-risk_default -e ESTATE_REPLAY_SECONDS=5 \
 
 **Loading into an existing stack.** Postgres runs init files only on a fresh volume, so either wipe it (`agency/local/up.sh down`) or load the seed by hand (`psql ... < seed-estate-postgres.sql`, then `grant-estate.sql`) and re-run `agency/local/up.sh` so the question bank indexes the new questions.
 
-**Checked (2026-11-20):** each reference SQL run on the stack's Postgres (6, 12, 8, 6 and 6 rows); the five questions asked through Agency as `curator` came back with the same row counts, the one whose evidence was read in full was answered from the question bank (`origin: question_bank`, no model), 5 to 9 s each; the replay script run against the stack. **Not checked:** the rating (step 4), the cloud charts (they do not carry this schema), a real connector.
+**Checked (2026-11-20):** each reference SQL run on the stack's Postgres (6, 12, 8, 6 and 6 rows); the five questions asked through ABBA as `curator` came back with the same row counts, the one whose evidence was read in full was answered from the question bank (`origin: question_bank`, no model), 5 to 9 s each; the replay script run against the stack. **Not checked:** the rating (step 4), the cloud charts (they do not carry this schema), a real connector.
 
 ## Field names (step 8f)
 

@@ -1,4 +1,4 @@
-# Puts the Temporal payment-exception workflow behind the app's own workflow API, so Ask and Agency start, approve and reject runs that really run on Temporal.
+# Puts the Temporal payment-exception workflow behind the app's own workflow API, so Ask and ABBA start, approve and reject runs that really run on Temporal.
 # Add it to the Treasury pack and the workflow example. From the repository root:
 #   export WORKFLOW_GATEWAY_TOKEN=$(openssl rand -hex 24)          # shared secret between the app and the gateway (required)
 #   export OMNIGATE_RELEASE_TAG=v0.10.19                            # the first release with the workflow API

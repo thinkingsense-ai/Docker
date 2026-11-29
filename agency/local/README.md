@@ -1,4 +1,4 @@
-# Agency on this machine (a design sandbox)
+# ABBA on this machine (a design sandbox)
 
 All six packs, the thinking layer with the new UI, the table, document and image adapters, upload sharing, the pack Workspaces and a set of demo logins, in Docker on your laptop.
 **Local only**: fixed demo logins in a public repository; nothing here is meant to be reachable beyond your own machine.
@@ -12,7 +12,7 @@ export OMNIGATE_LLM_API_KEY=sk-ant-...   # before up.sh, for free-form questions
 
 | What | Where |
 |---|---|
-| Agency | http://localhost:8097 |
+| ABBA | http://localhost:8097 |
 | Ask (for comparison) | http://localhost:8080 |
 | Admin console | http://localhost:8080/admin (`admin` / `Admin-SI-1`) |
 
