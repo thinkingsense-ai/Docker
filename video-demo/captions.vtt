@@ -1,0 +1,225 @@
+WEBVTT
+
+00:00.190 --> 00:01.407
+Thinking Sense ABBA.
+
+00:01.847 --> 00:05.916
+At this bank, the payments team says
+its reconciliation report is
+
+00:05.916 --> 00:09.245
+read-only. Can the risk reviewer stand
+behind that claim?
+
+00:09.535 --> 00:13.371
+The guidance here in Admin gives her a
+place to start.
+
+00:13.371 --> 00:16.162
+What permissions does the reporting
+account actually need?
+
+00:16.830 --> 00:20.242
+She and the payments owner agree on
+four questions in advance.
+
+00:20.532 --> 00:23.067
+Each one has an approved query behind
+it.
+
+00:23.067 --> 00:24.651
+When they repeat a check,
+
+00:24.651 --> 00:26.868
+they can see exactly what they're
+comparing.
+
+00:27.510 --> 00:31.149
+In Ask, she follows the report back to
+the connector that supplies
+
+00:31.149 --> 00:31.755
+its data.
+
+00:32.045 --> 00:34.268
+There's a detail worth picking out
+here.
+
+00:34.268 --> 00:37.761
+The connector signs in to the database
+with its own account.
+
+00:37.761 --> 00:40.301
+That's the second identity she'll need
+to check.
+
+00:40.950 --> 00:44.342
+First, she tries changing a test
+payment from one hundred to one
+
+00:44.342 --> 00:45.190
+hundred and one.
+
+00:45.480 --> 00:49.188
+Ask refuses. That's exactly what the
+payments owner expected.
+
+00:49.188 --> 00:53.309
+So what happens when the connector's
+account is tested separately?
+
+00:53.950 --> 00:57.124
+Look at the second row. The database
+allowed the change.
+
+00:57.414 --> 00:59.109
+The test rolled it back,
+
+00:59.109 --> 01:01.483
+so the payment stayed at one hundred.
+
+01:01.483 --> 01:05.214
+But now the reviewer has a concrete
+reason to reopen the
+
+01:05.214 --> 01:08.266
+assessment. The reporting account had
+permission to change a
+
+01:08.266 --> 01:08.606
+figure.
+
+01:09.270 --> 01:11.810
+These are the receipts from the two
+checks.
+
+01:11.810 --> 01:14.032
+One records what Ask told the reviewer.
+
+01:14.032 --> 01:17.206
+The other records what the database let
+the connector do.
+
+01:17.496 --> 01:19.290
+With that evidence in hand,
+
+01:19.290 --> 01:21.443
+the operator removes the extra
+permission.
+
+01:22.110 --> 01:24.188
+Now they run both checks again.
+
+01:24.188 --> 01:25.919
+Ask still refuses the change.
+
+01:26.209 --> 01:28.267
+This time, so does the database.
+
+01:28.267 --> 01:31.011
+That's what the fix achieved for this
+connector.
+
+01:31.011 --> 01:33.754
+The other reporting connections still
+need a look.
+
+01:34.390 --> 01:37.140
+Here's how that finding lands with
+leadership.
+
+01:37.140 --> 01:41.855
+In this example, the CIO asks the
+payments owner to check the
+
+01:41.855 --> 01:43.819
+related connectors by December fourth.
+
+01:44.109 --> 01:47.680
+The chief risk officer keeps the review
+open until the risk team
+
+01:47.680 --> 01:49.763
+can see how far the issue extends.
+
+01:50.430 --> 01:53.570
+The history shows why the original
+approval was challenged,
+
+01:53.570 --> 01:54.966
+what the operator fixed,
+
+01:54.966 --> 01:57.059
+and which question is still open.
+
+01:57.349 --> 01:59.466
+If you were signing off for the bank,
+
+01:59.466 --> 02:01.317
+which connector would you want tested
+next?
+
+02:01.950 --> 02:06.089
+Now the reviewer can choose a
+connector. She starts with payment
+
+02:06.089 --> 02:06.465
+reconciliation.
+
+02:06.905 --> 02:11.257
+Ask shows that its database account
+has no write grant on the
+
+02:11.257 --> 02:14.521
+sampled table. Together with the two
+witnessed retests, that
+
+02:14.521 --> 02:17.785
+supports signing off this connector
+for the tested paths.
+
+02:18.430 --> 02:21.664
+Now choose settlement reporting. Same
+question, different
+
+02:21.664 --> 02:22.126
+answer.
+
+02:22.416 --> 02:26.253
+The account can read the settlement
+sample, but it also has
+
+02:26.253 --> 02:29.741
+permission to change the amount.
+That's enough to challenge the
+
+02:29.741 --> 02:32.880
+read-only claim. The reviewer keeps
+the overall assessment open
+
+02:32.880 --> 02:36.368
+and asks the owner to remove the
+grant and retest.
+
+02:37.030 --> 02:40.682
+What happens between reviews? This
+agent in Thinking Sense Abba
+
+02:40.682 --> 02:43.969
+checks both database roles every
+minute while it's running.
+
+02:44.259 --> 02:48.080
+The timestamps show separate
+automatic checks in the demo. The
+
+02:48.080 --> 02:51.901
+reviewer can open the evidence behind
+the finding. The agent
+
+02:51.901 --> 02:55.340
+checks permissions. A person still
+verifies the application path
+
+02:55.340 --> 02:57.632
+and decides whether to sign off.
