@@ -1,0 +1,26 @@
+{
+  "name": "Connector permission review",
+  "owner": "risk_reviewer",
+  "workspaceId": "fsi",
+  "triggers": [
+    {
+      "type": "rows",
+      "config": {
+        "everyMinutes": "1",
+        "label": "Connector permission checks",
+        "order": "sample_id",
+        "key": "sample_id",
+        "sql": "SELECT sample_id, payments, settlement FROM bank.oversight.connector_monitor"
+      }
+    }
+  ],
+  "destinations": [],
+  "tiers": {},
+  "tools": [
+    "ask_data"
+  ],
+  "outcomes": [
+    "report"
+  ],
+  "goal": "On every new sample, first call ask_data with this exact question: \"Which reporting connector currently has a write grant?\". Use its two result rows to report the connector name and true or false data_write for each. A true value needs human review. If the read fails report insufficient evidence. The reviewer decides sign-off."
+}
