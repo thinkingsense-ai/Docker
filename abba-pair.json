@@ -6,5 +6,28 @@
     "abba-agents": "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.26@sha256:cfb07499d426e6e6fc8da6ab04a4d0a7252d17fcff90eae48a979554b876bf59",
     "abba-feeds": "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:0.10.26@sha256:b97834267293d13ec562c2bdf18d97f17108209d423ee76115be509dd17612db"
   },
-  "verified": []
+  "verified": [
+    {
+      "app": "v0.10.26",
+      "date": "2026-11-30",
+      "images": {
+        "abba": "sha256:c85b4ebeaac8027b7adb28e733d5d2507921462b81f63d08b9df227a74092043",
+        "abba-agents": "sha256:cfb07499d426e6e6fc8da6ab04a4d0a7252d17fcff90eae48a979554b876bf59",
+        "abba-feeds": "sha256:b97834267293d13ec562c2bdf18d97f17108209d423ee76115be509dd17612db"
+      },
+      "where": "AWS EKS, us-east-1, one m7g.large node, fresh CloudFormation stack (clean-room), all-packs demo data, ABBA with workflows and the feed on, commercial licence, deployed from commit c6159c9 (the head of this branch) with no image overrides",
+      "checks": [
+        "scripts/verify-secure-deploy.sh 10 of 10",
+        "scripts/verify-abba.sh all pass (24 IT-risk approved questions offered, one answered with rows, Secure cookie, tour off, anonymous routes refused)",
+        "all pods running with no restarts (ABBA, ABBA agents with its three containers, feed, Ask app, Postgres, MariaDB, embedding model, object store); the packs loader completed",
+        "the stack was deleted afterwards and nothing was left in the account"
+      ],
+      "not_checked": [
+        "a workflow start and two-person approval on a cluster (the demo login had no workflow grant; the assignment and approval chain are unit tested only)",
+        "the screens in a browser by the verifier (the user looked at the stack by hand; nothing recorded)",
+        "free-form questions on the cluster",
+        "OCI, GCP and Azure"
+      ]
+    }
+  ]
 }
