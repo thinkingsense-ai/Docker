@@ -1,35 +1,10 @@
 {
   "_note": "The ABBA images the charts pin, and the app release they were last run against. `scripts/abba-pair.py check` fails if the charts' pins and this file disagree, or if the app pin has moved past `app` without the pair being re-pinned. `scripts/release.sh abba <version>` rewrites it. `verified` is set by a person after the clean-room run (scripts/verify-secure-deploy.sh and scripts/verify-abba.sh), never by a script.",
-  "app": "v0.10.25",
+  "app": "v0.10.26",
   "images": {
-    "abba": "us-docker.pkg.dev/thinkingsense/omnigate/abba:0.10.25-rc.1@sha256:7a47842599e4ea4afd118df93b20554300cb765684b038e0a2557c8e998345c2",
-    "abba-agents": "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.25-rc.1@sha256:0e0fa0528df8e0d37b07176d58edafa8a3bad71a9d3586c8cba64797263a667d",
-    "abba-feeds": "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:0.10.25@sha256:9ac117b5ac5b07e1e37a370267d29ca361e3a3d6f4b32b8b61cefb612d847302"
+    "abba": "us-docker.pkg.dev/thinkingsense/omnigate/abba:0.10.26@sha256:c85b4ebeaac8027b7adb28e733d5d2507921462b81f63d08b9df227a74092043",
+    "abba-agents": "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.26@sha256:cfb07499d426e6e6fc8da6ab04a4d0a7252d17fcff90eae48a979554b876bf59",
+    "abba-feeds": "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:0.10.26@sha256:b97834267293d13ec562c2bdf18d97f17108209d423ee76115be509dd17612db"
   },
-  "verified": [
-    {
-      "app": "v0.10.25",
-      "date": "2026-11-29",
-      "images": {
-        "abba": "sha256:7a47842599e4ea4afd118df93b20554300cb765684b038e0a2557c8e998345c2",
-        "abba-agents": "sha256:0e0fa0528df8e0d37b07176d58edafa8a3bad71a9d3586c8cba64797263a667d",
-        "abba-feeds": "sha256:9ac117b5ac5b07e1e37a370267d29ca361e3a3d6f4b32b8b61cefb612d847302"
-      },
-      "where": "AWS EKS, us-east-1, one m7g.large node, IT-risk pack with ABBA, workflows and the feed on, commercial licence: the stack omnigate-abba-demo updated IN PLACE to these images (not a clean-room deploy of them)",
-      "deployed_from": "abba and abba-agents at 0.10.25-rc.1 were passed to the stack as image overrides; the feed ran its 0.10.25 image; the chart and template were main at 532da50",
-      "checks": [
-        "scripts/verify-abba.sh all pass",
-        "scripts/verify-secure-deploy.sh 10 of 10",
-        "7 pods running with no restarts, the two new images confirmed running",
-        "the served UI contains the new strings (detection-to-action strip, approval chain, slow-load hint, general-question note)",
-        "alice, bob, carol and demo still sign in after the update"
-      ],
-      "not_checked": [
-        "a workflow run with the new assignment and approval chain on a cluster (unit tested only)",
-        "a clean-room deploy of this exact set",
-        "the screens in a browser",
-        "OCI, GCP and Azure"
-      ]
-    }
-  ]
+  "verified": []
 }
