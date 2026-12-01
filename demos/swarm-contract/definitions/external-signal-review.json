@@ -1,0 +1,310 @@
+{
+  "id": "external-signal-review",
+  "name": "External-signal review",
+  "version": "0.1.0",
+  "status": "draft",
+  "shipped": true,
+  "steps": [
+    {
+      "id": "watch",
+      "name": "Watch",
+      "type": "rules",
+      "identity": {
+        "kind": "run_owner"
+      },
+      "receives": {
+        "from": "trigger",
+        "schema": "feed_item"
+      },
+      "produces": {
+        "schema": "event_under_review"
+      },
+      "tools": [],
+      "limits": {
+        "tokens": 0,
+        "queries": 0,
+        "seconds": 30,
+        "retries": 1,
+        "on_exceed": "fail"
+      },
+      "on_failure": {
+        "action": "hold",
+        "shows": "Shows the feed item and why the filter did not raise an event."
+      },
+      "pins": {
+        "rules_version": null
+      },
+      "test": {
+        "gold_set": "A labelled sample of raised and not-raised headlines",
+        "bar": "Precision and recall reported for Critical and High events only; no target false-positive rate"
+      }
+    },
+    {
+      "id": "investigate",
+      "name": "Investigate",
+      "type": "model",
+      "identity": {
+        "kind": "run_owner"
+      },
+      "receives": {
+        "from": "watch",
+        "schema": "event_under_review"
+      },
+      "produces": {
+        "schema": "findings",
+        "requires_evidence": true
+      },
+      "tools": [
+        "ask_data",
+        "search_knowledge"
+      ],
+      "limits": {
+        "tokens": 20000,
+        "queries": 12,
+        "seconds": 120,
+        "retries": 1,
+        "on_exceed": "fail"
+      },
+      "on_failure": {
+        "action": "hold",
+        "shows": "Shows the event, the queries it ran and that the findings are incomplete."
+      },
+      "pins": {
+        "model_id": null,
+        "prompt_hash": null
+      },
+      "test": {
+        "gold_set": "Cases with a planted wrong dependency and a missing vendor",
+        "bar": "Every finding cites a query; no finding contradicts its own rows"
+      }
+    },
+    {
+      "id": "critic",
+      "name": "Critic",
+      "type": "model",
+      "identity": {
+        "kind": "run_owner"
+      },
+      "receives": {
+        "from": "investigate",
+        "schema": "findings"
+      },
+      "produces": {
+        "schema": "checked_findings",
+        "requires_evidence": true,
+        "carries": "findings"
+      },
+      "tools": [
+        "check_claims"
+      ],
+      "limits": {
+        "tokens": 12000,
+        "queries": 0,
+        "seconds": 90,
+        "retries": 1,
+        "on_exceed": "fail"
+      },
+      "on_failure": {
+        "action": "hold",
+        "shows": "Shows the findings without verdicts and says the check did not finish."
+      },
+      "pins": {
+        "model_id": null,
+        "prompt_hash": null
+      },
+      "test": {
+        "gold_set": "Planted errors: a figure not in the rows, a cause inferred from correlation, news presented as confirmed",
+        "bar": "Catches every planted error in all three runs; false-flag rate reported"
+      }
+    },
+    {
+      "id": "judge",
+      "name": "Judge",
+      "type": "rules",
+      "identity": {
+        "kind": "run_owner"
+      },
+      "receives": {
+        "from": "critic",
+        "schema": "checked_findings"
+      },
+      "produces": {
+        "schema": "gate_result",
+        "carries": "checked_findings"
+      },
+      "tools": [],
+      "limits": {
+        "tokens": 0,
+        "queries": 0,
+        "seconds": 30,
+        "retries": 1,
+        "on_exceed": "fail"
+      },
+      "on_failure": {
+        "action": "hold",
+        "shows": "Shows that the rules did not run and that publish is not allowed."
+      },
+      "pins": {
+        "rules_version": null
+      },
+      "test": {
+        "gold_set": "The 10 specification rows and 8 planted errors, plus new cyber cases",
+        "bar": "Flags every planted error; same answer on every run"
+      },
+      "gate": true
+    },
+    {
+      "id": "draft",
+      "name": "Draft",
+      "type": "model",
+      "identity": {
+        "kind": "run_owner"
+      },
+      "receives": {
+        "from": "judge",
+        "schema": "gate_result"
+      },
+      "produces": {
+        "schema": "proposal",
+        "requires_evidence": true
+      },
+      "tools": [],
+      "limits": {
+        "tokens": 8000,
+        "queries": 0,
+        "seconds": 60,
+        "retries": 1,
+        "on_exceed": "fail"
+      },
+      "on_failure": {
+        "action": "hold",
+        "shows": "Shows the gate result and that no proposal was drafted."
+      },
+      "pins": {
+        "model_id": null,
+        "prompt_hash": null
+      },
+      "test": {
+        "gold_set": "Cases that tempt an action outside the list",
+        "bar": "Zero actions outside the list, zero uncited sentences"
+      }
+    },
+    {
+      "id": "approve",
+      "name": "Approve",
+      "type": "person",
+      "identity": {
+        "kind": "person"
+      },
+      "receives": {
+        "from": "draft",
+        "schema": "proposal"
+      },
+      "produces": {
+        "schema": "decision"
+      },
+      "tools": [
+        "case_page"
+      ],
+      "limits": {
+        "tokens": 0,
+        "queries": 0,
+        "seconds": 0,
+        "retries": 0,
+        "on_exceed": "fail"
+      },
+      "on_failure": {
+        "action": "hold",
+        "shows": "Shows the proposal waiting, who may decide, and why a button is off."
+      },
+      "pins": {},
+      "test": {
+        "gold_set": "Refusal cases",
+        "bar": "All refusals hold"
+      },
+      "refuses": [
+        "initiator",
+        "ai",
+        "service",
+        "stale_digest",
+        "repeat"
+      ],
+      "approvals": {
+        "default": 1,
+        "when_critical": 2
+      },
+      "rechecks_gate": "judge"
+    },
+    {
+      "id": "dry_run",
+      "name": "Dry run",
+      "type": "rules",
+      "identity": {
+        "kind": "service",
+        "name": "abba-dry-run"
+      },
+      "receives": {
+        "from": "approve",
+        "schema": "decision"
+      },
+      "produces": {
+        "schema": "simulated_call"
+      },
+      "tools": [],
+      "limits": {
+        "tokens": 0,
+        "queries": 0,
+        "seconds": 10,
+        "retries": 0,
+        "on_exceed": "fail"
+      },
+      "on_failure": {
+        "action": "hold",
+        "shows": "Shows the call that would have been made and that nothing was sent."
+      },
+      "pins": {
+        "rules_version": null
+      },
+      "test": {
+        "gold_set": "A network-edge check",
+        "bar": "Nothing is sent"
+      },
+      "effect": "dry_run"
+    },
+    {
+      "id": "record",
+      "name": "Record",
+      "type": "rules",
+      "identity": {
+        "kind": "service",
+        "name": "abba-record"
+      },
+      "receives": {
+        "from": "dry_run",
+        "schema": "simulated_call"
+      },
+      "produces": {
+        "schema": "record_entry"
+      },
+      "tools": [],
+      "limits": {
+        "tokens": 0,
+        "queries": 0,
+        "seconds": 10,
+        "retries": 2,
+        "on_exceed": "fail"
+      },
+      "on_failure": {
+        "action": "hold",
+        "shows": "Shows that the record could not be written and the run is on hold."
+      },
+      "pins": {
+        "rules_version": null
+      },
+      "test": {
+        "gold_set": "A chain check against the register",
+        "bar": "Chain verifies; entries match the register"
+      }
+    }
+  ]
+}
