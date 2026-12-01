@@ -1,0 +1,56 @@
+WEBVTT
+
+00:00:00.520 --> 00:00:01.681
+Thinking Sense ABBA.
+
+00:00:02.001 --> 00:00:03.659
+Another bank reports a breach.
+
+00:00:03.659 --> 00:00:07.140
+Could the same weakness put this bank’s
+cloud accounts at risk?
+
+00:00:09.153 --> 00:00:12.056
+Four agents group three news reports into
+one case
+
+00:00:12.056 --> 00:00:15.481
+and compare the outside signal with the
+bank’s own records.
+
+00:00:17.487 --> 00:00:22.134
+The warehouse configuration reveals three
+accounts with gaps in how they sign in.
+
+00:00:24.120 --> 00:00:26.018
+Two controls are marked effective.
+
+00:00:26.018 --> 00:00:28.977
+Both have failed checks from a separate
+testing tool.
+
+00:00:30.987 --> 00:00:33.404
+The first reviewer approves containment.
+
+00:00:33.404 --> 00:00:36.183
+The request stays open for a second
+signature.
+
+00:00:38.187 --> 00:00:40.804
+The second approval completes the decision.
+
+00:00:40.804 --> 00:00:45.430
+Both signatures are visible in the history,
+and the write-back is a dry run.
+
+00:00:47.453 --> 00:00:48.663
+Here’s the finding.
+
+00:00:48.663 --> 00:00:54.903
+One Snowflake user lacks a second factor,
+and two service accounts allow sign-in from
+any address.
+
+00:00:54.903 --> 00:00:58.532
+The Google Cloud store still needs a
+configuration check.

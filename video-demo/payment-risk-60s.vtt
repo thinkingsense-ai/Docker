@@ -1,0 +1,54 @@
+WEBVTT
+
+00:00:00.520 --> 00:00:01.681
+Thinking Sense ABBA.
+
+00:00:02.001 --> 00:00:04.446
+A bank calls its payments report read-only.
+
+00:00:04.446 --> 00:00:07.061
+What happens when a reviewer tests that
+claim?
+
+00:00:09.160 --> 00:00:13.158
+In Ask, the application refuses a change to
+a sample payment.
+
+00:00:15.280 --> 00:00:17.858
+The connector has its own database account.
+
+00:00:17.858 --> 00:00:19.837
+That account can make the change.
+
+00:00:19.837 --> 00:00:23.674
+The test rolls it back, and the reviewer
+reopens the assessment.
+
+00:00:25.800 --> 00:00:28.228
+The owner removes the extra permission.
+
+00:00:28.228 --> 00:00:32.398
+This time, the application and the database
+both refuse the change.
+
+00:00:34.520 --> 00:00:38.552
+The reviewer can sign off on the paths
+tested for payment reconciliation.
+
+00:00:40.680 --> 00:00:43.193
+Settlement reporting is a different story.
+
+00:00:43.193 --> 00:00:46.364
+Its account still has permission to change
+an amount.
+
+00:00:46.364 --> 00:00:47.741
+Sign-off stays on hold.
+
+00:00:49.840 --> 00:00:54.061
+While it’s running, an agent checks both
+database roles every minute.
+
+00:00:54.061 --> 00:00:58.405
+A person verifies the application path and
+makes the sign-off decision.

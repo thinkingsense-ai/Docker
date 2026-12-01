@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Financial services risk demos | Thinking Sense ABBA</title>
-<meta name="description" content="Watch three financial services risk demos in Thinking Sense ABBA covering a payment outage, cloud account exposure after a reported breach, and read-only connector sign-off.">
+<meta name="description" content="Watch three narrated one-minute Thinking Sense ABBA demos covering a payment outage, cloud account exposure after a reported breach, and read-only connector sign-off.">
 <style>
 :root{font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#193e36;background:#f5f7f3}
 *{box-sizing:border-box}body{margin:0}header{padding:16px max(5vw,24px);background:#103a34;color:white;font-size:1.1rem;font-weight:650}
@@ -13,7 +13,7 @@ section{border-top:1px solid #bfcec5;padding:24px 0 12px;scroll-margin-top:12px}
 p{max-width:77ch;margin:0 0 18px}video{display:block;width:100%;height:auto;max-height:68vh;background:#103a34;border-radius:10px}
 nav{display:flex;gap:10px 22px;align-items:center;flex-wrap:wrap;margin:14px 0 22px}
 a{color:#066552;text-underline-offset:3px}.primary{background:#126e59;color:white;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:650}
-a:focus-visible,video:focus-visible{outline:3px solid #b87119;outline-offset:3px}
+details{margin:0 0 22px}summary{display:list-item;width:fit-content;color:#066552;cursor:pointer}details[open] summary{margin-bottom:12px}a:focus-visible,summary:focus-visible,video:focus-visible{outline:3px solid #b87119;outline-offset:3px}
 </style></head><body>
 <header>Thinking Sense ABBA</header>
 <main>
@@ -24,42 +24,58 @@ a:focus-visible,video:focus-visible{outline:3px solid #b87119;outline-offset:3px
   <a href="#connector-sign-off">Payment risk · Read-only connector sign-off</a>
 </nav>
 <section id="agent-swarm" aria-labelledby="swarm-title">
-  <p class="meta">Demo 1 · Technology risk · 4 min 5 sec · Narrated with on-screen captions</p>
+  <p class="meta">Demo 1 · Technology risk · 1 minute · Narrated</p>
   <h2 id="swarm-title">How a swarm of four agents investigates a payment outage</h2>
-  <p>When PayLink goes down, four agents work together. The watcher picks up the outage report, the investigator traces the bank’s exposure, the critic checks the figures, and the actor drafts a problem record for a human reviewer. Follow the evidence through a two-person exception approval at a fictional bank.</p>
-  <video controls playsinline preload="metadata" poster="fsi-techrisk-poster.jpg" aria-labelledby="swarm-title" width="1920" height="1080">
-    <source src="fsi-techrisk-demo.mp4" type="video/mp4">
-    <a href="fsi-techrisk-demo.mp4">Download the agent swarm video</a>
+  <p>Trace a missing vendor dependency from the outage report to the bank’s traffic logs, control tests, and approval record.</p>
+  <video id="fsi-techrisk-60s" controls playsinline preload="metadata" poster="fsi-techrisk-60s-poster.jpg" width="1920" height="1080" aria-label="Technology risk one-minute demo">
+    <source src="fsi-techrisk-60s.mp4" type="video/mp4">
+    <track kind="captions" src="fsi-techrisk-60s.vtt" srclang="en" label="English">
+    <a href="fsi-techrisk-60s.mp4">Download the one-minute video</a>
   </video>
-  <nav aria-label="Agent swarm resources"><a class="primary" href="ThinkingSense-FSI-TechRisk-ClickThrough.html">Try the agent swarm click-through</a><a href="fsi-techrisk-demo.mp4" download>Download video</a></nav>
+  <nav aria-label="Technology risk resources"><a class="primary" href="ThinkingSense-FSI-TechRisk-ClickThrough.html">Try the click-through</a><a href="fsi-techrisk-60s.mp4" download>Download one-minute video</a></nav>
+  <details>
+    <summary>Watch the full demo · 4 min 5 sec</summary>
+    <video controls playsinline preload="none" width="1920" height="1080" aria-label="Technology risk full demo">
+      <source src="fsi-techrisk-demo.mp4" type="video/mp4">
+      <a href="fsi-techrisk-demo.mp4">Download the full video</a>
+    </video>
+  </details>
 </section>
 <section id="cyber-breach" aria-labelledby="cyber-title">
-  <p class="meta">Demo 2 · Cyber risk · 5 min 12 sec · Narrated with on-screen captions</p>
+  <p class="meta">Demo 2 · Cyber risk · 1 minute · Narrated</p>
   <h2 id="cyber-title">A breach at another bank. Are our cloud accounts exposed?</h2>
-  <p>Three news reports lead a four-agent swarm to one case. Follow Dana as she checks a fictional bank’s cloud accounts, uncovers failed sign-in controls, and brings the evidence to two reviewers for a containment decision.</p>
-  <video controls playsinline preload="metadata" poster="cyber-breach-poster.jpg" aria-labelledby="cyber-title" width="1920" height="1080">
-    <source src="cyber-breach-demo.mp4" type="video/mp4">
-    <a href="cyber-breach-demo.mp4">Download the cyber breach video</a>
-  </video>
-  <nav aria-label="Cyber breach resources"><a class="primary" href="ThinkingSense-Cyber-Breach-ClickThrough.html">Try the cyber breach click-through</a><a href="cyber-breach-demo.mp4" download>Download video</a></nav>
-  <nav aria-label="Key moments in the cyber breach video"><a href="cyber-breach-demo.mp4#t=206">3:26 · Priya’s approval</a><a href="cyber-breach-demo.mp4#t=219">3:39 · Marcus’s approval</a><a href="cyber-breach-demo.mp4#t=262">4:22 · Leadership brief</a></nav>
-  <h3 id="cyber-breach-60s">Cyber breach in under a minute</h3>
-  <p class="meta">56 seconds · On-screen captions · Silent</p>
-  <video controls playsinline preload="metadata" poster="cyber-breach-60s-poster.jpg" aria-labelledby="cyber-breach-60s" width="1920" height="1080">
+  <p>Check which accounts lack sign-in protection, follow a two-person containment decision, and see where the bank still needs evidence.</p>
+  <video id="cyber-breach-60s" controls playsinline preload="metadata" poster="cyber-breach-poster.jpg" width="1920" height="1080" aria-label="Cyber risk one-minute demo">
     <source src="cyber-breach-60s.mp4" type="video/mp4">
-    <a href="cyber-breach-60s.mp4">Download the short clip</a>
+    <track kind="captions" src="cyber-breach-60s.vtt" srclang="en" label="English">
+    <a href="cyber-breach-60s.mp4">Download the one-minute video</a>
   </video>
-  <nav aria-label="Short clip links"><a href="#cyber-breach-60s">Link to this clip</a><a href="cyber-breach-60s.mp4" download>Download clip</a></nav>
+  <nav aria-label="Cyber risk resources"><a class="primary" href="ThinkingSense-Cyber-Breach-ClickThrough.html">Try the click-through</a><a href="cyber-breach-60s.mp4" download>Download one-minute video</a></nav>
+  <details>
+    <summary>Watch the full demo · 5 min 12 sec</summary>
+    <video controls playsinline preload="none" width="1920" height="1080" aria-label="Cyber risk full demo">
+      <source src="cyber-breach-demo.mp4" type="video/mp4">
+      <a href="cyber-breach-demo.mp4">Download the full video</a>
+    </video>
+  </details>
 </section>
 <section id="connector-sign-off" aria-labelledby="connector-title">
-  <p class="meta">Demo 3 · Payment risk · 2 min 58 sec · English captions available</p>
+  <p class="meta">Demo 3 · Payment risk · 1 minute · Narrated</p>
   <h2 id="connector-title">Can the bank sign off on read-only reporting?</h2>
-  <p>Compare two reporting connectors, inspect the permission evidence, and see which one the reviewer can sign off. Recurring ABBA checks show how the reviewer can spot a change in access.</p>
-  <video controls playsinline preload="metadata" poster="poster.jpg" aria-labelledby="connector-title" width="1440" height="918">
-    <source src="payment-risk-demo.mp4" type="video/mp4">
-    <track kind="captions" src="captions.vtt" srclang="en" label="English">
-    <a href="payment-risk-demo.mp4">Download the connector video</a>
+  <p>Compare the permissions on two payment connectors and see why one qualifies for sign-off while the other needs another test.</p>
+  <video id="payment-risk-60s" controls playsinline preload="metadata" poster="poster.jpg" width="1440" height="918" aria-label="Payment risk one-minute demo">
+    <source src="payment-risk-60s.mp4" type="video/mp4">
+    <track kind="captions" src="payment-risk-60s.vtt" srclang="en" label="English">
+    <a href="payment-risk-60s.mp4">Download the one-minute video</a>
   </video>
-  <nav aria-label="Connector sign-off resources"><a class="primary" href="walkthrough.html">Try the connector review</a><a href="payment-risk-demo.mp4" download>Download video</a><a href="demo-plan.html">Presenter plan</a></nav>
+  <nav aria-label="Payment risk resources"><a class="primary" href="walkthrough.html">Try the click-through</a><a href="payment-risk-60s.mp4" download>Download one-minute video</a><a href="demo-plan.html">Presenter plan</a></nav>
+  <details>
+    <summary>Watch the full demo · 2 min 58 sec</summary>
+    <video controls playsinline preload="none" width="1440" height="918" aria-label="Payment risk full demo">
+      <source src="payment-risk-demo.mp4" type="video/mp4">
+      <track kind="captions" src="captions.vtt" srclang="en" label="English">
+      <a href="payment-risk-demo.mp4">Download the full video</a>
+    </video>
+  </details>
 </section>
 </main></body></html>

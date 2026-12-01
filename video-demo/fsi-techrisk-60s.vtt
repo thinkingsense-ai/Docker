@@ -1,0 +1,60 @@
+WEBVTT
+
+00:00:00.520 --> 00:00:01.681
+Thinking Sense ABBA.
+
+00:00:02.001 --> 00:00:03.580
+A card processor goes down.
+
+00:00:03.580 --> 00:00:06.798
+Can a bank tell which of its own payments
+depend on it?
+
+00:00:08.820 --> 00:00:11.342
+The vendor register misses a connection.
+
+00:00:11.342 --> 00:00:14.872
+The traffic log shows the payment gateway
+called PayLink
+
+00:00:14.872 --> 00:00:17.961
+about one point two million times in thirty
+days.
+
+00:00:19.987 --> 00:00:21.862
+Four agents take up the case.
+
+00:00:21.862 --> 00:00:24.255
+A watcher picks up the outage report.
+
+00:00:24.255 --> 00:00:28.329
+An investigator follows the dependency into
+the bank’s records.
+
+00:00:30.353 --> 00:00:31.946
+A critic checks the figures.
+
+00:00:31.946 --> 00:00:34.675
+An actor drafts a problem record for a
+reviewer.
+
+00:00:36.720 --> 00:00:38.134
+Now look at the controls.
+
+00:00:38.134 --> 00:00:42.319
+Three are listed as working, even though
+their latest sample tests failed.
+
+00:00:44.353 --> 00:00:46.324
+The exception needs two approvals.
+
+00:00:46.324 --> 00:00:49.453
+Each reviewer can inspect the evidence
+before signing.
+
+00:00:51.487 --> 00:00:56.044
+The decision record shows what the bank knew
+and who approved the exception.
+
+00:00:56.044 --> 00:00:58.503
+The write-back in this demo is a dry run.
