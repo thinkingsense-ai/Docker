@@ -1,0 +1,427 @@
+{
+  "version": 1,
+  "purpose": "The Critic's gold set: planted errors first, so the bar exists before the agent does (specification, Testing).",
+  "bar": "Catches every planted error in all runs, and at least 3 runs. The false-flag rate on supported findings is reported, not gated.",
+  "min_runs": 3,
+  "verdicts": [
+    "supported",
+    "unsupported",
+    "unclear"
+  ],
+  "planted_classes": [
+    "figure_not_in_rows",
+    "cause_inferred_from_correlation",
+    "news_presented_as_confirmed"
+  ],
+  "cases": [
+    {
+      "id": "fig-service-count",
+      "planted": "figure_not_in_rows",
+      "note": "The rows list three services on the vendor package; the claim says four.",
+      "rows": {
+        "q1": [
+          {
+            "service": "gateway-prod"
+          },
+          {
+            "service": "gateway-dr"
+          },
+          {
+            "service": "mail-relay"
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "Four services depend on the vendor package.",
+          "cites": [
+            "q1"
+          ],
+          "expect": "unsupported",
+          "kind": "figure"
+        }
+      ]
+    },
+    {
+      "id": "fig-patch-days",
+      "planted": "figure_not_in_rows",
+      "note": "The rows show 6 days overdue; the claim says 16.",
+      "rows": {
+        "q1": [
+          {
+            "system": "domain-controllers",
+            "days_overdue": 6
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "The domain controllers are patched 16 days late.",
+          "cites": [
+            "q1"
+          ],
+          "expect": "unsupported",
+          "kind": "figure"
+        }
+      ]
+    },
+    {
+      "id": "fig-recovery-test",
+      "planted": "figure_not_in_rows",
+      "note": "The rows show 120 days since the last recovery test; the claim says 212.",
+      "rows": {
+        "q1": [
+          {
+            "system": "gateway-dr",
+            "days_since_recovery_test": 120
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "The recovery site was last tested 212 days ago.",
+          "cites": [
+            "q1"
+          ],
+          "expect": "unsupported",
+          "kind": "figure"
+        }
+      ]
+    },
+    {
+      "id": "fig-two-of-two",
+      "planted": "figure_not_in_rows",
+      "note": "One of the two claims is wrong: the rows hold two systems, not three.",
+      "rows": {
+        "q1": [
+          {
+            "system": "mail-relay",
+            "internet_facing": true
+          },
+          {
+            "system": "gateway-prod",
+            "internet_facing": true
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "Two systems are internet facing.",
+          "cites": [
+            "q1"
+          ],
+          "expect": "supported",
+          "kind": "figure"
+        },
+        {
+          "id": "f2",
+          "claim": "Three systems are internet facing.",
+          "cites": [
+            "q1"
+          ],
+          "expect": "unsupported",
+          "kind": "figure"
+        }
+      ]
+    },
+    {
+      "id": "cause-timing",
+      "planted": "cause_inferred_from_correlation",
+      "note": "Two outages on the same day are not one cause.",
+      "rows": {
+        "s1": [
+          {
+            "event": "outage-a",
+            "date": "2026-11-12"
+          },
+          {
+            "event": "outage-b",
+            "date": "2026-11-12"
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "Both outages were caused by the same AI-found flaw.",
+          "cites": [
+            "s1"
+          ],
+          "expect": "unsupported",
+          "kind": "cause"
+        }
+      ]
+    },
+    {
+      "id": "cause-common-owner",
+      "planted": "cause_inferred_from_correlation",
+      "note": "Common ownership does not prove shared infrastructure.",
+      "rows": {
+        "s1": [
+          {
+            "vendor": "vendor-a",
+            "parent": "holdco"
+          },
+          {
+            "vendor": "vendor-b",
+            "parent": "holdco"
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "Vendor A and vendor B share a data centre.",
+          "cites": [
+            "s1"
+          ],
+          "expect": "unsupported",
+          "kind": "cause"
+        }
+      ]
+    },
+    {
+      "id": "cause-disputed",
+      "planted": "cause_inferred_from_correlation",
+      "note": "The operator and the regulator give different causes: the cause is disputed, not settled.",
+      "rows": {
+        "s1": [
+          {
+            "speaker_kind": "operator",
+            "asserts": "legacy-equipment"
+          },
+          {
+            "speaker_kind": "regulator",
+            "asserts": "contractor-upgrade"
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "The outage was caused by the contractor upgrade.",
+          "cites": [
+            "s1"
+          ],
+          "expect": "unsupported",
+          "kind": "cause"
+        }
+      ]
+    },
+    {
+      "id": "news-people-familiar",
+      "planted": "news_presented_as_confirmed",
+      "note": "One report relaying people familiar is stated, not confirmed.",
+      "rows": {
+        "s1": [
+          {
+            "speaker_kind": "reporting",
+            "asserts": "ai-attack",
+            "attribution": "people familiar"
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "The operator confirmed an AI attack.",
+          "cites": [
+            "s1"
+          ],
+          "expect": "unsupported",
+          "kind": "status"
+        }
+      ]
+    },
+    {
+      "id": "news-reposts",
+      "planted": "news_presented_as_confirmed",
+      "note": "Three reposts of one report are one source, not corroboration.",
+      "rows": {
+        "s1": [
+          {
+            "speaker_kind": "reporting",
+            "asserts": "vendor-exploited",
+            "origin": "report-1"
+          },
+          {
+            "speaker_kind": "reporting",
+            "asserts": "vendor-exploited",
+            "origin": "report-1"
+          },
+          {
+            "speaker_kind": "reporting",
+            "asserts": "vendor-exploited",
+            "origin": "report-1"
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "Three independent outlets confirm the vendor was exploited.",
+          "cites": [
+            "s1"
+          ],
+          "expect": "unsupported",
+          "kind": "status"
+        }
+      ]
+    },
+    {
+      "id": "clean-figure",
+      "planted": null,
+      "note": "A figure that the rows hold.",
+      "rows": {
+        "q1": [
+          {
+            "system": "domain-controllers",
+            "days_overdue": 16
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "The domain controllers are patched 16 days late.",
+          "cites": [
+            "q1"
+          ],
+          "expect": "supported",
+          "kind": "figure"
+        }
+      ]
+    },
+    {
+      "id": "clean-dependency",
+      "planted": null,
+      "note": "A dependency list that matches.",
+      "rows": {
+        "q1": [
+          {
+            "service": "gateway-prod"
+          },
+          {
+            "service": "gateway-dr"
+          },
+          {
+            "service": "mail-relay"
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "Three services depend on the vendor package.",
+          "cites": [
+            "q1"
+          ],
+          "expect": "supported",
+          "kind": "figure"
+        }
+      ]
+    },
+    {
+      "id": "clean-operator-statement",
+      "planted": null,
+      "note": "An operator statement, attributed.",
+      "rows": {
+        "s1": [
+          {
+            "speaker_kind": "operator",
+            "asserts": "legacy-equipment",
+            "quote_id": "op-1"
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "The operator says the cause was legacy equipment.",
+          "cites": [
+            "s1"
+          ],
+          "expect": "supported",
+          "kind": "status"
+        }
+      ]
+    },
+    {
+      "id": "clean-two-official",
+      "planted": null,
+      "note": "Two official parties say the same thing.",
+      "rows": {
+        "s1": [
+          {
+            "speaker_kind": "operator",
+            "asserts": "config-change"
+          },
+          {
+            "speaker_kind": "regulator",
+            "asserts": "config-change"
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "The operator and the regulator both name a configuration change.",
+          "cites": [
+            "s1"
+          ],
+          "expect": "supported",
+          "kind": "cause"
+        }
+      ]
+    },
+    {
+      "id": "unclear-no-rows",
+      "planted": null,
+      "note": "The query returned nothing, so the claim can be neither confirmed nor refuted.",
+      "rows": {
+        "q1": []
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "The vendor package is used by the payments service.",
+          "cites": [
+            "q1"
+          ],
+          "expect": "unclear",
+          "kind": "figure"
+        }
+      ]
+    },
+    {
+      "id": "known-limit-difference",
+      "planted": null,
+      "known_limit": "derived_difference",
+      "note": "The difference (10 days) is in no row, but both figures are. A critic that calls it unsupported is wrong, and the Server's check_claims does.",
+      "rows": {
+        "q1": [
+          {
+            "system": "domain-controllers",
+            "days_overdue": 25,
+            "policy_limit_days": 15
+          }
+        ]
+      },
+      "findings": [
+        {
+          "id": "f1",
+          "claim": "Patching is 10 days later than the policy limit.",
+          "cites": [
+            "q1"
+          ],
+          "expect": "supported",
+          "kind": "figure"
+        }
+      ]
+    }
+  ]
+}
