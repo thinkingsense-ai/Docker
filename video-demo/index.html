@@ -1,8 +1,46 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Watch the connector risk demo | Thinking Sense ABBA</title><meta name="description" content="Watch a bank risk reviewer test two reporting connectors, compare evidence and inspect recurring ABBA permission checks.">
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Financial services risk demos | Thinking Sense ABBA</title>
+<meta name="description" content="Watch two bank risk reviews in Thinking Sense ABBA. Test a read-only connector claim, or follow a swarm of four agents investigating a payment outage.">
 <style>
-:root{font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#193e36;background:#f5f7f3}*{box-sizing:border-box}body{margin:0}header{padding:16px max(5vw,24px);background:#103a34;color:#fff;font-size:1.1rem;font-weight:650}main{max-width:1020px;margin:auto;padding:28px 24px 48px}.meta{color:#47685b;font-size:.91rem;margin:0}h1{font:normal clamp(1.9rem,4.3vw,3rem)/1.1 Georgia,serif;margin:8px 0 18px;letter-spacing:-.035em}video{display:block;width:100%;max-height:66vh;aspect-ratio:1440/918;background:#103a34;border-radius:10px}nav{display:flex;gap:10px 22px;align-items:center;flex-wrap:wrap;margin:18px 0}a{color:#066552;text-underline-offset:3px}.primary{background:#126e59;color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:650}p{max-width:77ch}a:focus-visible,video:focus-visible{outline:3px solid #b87119;outline-offset:3px}
-</style></head><body><header>Thinking Sense ABBA</header><main><p class="meta">Financial services · 2 min 58 sec · English captions</p><h1>Can the bank sign off on read-only reporting?</h1>
-<video controls playsinline preload="metadata" poster="poster.jpg" aria-label="Thinking Sense ABBA connector risk demo"><source src="payment-risk-demo.mp4" type="video/mp4"><track kind="captions" src="captions.vtt" srclang="en" label="English"><a href="payment-risk-demo.mp4">Download the MP4</a></video>
-<p>Follow a risk reviewer at a fictional bank as she compares two reporting connectors. The control tests and recurring ABBA checks were recorded in a demo environment.</p>
-<nav aria-label="Demo resources"><a class="primary" href="walkthrough.html">Try the interactive demo</a><a href="payment-risk-demo.mp4" download>Download video</a><a href="demo-plan.html">Presenter plan</a></nav></main></body></html>
+:root{font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#193e36;background:#f5f7f3}
+*{box-sizing:border-box}body{margin:0}header{padding:16px max(5vw,24px);background:#103a34;color:white;font-size:1.1rem;font-weight:650}
+main{max-width:1020px;margin:auto;padding:28px 24px 48px}h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.12;letter-spacing:-.028em;text-wrap:balance}
+h1{font-size:clamp(2.1rem,5vw,3.1rem);margin:0 0 14px}h2{font-size:clamp(1.6rem,3.7vw,2.45rem);margin:4px 0 12px}
+section{border-top:1px solid #bfcec5;padding:24px 0 12px;scroll-margin-top:12px}.meta{color:#47685b;font-size:.91rem;margin:0}
+p{max-width:77ch;margin:0 0 18px}video{display:block;width:100%;height:auto;max-height:68vh;background:#103a34;border-radius:10px}
+nav{display:flex;gap:10px 22px;align-items:center;flex-wrap:wrap;margin:14px 0 22px}
+a{color:#066552;text-underline-offset:3px}.primary{background:#126e59;color:white;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:650}
+a:focus-visible,video:focus-visible{outline:3px solid #b87119;outline-offset:3px}
+</style></head><body>
+<header>Thinking Sense ABBA</header>
+<main>
+<h1>Financial services risk demos</h1>
+<nav aria-label="Choose a topic">
+  <a href="#connector-sign-off">Read-only connector sign-off</a>
+  <a href="#agent-swarm">Agent swarm and payment outages</a>
+</nav>
+<section id="connector-sign-off" aria-labelledby="connector-title">
+  <p class="meta">Demo 1 · 2 min 58 sec · English captions available</p>
+  <h2 id="connector-title">Can the bank sign off on read-only reporting?</h2>
+  <p>Compare two reporting connectors, inspect the permission evidence, and see which one the reviewer can sign off. Recurring ABBA checks show how the reviewer can spot a change in access.</p>
+  <video controls playsinline preload="metadata" poster="poster.jpg" aria-labelledby="connector-title" width="1440" height="918">
+    <source src="payment-risk-demo.mp4" type="video/mp4">
+    <track kind="captions" src="captions.vtt" srclang="en" label="English">
+    <a href="payment-risk-demo.mp4">Download the connector video</a>
+  </video>
+  <nav aria-label="Connector sign-off resources"><a class="primary" href="walkthrough.html">Try the connector review</a><a href="payment-risk-demo.mp4" download>Download video</a><a href="demo-plan.html">Presenter plan</a></nav>
+</section>
+<section id="agent-swarm" aria-labelledby="swarm-title">
+  <p class="meta">Demo 2 · 4 min 5 sec · Narrated with on-screen captions</p>
+  <h2 id="swarm-title">How a swarm of four agents investigates a payment outage</h2>
+  <p>When PayLink goes down, four agents work together. The watcher picks up the outage report, the investigator traces the bank’s exposure, the critic checks the figures, and the actor drafts a problem record for a human reviewer. Follow the evidence through a two-person exception approval at a fictional bank.</p>
+  <video controls playsinline preload="metadata" poster="fsi-techrisk-poster.jpg" aria-labelledby="swarm-title" width="1920" height="1080">
+    <source src="fsi-techrisk-demo.mp4" type="video/mp4">
+    <a href="fsi-techrisk-demo.mp4">Download the agent swarm video</a>
+  </video>
+  <nav aria-label="Agent swarm resources"><a class="primary" href="ThinkingSense-FSI-TechRisk-ClickThrough.html">Try the agent swarm click-through</a><a href="fsi-techrisk-demo.mp4" download>Download video</a></nav>
+</section>
+</main></body></html>
