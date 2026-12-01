@@ -29,4 +29,14 @@ else
     echo "llama sidecar: no LoRA adapter found -- serving the base model only"
 fi
 
-exec ./llama/llama-server -m /opt/model.gguf --port "${LLAMA_PORT}" --host 0.0.0.0 -c 4096 -ngl 0 ${LORA_ARGS}
+# The prompt cache llama-server keeps in memory between requests. Its default (8192 MiB) got the 4B OOM-killed while idle on an
+# 8 GB Docker VM (Server#269, found running the ABBA swarm on a laptop); 256 MiB fixed it. LLAMA_CACHE_RAM sets it in MiB:
+# -1 for no limit, 0 to turn the cache off.
+CACHE_RAM="${LLAMA_CACHE_RAM:-256}"
+if ! printf '%s' "${CACHE_RAM}" | grep -Eq '^(-1|[0-9]+)$'; then
+    echo "llama sidecar: LLAMA_CACHE_RAM must be a number of MiB (or -1); got '${CACHE_RAM}'" >&2
+    exit 2
+fi
+echo "llama sidecar: prompt cache up to ${CACHE_RAM} MiB"
+
+exec ./llama/llama-server -m /opt/model.gguf --port "${LLAMA_PORT}" --host 0.0.0.0 -c 4096 -ngl 0 --cache-ram "${CACHE_RAM}" ${LORA_ARGS}
