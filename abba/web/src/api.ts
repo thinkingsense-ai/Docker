@@ -1,3 +1,4 @@
+import type { Decision, Review } from './threatDraft'
 // Calls to the thinking layer (same origin). The layer holds the Server's session; the browser only has the layer's cookie.
 export interface Source { id: string; schemas: string[] }
 export interface Pack {
@@ -91,6 +92,8 @@ export const api = {
   feedback: (b: { queryId: string; vote: 'UP' | 'DOWN'; category?: string; reason?: string; note?: string; question?: string; answer?: string }) => call<{ success: boolean }>('POST', '/feedback', b),
   askAdmin: (message: string) => call<{ success: boolean }>('POST', '/help', { message }),
   saveReusable: (question: string, sql: string) => call<{ success: boolean; alreadySaved?: boolean }>('POST', '/reusable', { question, sql }),
+  threatReviews: () => call<{ reviews: Record<string, Review> }>('GET', '/threat/reviews'),
+  reviewThreat: (b: { id: string; decision: Decision; digest: string; reason?: string }) => call<{ review: Review }>('POST', '/threat/reviews', b),
   setPreference: (pack: string | null) => call<{ pack?: string }>('POST', '/preferences', { pack }),
 }
 

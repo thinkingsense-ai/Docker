@@ -10,7 +10,7 @@ The layer logs no question text and no file content."""
 import json, mimetypes, os, re, secrets, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, quote
-import adapters, audit, cases, catalogue, decisions, tools, uploads
+import adapters, audit, cases, catalogue, decisions, threat, tools, uploads
 from evidence import Evidence
 from upstream import Upstream, Unauthorized
 
@@ -28,6 +28,7 @@ def sharing(): return "workspace" if os.environ.get("ABBA_UPLOAD_SHARING", "off"
 def upload_admin(user): return user in {u.strip() for u in os.environ.get("ABBA_UPLOAD_ADMINS", "").split(",") if u.strip()}
 
 
+THREAT = threat.Store(os.environ.get("ABBA_THREAT_FILE") or None)
 PREFS = {}; PREFS_LOCK = threading.Lock(); PREF_KEYS = {"pack": 80}                         # the only preferences kept, with a length limit each
 
 
@@ -182,6 +183,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/conversations": return self.passthrough("/app/conversations")
             if u.path == "/conversations/get": return self.passthrough("/app/conversations/get?id=" + quote((q.get("id") or [""])[0], safe=""))
             if u.path == "/preferences": return self.preferences(None)
+            if u.path == "/threat/reviews": return self.threat_reviews(None)
             if u.path == "/adapters": return self.list_adapters()
             if u.path == "/cases": return self.cases_list()
             if u.path == "/audit-key": return self.agents_relay("/app/agents/audit/key")
@@ -217,6 +219,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/tour/signin": return self.tour_signin(self.body())
             if u.path == "/ask": return self.ask()
             if u.path == "/preferences": return self.preferences(self.body())
+            if u.path == "/threat/reviews": return self.threat_reviews(self.body())
             if u.path == "/uploads": return self.upload(parse_qs(u.query))
             if u.path.startswith("/uploads/") and u.path.endswith("/share"): return self.share(u.path[9:-6], self.body())
             if u.path == "/workflows/start": return self.wf_start(self.body())
@@ -351,6 +354,16 @@ class H(BaseHTTPRequestHandler):
         if code == 200 and isinstance(d, dict) and d.get("items"): s.starters[key] = (time.time(), d); return self.send(200, d)
         if cached: return self.send(200, dict(cached[1], cached=True, stale=True))             # the Server answers nothing once a Workspace is selected: keep what it said before
         self.send(code, d)
+
+    def threat_reviews(self, body):
+        """GET: the newest review of each draft assertion. POST: one review by the signed-in person (append-only; the reviewer is never taken from the request)."""
+        t, s = self.need_session()
+        if not s: return
+        if body is None: return self.send(200, {"reviews": THREAT.latest()})
+        try: row = THREAT.record(s.username, body)
+        except ValueError as e: return self.err(400, "bad_request", str(e))
+        sys.stderr.write("threat review %s %s by %s\n" % (row["id"], row["decision"], s.username))
+        self.send(200, {"review": row})
 
     def preferences(self, body):
         t, s = self.need_session()
