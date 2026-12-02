@@ -1,4 +1,5 @@
 """The OmniGate Server as seen from the layer: its business-user login, session cookie, Workspace selection and streaming /api/ask. The Server's cookie stays here, never in the browser."""
+from urllib.parse import quote
 import json, urllib.request, urllib.error
 COOKIE = "omnigate_app_session"
 
@@ -43,6 +44,26 @@ class Upstream:
 
     def sso_finish(self, host, proto, query, state_cookie):
         return self._no_redirect("/app/oidc/callback?" + query, {"Host": host, "X-Forwarded-Proto": proto, "Cookie": "omnigate_app_oidc_state=" + state_cookie})
+
+    def case_frames(self, cookie, case_id):
+        """Yields (event name, parsed data) for each frame of the Server's case stream (GET /app/agents/cases/stream?id=). Keep-alive comments are skipped."""
+        r = self._open("GET", "/app/agents/cases/stream?id=" + quote(case_id, safe=""), cookie, None, "text/event-stream")
+        if r.status == 401: raise Unauthorized()
+        if r.status >= 400: raise OSError("HTTP %d" % r.status)
+        buf = ""
+        while True:
+            chunk = r.read1(4096) if hasattr(r, "read1") else r.read(4096)
+            if chunk: buf += chunk.decode("utf-8", "replace")
+            while "\n\n" in buf:
+                frame, buf = buf.split("\n\n", 1)
+                name, data = "message", ""
+                for line in frame.split("\n"):
+                    if line.startswith("event: "): name = line[7:].strip()
+                    elif line.startswith("data: "): data += line[6:]
+                if data:
+                    try: yield name, json.loads(data)
+                    except ValueError: pass
+            if not chunk: break
 
     def ask_events(self, cookie, body):
         """Yields each parsed SSE event of POST /api/ask."""

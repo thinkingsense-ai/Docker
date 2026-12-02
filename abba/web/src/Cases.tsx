@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, ApiError } from './api'
+import { api, ApiError, watchCase } from './api'
 import { Working, useBusySince } from './Elapsed'
+import Decision from './Decision'
+import type { DecisionProposal } from './decisionModel'
 import {
   isHold, judgeLine, lastHandoff, ruleLabel, runLine, runWord, stageWord, stateWord, tone, when,
   type CaseItem, type CaseStep, type CaseView, type Tone,
@@ -90,10 +92,27 @@ export function CasePage({ id, onBack, onSignedOut }: { id: string; onBack: () =
     } finally { setBusy(false) }
   }, [id, onSignedOut])
   useEffect(() => { void load() }, [load])
-  // While the agents are still working the page polls: the Server has no change stream for a case yet (ask 5).
+  // The page follows the Server's case stream (v0.10.28) and re-reads the case when its version changes. If the stream cannot be opened (an older Server, a network that buffers it) the page
+  // falls back to reading again every minute while the agents work; a person can always press Refresh.
+  const seen = useRef<string | number | null>(null)
+  const streaming = useRef(false)
+  useEffect(() => {
+    const ctl = new AbortController()
+    void (async () => {
+      while (!ctl.signal.aborted) {
+        try {
+          streaming.current = true
+          await watchCase(id, (v) => { if (v === null || v !== seen.current) { seen.current = v; void load() } }, ctl.signal)
+        } catch (e) { if (ctl.signal.aborted) return; if (e instanceof ApiError && e.status === 401) return onSignedOut() }
+        streaming.current = false
+        await new Promise((r) => window.setTimeout(r, 5000))
+      }
+    })()
+    return () => { ctl.abort(); streaming.current = false }
+  }, [id, load, onSignedOut])
   useEffect(() => {
     if (timer.current) window.clearInterval(timer.current)
-    if (c && (c.run_state === 'working' || c.run_state === 'waiting')) timer.current = window.setInterval(() => void load(), 20000)
+    if (c && (c.run_state === 'working' || c.run_state === 'waiting')) timer.current = window.setInterval(() => { if (!streaming.current) void load() }, 60000)
     return () => { if (timer.current) window.clearInterval(timer.current) }
   }, [c?.run_state, load])   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -170,13 +189,7 @@ export function CasePage({ id, onBack, onSignedOut }: { id: string; onBack: () =
         </div>
       )}
 
-      <section className="decisionbar" aria-label="Decision">
-        <h3>Decision</h3>
-        {c.decision.proposals.length === 0
-          ? <p className="muted">No proposal yet. When the last agent drafts one, it appears here for a person to decide.</p>
-          : <ul>{c.decision.proposals.map((p, i) => <li key={String(p.id ?? i)}><strong>{String(p.tool ?? 'Proposal')}</strong> · {String(p.status ?? '')}{p.dryRun ? <><br /><span className="muted small">Nothing was sent. The call it would make: {String(p.dryRun)}</span></> : null}</li>)}</ul>}
-        <p className="muted small">Approving, holding and sending back from this page arrives with the next slice. Until then a person with the approve grant decides in the Server's Agents inbox.</p>
-      </section>
+      <Decision caseId={c.id} proposals={c.decision.proposals as unknown as DecisionProposal[]} onChanged={() => void load()} onSignedOut={onSignedOut} />
       {c.swarm && <p className="muted small">Swarm: {c.swarm.name} ({c.swarm.status}). Today {c.swarm.today?.handOffs ?? 0} hand-offs, {c.swarm.today?.runs ?? 0} runs, {c.swarm.today?.tokens ?? 0} tokens.</p>}
     </section>
   )
