@@ -377,3 +377,8 @@ a.button { display: inline-block; border: 1px solid var(--edge); border-radius: 
 .ctlcard header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .ctlcard header h3 { margin: 0; margin-right: auto }
 .ctlruns { margin: 6px 0 0; padding-left: 20px }
+.excerpts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0 }
+.excerpt { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px }
+.excerpt h3 { margin: 0 0 6px }
+.excerpt ul { margin: 0 0 10px; padding-left: 18px }
+.excerpt li { margin-bottom: 6px }

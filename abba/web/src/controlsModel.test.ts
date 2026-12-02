@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { asText, compose, fromHarness, sourceWords, CONTROL_QUESTION, HISTORY_QUESTION, resultOf } from './controlsModel'
+import { asText, compose, excerpts, fromHarness, sourceWords, CONTROL_QUESTION, HISTORY_QUESTION, resultOf } from './controlsModel'
 import type { Table } from './rcaBrief'
 
 const COLS = ['control_id', 'service', 'boundary', 'requirement', 'recorded_assessment', 'guidance', 'proposed_fix', 'run_no', 'tested_on', 'path', 'expected', 'observed', 'evidence', 'source']
@@ -84,5 +84,27 @@ describe('control challenge', () => {
     expect(sourceWords(a.boundaries[1].test!.source)).toBe('harness run')
     expect(asText(a)).toContain('come from the harness')
     expect(asText(compose(T(app, db)))).toContain('imported sample')
+  })
+  it('gives the CIO what to fix and the CRO what the evidence supports, from the same facts', () => {
+    const ex = excerpts(compose(T(app, db)))
+    expect(ex.map((e) => e.who)).toEqual(['CIO', 'CRO'])
+    expect(ex[0].lines).toHaveLength(1)
+    expect(ex[0].lines[0]).toContain('Database identity: the test failed')
+    expect(ex[0].lines[0]).toContain('Revoke write')
+    expect(ex[1].lines.join(' ')).toContain('recorded assessment is marked review required')
+    expect(ex[1].lines.join(' ')).toContain('Residual exposure is not computed')
+    expect(ex[1].lines.join(' ')).toContain('Simulated'.toLowerCase())
+  })
+  it('after a held retest the CIO has nothing to fix and the CRO says the scope is limited', () => {
+    const fixed = [...db]; fixed[7] = '2'; fixed[11] = 'blocked'; fixed[13] = 'harness run'
+    const hist = H(['2', 'database', '1', '', 'p', 'blocked', 'allowed', 'a'], ['2', 'database', '2', '', 'p', 'blocked', 'blocked', 'b'])
+    const ex = excerpts(compose(T(app, fixed), hist))
+    expect(ex[0].lines[0]).toContain('Nothing to fix')
+    expect(ex[0].lines[0]).toContain('retest confirmed')
+    expect(ex[1].lines.join(' ')).toContain('no credentials')
+    expect(ex[1].lines.join(' ')).toContain('not assurance')
+  })
+  it('an unknown assessment has no excerpt rather than a reassuring one', () => {
+    expect(excerpts(compose(undefined))).toEqual([])
   })
 })

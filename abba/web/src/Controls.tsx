@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Working, useBusySince } from './Elapsed'
 import { ask, ApiError } from './api'
 import { BRIEF_PACK, type Table } from './rcaBrief'
-import { asText, boundaryWords, compose, CONTROL_QUESTION, HISTORY_QUESTION, fromHarness, resultWords, sourceWords, type Boundary } from './controlsModel'
+import { asText, boundaryWords, compose, CONTROL_QUESTION, excerptText, excerpts, HISTORY_QUESTION, fromHarness, resultWords, sourceWords, type Boundary } from './controlsModel'
 
 export interface ControlAnswers { latest: Table; history: Table }
 
@@ -54,6 +54,8 @@ export default function Controls({ answer, onAnswer, onSignedOut, standalone }: 
     } finally { setBusy(false) }
   }, [onAnswer, onSignedOut])
 
+  const [copiedWho, setCopiedWho] = useState('')
+  const copyEx = async (who: string, text: string) => { try { await navigator.clipboard.writeText(text); setCopiedWho(who); window.setTimeout(() => setCopiedWho(''), 2000) } catch { /* the page still shows it */ } }
   const copy = async () => { if (!a) return; try { await navigator.clipboard.writeText(asText(a)); setCopied(true); window.setTimeout(() => setCopied(false), 2000) } catch { /* the page still shows it */ } }
   return (
     <section className="controls" aria-label="Controls">
@@ -75,6 +77,15 @@ export default function Controls({ answer, onAnswer, onSignedOut, standalone }: 
           <p className={'judgeline tone-' + (a.state === 'supported' ? 'ok' : 'bad')} role="status"><strong>{a.service ? a.service + ': ' : ''}</strong>{a.line}</p>
           {a.reasons.length > 0 && <ul className="ctlreasons">{a.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
           <ul className="ctllist">{a.boundaries.map((b) => <Card key={b.controlId} b={b} />)}</ul>
+          {excerpts(a).length > 0 && (
+            <div className="excerpts" aria-label="Excerpts for the CIO and the CRO">
+              {excerpts(a).map((e) => (
+                <section key={e.who} className="excerpt">
+                  <h3>{e.title}</h3>
+                  <ul>{e.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+                  <button onClick={() => copyEx(e.who, excerptText(e))}>{copiedWho === e.who ? 'Copied' : `Copy the ${e.who} excerpt`}</button>
+                </section>))}
+            </div>)}
           <p className="muted small">After a fix, both checks are run again and the new result is read the same way. Until a retest holds at both boundaries the assessment stays review required.</p>
         </>
       )}

@@ -64,3 +64,31 @@ export function asText(a: Assessment): string {
   out.push('', fromHarness(a) ? 'The latest results come from the harness: a harmless write attempted at each boundary against a dummy-data scratch table. Rows marked imported sample are invented.' : 'Simulated: these results are imported sample rows. The product ran no test.')
   return out.join('\n')
 }
+
+export interface Excerpt { who: 'CIO' | 'CRO'; title: string; lines: string[] }
+
+/**
+ * The two readers' excerpts of the same assessment (spec UC7). Same facts, two lenses: the CIO reads what to fix and how it is confirmed; the CRO reads the status, what the evidence is, and what is not known.
+ * Residual risk is never computed here: the second line judges it, so the CRO excerpt says so rather than showing a number.
+ */
+export function excerpts(a: Assessment): Excerpt[] {
+  if (a.state === 'unknown') return []
+  const open = a.boundaries.filter((b) => b.result !== 'held')
+  const harness = fromHarness(a)
+  const cio: string[] = open.length
+    ? open.map((b) => `${boundaryWords(b.boundary)}: ${b.result === 'failed' ? 'the test failed' : 'no test result'}. ${b.proposedFix || 'No fix is proposed yet; the owner decides.'} The owner confirms it, then both checks are run again.`)
+    : [`Nothing to fix at the tested boundaries: the latest run held at both.${a.boundaries.some((b) => b.fixed) ? ' A fix was made after an earlier failure and the retest confirmed it.' : ''}`]
+  if (!open.length) cio.push('Keep the two checks on a schedule, so a later change that reopens a boundary shows as a new failed run.')
+  const contradictions = a.boundaries.filter((b) => b.contradiction)
+  const cro: string[] = [
+    a.line,
+    contradictions.length ? `The register records ${contradictions.map((b) => `the ${b.boundary} boundary`).join(' and ')} as effective, and the test shows otherwise. The recorded assessment is marked review required until a retest holds.` : 'No recorded assessment is contradicted by the latest test.',
+    harness ? 'Evidence: the latest results come from a harmless write really attempted at each boundary against a dummy-data scratch table. Rows marked imported sample are invented.' : 'Evidence: simulated. The results are imported sample rows; this product ran no test.',
+    `Scope: ${a.service || 'the service'} only, at two boundaries${harness ? '. The application-path check tests a caller with no credentials, not a signed-in user without write rights' : ''}. It is not assurance over the whole service.`,
+    ...a.reasons.filter((r) => r.includes('no test result') || r.includes('not tested')).map((r) => `Not known: ${r}`),
+    'Residual exposure is not computed here. The second line judges it from this evidence.',
+  ]
+  return [{ who: 'CIO', title: 'For the CIO: what to fix', lines: cio }, { who: 'CRO', title: 'For the CRO: what the evidence supports', lines: cro }]
+}
+
+export const excerptText = (e: Excerpt) => [e.title, ...e.lines.map((l) => '- ' + l)].join('\n')
