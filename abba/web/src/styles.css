@@ -366,3 +366,14 @@ a.button { display: inline-block; border: 1px solid var(--edge); border-radius: 
 .svccomps .badge { font-size: .75rem; font-weight: 700; padding: 0 .4rem; border-radius: 999px; border: 1px solid currentColor } .svccomps .badge.ok { color: var(--ok) } .svccomps .badge.warn { color: var(--warn) }
 .svcfindings { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: .5rem .8rem } .svcfindings h3 { margin: 0 0 4px; font-size: .95rem } .svcfindings ul { margin: 0; padding-left: 1.1rem } .svcfindings .muted { color: inherit; opacity: .85 }
 .svccard header .grade:last-child { margin-left: auto }
+
+/* Controls: the control challenge (slice 4) */
+.ctllist, .ctlreasons { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 12px }
+.ctlreasons { gap: 4px; padding-left: 0 }
+.ctlreasons li::before { content: '– ' }
+.ctlcard { border: 1px solid var(--line); border-left: 4px solid var(--edge); border-radius: 8px; padding: 12px 14px; background: var(--card, transparent) }
+.ctlcard.res-held { border-left-color: var(--ok, var(--edge)) }
+.ctlcard.res-failed, .ctlcard.res-untested { border-left-color: var(--bad, var(--edge)) }
+.ctlcard header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.ctlcard header h3 { margin: 0; margin-right: auto }
+.ctlruns { margin: 6px 0 0; padding-left: 20px }

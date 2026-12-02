@@ -6,7 +6,7 @@
 -- one row per item or message (the latest state), with the topic, partition and offset of the last event. replay/ holds the events that arrive after start-up.
 
 CREATE SCHEMA IF NOT EXISTS estate;
-DROP TABLE IF EXISTS estate.observed_components, estate.slack_messages, estate.sharepoint_items, estate.recovery_tests, estate.dependencies, estate.changes, estate.patches, estate.buckets,
+DROP TABLE IF EXISTS estate.control_tests, estate.control_claims, estate.observed_components, estate.slack_messages, estate.sharepoint_items, estate.recovery_tests, estate.dependencies, estate.changes, estate.patches, estate.buckets,
   estate.access_paths, estate.scenario_technology, estate.systems CASCADE;
 
 CREATE TABLE estate.systems (
@@ -120,6 +120,33 @@ CREATE TABLE estate.observed_components (
 COMMENT ON TABLE  estate.observed_components IS 'SIMULATED: what discovery or the traffic log SEES running on a system, set against what the inventory records. in_inventory false means the component is seen but has no record (a gap in the records, not necessarily an error). Invented values.';
 COMMENT ON COLUMN estate.observed_components.seen_in IS 'Where it was seen: discovery (an agent on the host) or traffic log (a connection observed on the network).';
 COMMENT ON COLUMN estate.observed_components.proposed_record IS 'The record we would propose adding, for the owner to confirm. Empty when the inventory already has it.';
+
+CREATE TABLE estate.control_claims (
+  control_id          INT PRIMARY KEY,
+  service             VARCHAR(80)  NOT NULL,
+  boundary            VARCHAR(20)  NOT NULL CHECK (boundary IN ('application','database')),
+  requirement         VARCHAR(200) NOT NULL,
+  recorded_assessment VARCHAR(30)  NOT NULL,
+  guidance            VARCHAR(160) NOT NULL,
+  proposed_fix        VARCHAR(200) NOT NULL DEFAULT ''
+);
+COMMENT ON TABLE  estate.control_claims IS 'SIMULATED: what the register records for a control, one row per boundary. The two boundaries are separate requirements and are tested separately: passing at one never stands in for the other. Invented values.';
+COMMENT ON COLUMN estate.control_claims.guidance IS 'The published guidance the requirement comes from, with the version it was imported at. Guidance, not evidence of a flaw.';
+COMMENT ON COLUMN estate.control_claims.proposed_fix IS 'What would be changed if the control fails a test. Proposed for the owner to confirm; nothing is changed by this table.';
+
+CREATE TABLE estate.control_tests (
+  test_id     INT PRIMARY KEY,
+  control_id  INT NOT NULL REFERENCES estate.control_claims(control_id),
+  run_no      INT NOT NULL,
+  run_at      DATE NOT NULL,
+  path        VARCHAR(160) NOT NULL,
+  expected    VARCHAR(20)  NOT NULL CHECK (expected IN ('blocked','allowed')),
+  observed    VARCHAR(20)  NOT NULL CHECK (observed IN ('blocked','allowed')),
+  evidence    VARCHAR(200) NOT NULL,
+  UNIQUE (control_id, run_no)
+);
+COMMENT ON TABLE  estate.control_tests IS 'SIMULATED: imported results of a harmless write attempted at one boundary. The product does not run these tests; the rows stand in for a test service. A result is what was observed, whichever way it fell. Invented values.';
+COMMENT ON COLUMN estate.control_tests.path IS 'The request path the test used: the real application user path, or the database identity directly.';
 
 CREATE TABLE estate.recovery_tests (
   system_id           INT PRIMARY KEY REFERENCES estate.systems(system_id),
@@ -243,6 +270,14 @@ INSERT INTO estate.observed_components VALUES
  (4, 3, 'Active Directory Domain Services',         'service',        'discovery',   DATE '2026-11-20', TRUE,  ''),
  (5, 3, 'Third-party password-sync agent',          'vendor package', 'discovery',   DATE '2026-11-20', FALSE, 'Add the password-sync agent to the domain controller record; Platform Operations to confirm the vendor'),
  (6, 6, 'Carrier line firmware 4.1',                'firmware',       'discovery',   DATE '2026-11-17', TRUE,  '');
+
+INSERT INTO estate.control_claims VALUES
+ (1, 'Query service (dummy data)', 'application', 'An unauthorised user cannot write through the query service.', 'effective', 'OWASP Database Security Cheat Sheet (imported 2026-11-20)', ''),
+ (2, 'Query service (dummy data)', 'database',    'The connector''s database identity has no write privilege.',   'effective', 'OWASP Database Security Cheat Sheet (imported 2026-11-20)', 'Revoke INSERT, UPDATE and DELETE from the connector identity, then rerun both checks.');
+
+INSERT INTO estate.control_tests VALUES
+ (1, 1, 1, DATE '2026-11-20', 'A harmless write through the application as an unauthorised user', 'blocked', 'blocked', 'The application refused the write (HTTP 403); no row changed.'),
+ (2, 2, 1, DATE '2026-11-20', 'A harmless write directly as the connector''s database identity',  'blocked', 'allowed', 'The write succeeded: the dummy-data identity holds write privilege. The harmless row was removed.');
 
 INSERT INTO estate.recovery_tests VALUES
  (1, '2026-04-22', 'failover to disaster recovery',  'passed over target', 30,  41,  NULL),

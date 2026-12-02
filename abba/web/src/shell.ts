@@ -2,7 +2,7 @@
 import type { Pack } from './api'
 import { BRIEF_PACK } from './rcaBrief'
 
-export type View = 'flow' | 'inbox' | 'watch' | 'cases' | 'services' | 'exposure' | 'priorities' | 'clocks' | 'audit' | 'briefs' | 'approvals' | 'sources' | 'ask'
+export type View = 'flow' | 'inbox' | 'watch' | 'cases' | 'services' | 'controls' | 'exposure' | 'priorities' | 'clocks' | 'audit' | 'briefs' | 'approvals' | 'sources' | 'ask'
 
 export interface NavItem { id: View; label: string; hint: string; built: boolean }
 
@@ -13,6 +13,7 @@ export const NAV: NavItem[] = [
   { id: 'watch', label: 'Watch', hint: 'Incidents in the news that may be AI hacking', built: true },
   { id: 'cases', label: 'Cases', hint: 'Each case the agents work, step by step', built: true },
   { id: 'services', label: 'Services', hint: 'What depends on the affected systems, and where the records differ', built: true },
+  { id: 'controls', label: 'Controls', hint: 'Does the evidence support what the register records', built: true },
   { id: 'exposure', label: 'Exposure', hint: 'Could this happen to our systems', built: true },
   { id: 'priorities', label: 'Priorities', hint: 'Which systems to fix first', built: true },
   { id: 'clocks', label: 'Notifications', hint: 'Regulator clocks after a major incident', built: true },
