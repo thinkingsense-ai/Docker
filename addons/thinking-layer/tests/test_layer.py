@@ -2,7 +2,7 @@
 import http.client, json, os, sys, tempfile, threading, unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
-import adapters, app, decisions, tools, uploads
+import adapters, app, decisions, threat, tools, uploads
 from upstream import Upstream
 
 class Fake:
@@ -475,6 +475,18 @@ class LayerTests(unittest.TestCase):
         self.assertEqual(self.c.call("GET", "/starters?pack=nope")[0], 404)                  # only catalogue ids are forwarded
         self.assertEqual(self.J(self.c.call("GET", "/conversations")[1])["conversations"][0]["id"], "c1")
         d = self.J(self.c.call("GET", "/conversations/get?id=c%2F1%26x")[1]); self.assertIn("id=c%2F1%26x", d["asked"])     # the id is encoded, not spliced into the Server path
+
+    def test_threat_reviews_are_by_the_signed_in_person_validated_and_append_only(self):
+        s, _, _ = self.c.call("GET", "/threat/reviews"); self.assertEqual(s, 401)
+        self.signin(); app.THREAT = threat.Store(None)
+        ok = {"id": "claim:a|b", "decision": "accepted", "digest": "0123456789abcdef"}
+        s, raw, _ = self.c.call("POST", "/threat/reviews", dict(ok, by="mallory")); self.assertEqual(s, 200, raw); self.assertEqual(self.J(raw)["review"]["by"], "alice")   # the reviewer is never taken from the request
+        for bad in (dict(ok, decision="approved"), dict(ok, id="bad/id"), dict(ok, digest="zz"), dict(ok, decision="rejected"), dict(ok, decision="needs_evidence", reason="  "), dict(ok, reason="x" * 501)):
+            s, raw, _ = self.c.call("POST", "/threat/reviews", bad); self.assertEqual(s, 400, raw)
+        self.c.call("POST", "/threat/reviews", dict(ok, decision="rejected", reason="Not our system."))
+        s, raw, _ = self.c.call("GET", "/threat/reviews"); r = self.J(raw)["reviews"]["claim:a|b"]
+        self.assertEqual((r["decision"], r["reviews"], r["reason"]), ("rejected", 2, "Not our system."))                        # newest wins, the earlier one is kept
+        self.assertEqual(len(app.THREAT.history("claim:a|b")), 2)
 
     def test_preferences_are_per_user_validated_and_persisted(self):
         f = tempfile.NamedTemporaryFile(suffix=".json", delete=False); f.close(); os.unlink(f.name)

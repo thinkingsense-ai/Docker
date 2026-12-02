@@ -17,7 +17,7 @@ export interface CaseView {
   swarm: { id: string; name: string; status: string; limits?: Record<string, number>; today?: Record<string, number> } | null
   steps: CaseStep[]; findings: CaseFinding[]; checks: { judge: Judge | null }; decision: { proposals: Proposal[]; awaiting: Proposal[] }; record: RecordEntry[]
 }
-export interface CaseItem { id: string; title: string; status: string; updated_at: number | null; opened_at: number | null; agents: string[]; entries: number; waiting: number; stage: 'working' | 'needs_person' | 'closed' }
+export interface CaseItem { id: string; title: string; owner?: string | null; status: string; updated_at: number | null; opened_at: number | null; agents: string[]; entries: number; waiting: number; stage: 'working' | 'needs_person' | 'closed' }
 
 export type Tone = 'quiet' | 'now' | 'ok' | 'warn' | 'bad'
 export const STATE_WORDS: Record<StepState, string> = {
