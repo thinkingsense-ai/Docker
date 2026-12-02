@@ -4,8 +4,8 @@ Build step 3 of [docs/abba-it-risk-flow.md](../../docs/abba-it-risk-flow.md). In
 
 | File | What it is |
 |---|---|
-| `seed-estate-postgres.sql` | schema `estate`: systems, `scenario_technology` (which technologies a case like November 2026 would hit), access paths, buckets (object-store inventory), patches, changes, dependencies, recovery tests, and the SharePoint and Slack landing tables |
-| `demo-questions-estate.json` | the five approved questions with reference SQL, in the proposed order: where the technology runs; critical data and who can reach it; where runbooks and credentials sit; patches and untested changes; dependants and last recovery test |
+| `seed-estate-postgres.sql` | schema `estate`: systems, `scenario_technology` (which technologies a case like November 2026 would hit), access paths, observed components (what discovery or the traffic log sees running, set against the inventory: the Services lens's coverage gaps), buckets (object-store inventory), patches, changes, dependencies, recovery tests, and the SharePoint and Slack landing tables |
+| `demo-questions-estate.json` | the approved questions with reference SQL: the five exposure questions in the proposed order (where the technology runs; critical data and who can reach it; where runbooks and credentials sit; patches and untested changes; dependants and last recovery test), then two for the Services lens (which services depend on those systems and how; what is seen running on them and what the records miss, from `observed_components`) |
 | `grant-estate.sql` | read-only grant for the app user |
 | `docker-compose.estate.yml` | adds the seed and the `estate` schema to the all-packs stack (`abba/local/up.sh` does it) |
 | `replay/`, `replay.sh`, `docker-compose.estate-replay.yml` | optional stand-in for the Kafka connector (see below) |

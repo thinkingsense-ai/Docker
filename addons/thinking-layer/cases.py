@@ -183,7 +183,7 @@ def swarm_of(case_view, swarms):
 def list_item(case):
     """One row of the inbox: the case with the one thing a person needs to see, which stage it has reached."""
     stage = ("needs_person" if case.get("waiting") else "closed" if case.get("status") == "closed" else "working")     # closed is not decided: a person may have closed it with nothing decided
-    return {"id": case["id"], "title": case.get("title"), "status": case.get("status"), "updated_at": case.get("updatedAt"), "opened_at": case.get("openedAt"),
+    return {"id": case["id"], "title": case.get("title"), "owner": case.get("owner"), "status": case.get("status"), "updated_at": case.get("updatedAt"), "opened_at": case.get("openedAt"),
             "agents": case.get("agents") or [], "entries": case.get("entries", 0), "waiting": case.get("waiting", 0), "stage": stage}
 
 

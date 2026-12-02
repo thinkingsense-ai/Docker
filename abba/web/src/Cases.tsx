@@ -2,14 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError, watchCase } from './api'
 import { Working, useBusySince } from './Elapsed'
 import Decision from './Decision'
+import Services from './Services'
 import type { DecisionProposal } from './decisionModel'
 import {
   isHold, judgeLine, lastHandoff, ruleLabel, runLine, runWord, stageWord, stateWord, tone, when,
   type CaseItem, type CaseStep, type CaseView, type Tone,
 } from './caseModel'
 
-const LATER = ['Services', 'Threat model', 'Controls', 'Code']
-type Tab = 'findings' | 'checks' | 'record'
+const LATER = ['Threat model', 'Controls', 'Code']
+type Tab = 'findings' | 'checks' | 'services' | 'record'
 
 /** Cases: every case the agents are working, and one case page. The page reads one object the layer composes from the Server's case, its swarm and our read-only rules check. */
 export default function Cases({ onSignedOut }: { onSignedOut: () => void }) {
@@ -138,7 +139,7 @@ export function CasePage({ id, onBack, onSignedOut }: { id: string; onBack: () =
       {handoff && <p className="muted small">{handoff} The approval, when there is one, is bound to what the steps produced.</p>}
 
       <div className="lenses" role="tablist" aria-label="Views of this case">
-        {(['findings', 'checks', 'record'] as Tab[]).map((t) => (
+        {(['findings', 'checks', 'services', 'record'] as Tab[]).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={'lens' + (tab === t ? ' on' : '')} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>
         ))}
         {LATER.map((l) => <button key={l} className="lens later" disabled title="Arrives later">{l}</button>)}
@@ -177,6 +178,8 @@ export function CasePage({ id, onBack, onSignedOut }: { id: string; onBack: () =
           <p className="muted small">The Judge is our own read-only check, not a member of the Server's swarm. Until the Server can hold a rules step, its block is advice: the Server's own inbox could still approve.</p>
         </div>
       )}
+
+      {tab === 'services' && <div role="tabpanel" className="lensbody"><Services caseIds={c.case_ids} onSignedOut={onSignedOut} /></div>}
 
       {tab === 'record' && (
         <div role="tabpanel" className="lensbody">

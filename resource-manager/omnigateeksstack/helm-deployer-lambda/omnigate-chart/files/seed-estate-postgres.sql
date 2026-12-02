@@ -6,7 +6,7 @@
 -- one row per item or message (the latest state), with the topic, partition and offset of the last event. replay/ holds the events that arrive after start-up.
 
 CREATE SCHEMA IF NOT EXISTS estate;
-DROP TABLE IF EXISTS estate.slack_messages, estate.sharepoint_items, estate.recovery_tests, estate.dependencies, estate.changes, estate.patches, estate.buckets,
+DROP TABLE IF EXISTS estate.observed_components, estate.slack_messages, estate.sharepoint_items, estate.recovery_tests, estate.dependencies, estate.changes, estate.patches, estate.buckets,
   estate.access_paths, estate.scenario_technology, estate.systems CASCADE;
 
 CREATE TABLE estate.systems (
@@ -106,6 +106,20 @@ CREATE TABLE estate.dependencies (
   PRIMARY KEY (system_id, dependent_id)
 );
 COMMENT ON TABLE estate.dependencies IS 'What depends on a system: dependent_id stops working, or loses its failover, if system_id fails.';
+
+CREATE TABLE estate.observed_components (
+  component_id    INT PRIMARY KEY,
+  system_id       INT NOT NULL REFERENCES estate.systems(system_id),
+  name            VARCHAR(80) NOT NULL,
+  kind            VARCHAR(30) NOT NULL,
+  seen_in         VARCHAR(30) NOT NULL,
+  last_seen       DATE NOT NULL,
+  in_inventory    BOOLEAN NOT NULL,
+  proposed_record VARCHAR(160) NOT NULL DEFAULT ''
+);
+COMMENT ON TABLE  estate.observed_components IS 'SIMULATED: what discovery or the traffic log SEES running on a system, set against what the inventory records. in_inventory false means the component is seen but has no record (a gap in the records, not necessarily an error). Invented values.';
+COMMENT ON COLUMN estate.observed_components.seen_in IS 'Where it was seen: discovery (an agent on the host) or traffic log (a connection observed on the network).';
+COMMENT ON COLUMN estate.observed_components.proposed_record IS 'The record we would propose adding, for the owner to confirm. Empty when the inventory already has it.';
 
 CREATE TABLE estate.recovery_tests (
   system_id           INT PRIMARY KEY REFERENCES estate.systems(system_id),
@@ -221,6 +235,14 @@ INSERT INTO estate.dependencies VALUES
  (3, 7, 'Operator sign-in to the core banking database'),
  (3, 8, 'Staff sign-in to the portal back end'),
  (6, 4, 'Wide-area link to the branch file servers');
+
+INSERT INTO estate.observed_components VALUES
+ (1, 1, 'Payment gateway software 7.4.2',          'software',       'discovery',   DATE '2026-11-20', TRUE,  ''),
+ (2, 1, 'Settlement client library libsettle 3.2', 'vendor package', 'traffic log', DATE '2026-11-19', FALSE, 'Add libsettle 3.2 (vendor package) to the gateway record; Payments Engineering to confirm the vendor and the support contract'),
+ (3, 2, 'Gateway failover replicator',              'service',        'traffic log', DATE '2026-11-18', FALSE, 'Add the failover replicator to the disaster recovery record; Platform Operations to confirm the owner'),
+ (4, 3, 'Active Directory Domain Services',         'service',        'discovery',   DATE '2026-11-20', TRUE,  ''),
+ (5, 3, 'Third-party password-sync agent',          'vendor package', 'discovery',   DATE '2026-11-20', FALSE, 'Add the password-sync agent to the domain controller record; Platform Operations to confirm the vendor'),
+ (6, 6, 'Carrier line firmware 4.1',                'firmware',       'discovery',   DATE '2026-11-17', TRUE,  '');
 
 INSERT INTO estate.recovery_tests VALUES
  (1, '2026-04-22', 'failover to disaster recovery',  'passed over target', 30,  41,  NULL),

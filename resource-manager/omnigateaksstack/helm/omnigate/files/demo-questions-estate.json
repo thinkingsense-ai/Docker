@@ -23,5 +23,15 @@
   "question": "What depends on those systems, and when was each last tested for recovery?",
   "referenceSql": "SELECT s.name AS system, s.business_criticality AS tier, (SELECT COUNT(*) FROM pg.estate.dependencies d WHERE d.system_id = s.system_id) AS dependents, r.tested_on, r.result, r.rto_target_minutes, r.rto_actual_minutes, r.days_since_test FROM pg.estate.systems s JOIN pg.estate.scenario_technology t ON t.technology = s.technology AND t.case_id = 'nov-2026-cluster' LEFT JOIN pg.estate.recovery_tests r ON r.system_id = s.system_id ORDER BY s.business_criticality, s.system_id",
   "category": "it-risk"
+ },
+ {
+  "question": "Which services depend on the systems that run the affected technology, and how?",
+  "referenceSql": "SELECT s.name AS system, s.business_criticality AS tier, dep.name AS dependent, dep.business_criticality AS dependent_tier, d.how FROM pg.estate.systems s JOIN pg.estate.scenario_technology t ON t.technology = s.technology AND t.case_id = 'nov-2026-cluster' JOIN pg.estate.dependencies d ON d.system_id = s.system_id JOIN pg.estate.systems dep ON dep.system_id = d.dependent_id ORDER BY s.business_criticality, s.system_id, dep.system_id",
+  "category": "it-risk"
+ },
+ {
+  "question": "What do we see running on those systems, and which of it is missing from our records?",
+  "referenceSql": "SELECT s.name AS system, o.name AS component, o.kind, o.seen_in, o.last_seen, CASE WHEN o.in_inventory THEN 'yes' ELSE 'no' END AS in_records, o.proposed_record FROM pg.estate.systems s JOIN pg.estate.scenario_technology t ON t.technology = s.technology AND t.case_id = 'nov-2026-cluster' JOIN pg.estate.observed_components o ON o.system_id = s.system_id ORDER BY s.business_criticality, s.system_id, o.component_id",
+  "category": "it-risk"
  }
 ]

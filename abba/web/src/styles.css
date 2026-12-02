@@ -346,3 +346,23 @@ a.button { display: inline-block; border: 1px solid var(--edge); border-radius: 
 .decide { display: flex; gap: 8px; flex-wrap: wrap } .decide button.danger { border-color: var(--bad); color: var(--bad) } .decide button:disabled { opacity: .55 }
 .decideform { display: grid; gap: 6px } .decideform textarea { width: 100%; font: inherit; box-sizing: border-box } .decideform .row { display: flex; gap: 8px }
 @media (max-width: 760px) { .payload div { grid-template-columns: 1fr } }
+
+/* Inbox (slice 3): four stage columns of cards; Services lens: one card per affected system. Colours are the tokens above. */
+.ifilters { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 }
+.ifilters .chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600 }
+.icols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start }
+.icol { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 120px } .icol h3 { margin: 0; font-size: .95rem } .icol p { margin: 2px 0 8px }
+.icol ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.icard { width: 100%; text-align: left; display: grid; gap: 4px; background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; color: var(--ink) } .icard:hover { border-color: var(--accent) }
+.icard.tag-model { border-left: 4px solid var(--accent) } .icard.tag-person { border-left: 4px solid var(--warn) } .icard.tag-rules { border-left: 4px solid var(--edge) }
+.icard.wait { background: var(--warn-bg) } .icard .t { font-weight: 600 } .itags { display: flex; gap: 6px; flex-wrap: wrap }
+@media (max-width: 1099px) { .icols { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 640px) { .icols { grid-template-columns: 1fr } }
+.svclist { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 12px } .svcsummary { font-weight: 600 }
+.svccard { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px } .svccard header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap } .svccard h3 { margin: 0; font-size: 1rem } .svccard h4 { margin: 0 0 4px; font-size: .85rem; color: var(--muted) }
+.svcgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0 } @media (max-width: 640px) { .svcgrid { grid-template-columns: 1fr } }
+.svcdeps, .svccomps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
+.svccomps li { border-left: 3px solid var(--ok); padding-left: 8px } .svccomps li.gap { border-left-color: var(--warn); background: var(--warn-bg); border-radius: 0 6px 6px 0 }
+.svccomps .badge { font-size: .75rem; font-weight: 700; padding: 0 .4rem; border-radius: 999px; border: 1px solid currentColor } .svccomps .badge.ok { color: var(--ok) } .svccomps .badge.warn { color: var(--warn) }
+.svcfindings { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: .5rem .8rem } .svcfindings h3 { margin: 0 0 4px; font-size: .95rem } .svcfindings ul { margin: 0; padding-left: 1.1rem } .svcfindings .muted { color: inherit; opacity: .85 }
+.svccard header .grade:last-child { margin-left: auto }
