@@ -382,3 +382,5 @@ a.button { display: inline-block; border: 1px solid var(--edge); border-radius: 
 .excerpt h3 { margin: 0 0 6px }
 .excerpt ul { margin: 0 0 10px; padding-left: 18px }
 .excerpt li { margin-bottom: 6px }
+.gates ul { list-style: none; padding: 0; margin: 6px 0 14px }
+.gate { padding: 8px 0; border-top: 1px solid var(--line) }

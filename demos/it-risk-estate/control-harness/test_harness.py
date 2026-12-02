@@ -21,15 +21,29 @@ class Classify(unittest.TestCase):
 class Independence(unittest.TestCase):
     def test_one_inconclusive_check_does_not_stop_the_other_and_records_nothing_for_itself(self):
         recorded = []
-        h.record = lambda host, pw, cid, path, obs, ev: recorded.append((cid, obs))
+        h.record = lambda host, pw, cid, path, obs, ev, var='': recorded.append((cid, obs))
         def boom(*a, **k): raise h.Inconclusive("service down")
-        h.app_check = boom
+        h.app_check = lambda url, sql=None: boom()
         h.db_check = lambda *a, **k: ("allowed", "wrote")
         self.assertEqual(h.main([]), 1)
         self.assertEqual(recorded, [(2, "allowed")])
     def test_dry_run_records_nothing(self):
         h.record = lambda *a: self.fail("recorded")
-        h.app_check = lambda url: ("blocked", "refused"); h.db_check = lambda *a, **k: ("blocked", "denied")
+        h.app_check = lambda url, sql=None: ("blocked", "refused"); h.db_check = lambda *a, **k: ("blocked", "denied")
         self.assertEqual(h.main(["--dry-run"]), 0)
+
+class Variation(unittest.TestCase):
+    def test_a_variation_is_passed_to_both_checks_and_recorded(self):
+        seen = []
+        h.app_check = lambda url, sql=h.WRITE: (seen.append(("app", sql)) or ("blocked", "refused"))
+        h.db_check = lambda host, role, pw, admin, sql=h.WRITE: (seen.append(("db", sql)) or ("blocked", "denied"))
+        rec = []
+        h.record = lambda host, pw, cid, path, obs, ev, var="": rec.append((cid, var))
+        self.assertEqual(h.main(["--variation=update"]), 0)
+        self.assertTrue(all("UPDATE" in s for _, s in seen) and len(seen) == 2)
+        self.assertEqual(rec, [(1, "update"), (2, "update")])
+    def test_an_unknown_variation_runs_nothing(self):
+        h.app_check = lambda *a, **k: self.fail("ran")
+        self.assertEqual(h.main(["--variation=drop"]), 2)
 
 if __name__ == "__main__": unittest.main()

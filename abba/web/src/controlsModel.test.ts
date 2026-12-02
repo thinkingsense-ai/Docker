@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { asText, compose, excerpts, fromHarness, sourceWords, CONTROL_QUESTION, HISTORY_QUESTION, resultOf } from './controlsModel'
+import { asText, compose, gates, excerpts, fromHarness, sourceWords, CONTROL_QUESTION, HISTORY_QUESTION, resultOf } from './controlsModel'
 import type { Table } from './rcaBrief'
 
-const COLS = ['control_id', 'service', 'boundary', 'requirement', 'recorded_assessment', 'guidance', 'proposed_fix', 'run_no', 'tested_on', 'path', 'expected', 'observed', 'evidence', 'source']
-const app = ['1', 'Query service', 'application', 'No unauthorised write', 'effective', 'OWASP', '', '1', '2026-11-20', 'app path', 'blocked', 'blocked', 'Refused (403)', 'imported sample']
-const db = ['2', 'Query service', 'database', 'No write privilege', 'effective', 'OWASP', 'Revoke write', '1', '2026-11-20', 'db identity', 'blocked', 'allowed', 'Write succeeded', 'imported sample']
+const COLS = ['control_id', 'service', 'boundary', 'requirement', 'recorded_assessment', 'guidance', 'proposed_fix', 'run_no', 'tested_on', 'path', 'expected', 'observed', 'evidence', 'source', 'enforcement_point', 'variation']
+const app = ['1', 'Query service', 'application', 'No unauthorised write', 'effective', 'OWASP', '', '1', '2026-11-20', 'app path', 'blocked', 'blocked', 'Refused (403)', 'imported sample', 'Authentication check', '']
+const db = ['2', 'Query service', 'database', 'No write privilege', 'effective', 'OWASP', 'Revoke write', '1', '2026-11-20', 'db identity', 'blocked', 'allowed', 'Write succeeded', 'imported sample', 'Database privilege', '']
 const T = (...rows: string[][]): Table => ({ columns: COLS, rows })
 
 describe('control challenge', () => {
@@ -45,7 +45,7 @@ describe('control challenge', () => {
   })
   it('orders application before database and compares case-insensitively', () => {
     expect(compose(T(db, app)).boundaries.map((b) => b.boundary)).toEqual(['application', 'database'])
-    expect(resultOf({ runNo: 1, testedOn: '', path: '', expected: 'Blocked', observed: 'blocked', evidence: '', source: '' })).toBe('held')
+    expect(resultOf({ runNo: 1, testedOn: '', path: '', expected: 'Blocked', observed: 'blocked', evidence: '', source: '', enforcementPoint: '', variation: '' })).toBe('held')
   })
   it('the copied text carries the simulated label and the proposed fix only for a failure', () => {
     const t = asText(compose(T(app, db)))
@@ -106,5 +106,39 @@ describe('control challenge', () => {
   })
   it('an unknown assessment has no excerpt rather than a reassuring one', () => {
     expect(excerpts(compose(undefined))).toEqual([])
+  })
+  const HV = ['control_id', 'boundary', 'run_no', 'tested_on', 'path', 'expected', 'observed', 'evidence', 'source', 'enforcement_point', 'variation']
+  it('reads the gates from the data: evidence and path met, no variation yet, comparison not measured, repeated signals elsewhere', () => {
+    const g = Object.fromEntries(gates(compose(T(app, db))).map((x) => [x.id, x.state]))
+    expect(g).toEqual({ evidence: 'met', path: 'met', once: 'elsewhere', variation: 'open', compare: 'not_measured' })
+  })
+  it('a missing enforcement point leaves the path gate open and names the boundary', () => {
+    const no = [...db]; no[14] = ''
+    const g = gates(compose(T(app, no))).find((x) => x.id === 'path')!
+    expect(g.state).toBe('open')
+    expect(g.detail).toContain('Database identity')
+  })
+  it('a reviewer variation meets its gate but never replaces the standard result, in either direction', () => {
+    // standard run 1 failed at the database; a delete variation (run 2) was blocked. The headline still reads the standard run.
+    const v = [...db]; v[7] = '2'; v[11] = 'blocked'; v[15] = 'delete'
+    const hist = new Map<string, string[]>()
+    const H2 = { columns: HV, rows: [['2', 'database', '1', '', 'p', 'blocked', 'allowed', 'Write succeeded', 'harness run', 'ep', ''], ['2', 'database', '2', '', 'p', 'blocked', 'blocked', 'denied', 'harness run', 'ep', 'delete']] }
+    void hist
+    const a = compose(T(app, v), H2)
+    expect(a.boundaries[1].result).toBe('failed')
+    expect(a.boundaries[1].test!.runNo).toBe(1)
+    expect(a.state).toBe('review_required')
+    const vg = gates(a).find((x) => x.id === 'variation')!
+    expect(vg.state).toBe('met')
+    expect(vg.detail).toContain('delete write, run 2, held')
+  })
+  it('a failing variation after a held standard run does not break the standard result either', () => {
+    const v = [...db]; v[7] = '3'; v[11] = 'allowed'; v[15] = 'update'
+    const H3 = { columns: HV, rows: [['2', 'database', '1', '', 'p', 'blocked', 'allowed', 'a', 'harness run', 'ep', ''], ['2', 'database', '2', '', 'p', 'blocked', 'blocked', 'b', 'harness run', 'ep', ''], ['2', 'database', '3', '', 'p', 'blocked', 'allowed', 'c', 'harness run', 'ep', 'update']] }
+    const a = compose(T(app, v), H3)
+    expect(a.boundaries[1].result).toBe('held')
+    expect(a.boundaries[1].test!.runNo).toBe(2)
+    expect(a.boundaries[1].fixed).toBe(true)
+    expect(gates(a).find((x) => x.id === 'variation')!.detail).toContain('update write, run 3, failed')
   })
 })

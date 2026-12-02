@@ -144,9 +144,13 @@ CREATE TABLE estate.control_tests (
   observed    VARCHAR(20)  NOT NULL CHECK (observed IN ('blocked','allowed')),
   evidence    VARCHAR(200) NOT NULL,
   source      VARCHAR(20)  NOT NULL DEFAULT 'imported sample' CHECK (source IN ('imported sample','harness run')),
+  enforcement_point VARCHAR(160) NOT NULL DEFAULT '',
+  variation   VARCHAR(40)  NOT NULL DEFAULT '',
   UNIQUE (control_id, run_no)
 );
 COMMENT ON TABLE  estate.control_tests IS 'Results of a harmless write attempted at one boundary. source = imported sample: an invented row standing in for a test service. source = harness run: written by demos/it-risk-estate/control-harness after it really attempted the write. A result is what was observed, whichever way it fell.';
+COMMENT ON COLUMN estate.control_tests.enforcement_point IS 'Where the control is meant to stop the write: the component whose refusal the test observed.';
+COMMENT ON COLUMN estate.control_tests.variation IS 'Empty for the standard test. Otherwise the variation a reviewer chose (for example update or delete instead of insert).';
 COMMENT ON COLUMN estate.control_tests.path IS 'The request path the test used: the real application user path, or the database identity directly.';
 
 CREATE TABLE estate.recovery_tests (
@@ -276,9 +280,9 @@ INSERT INTO estate.control_claims VALUES
  (1, 'Query service (dummy data)', 'application', 'An unauthorised user cannot write through the query service.', 'effective', 'OWASP Database Security Cheat Sheet (imported 2026-11-20)', ''),
  (2, 'Query service (dummy data)', 'database',    'The connector''s database identity has no write privilege.',   'effective', 'OWASP Database Security Cheat Sheet (imported 2026-11-20)', 'Revoke INSERT, UPDATE and DELETE from the connector identity, then rerun both checks.');
 
-INSERT INTO estate.control_tests VALUES
- (1, 1, 1, DATE '2026-11-20', 'A harmless write through the application as an unauthorised user', 'blocked', 'blocked', 'The application refused the write (HTTP 403); no row changed.'),
- (2, 2, 1, DATE '2026-11-20', 'A harmless write directly as the connector''s database identity',  'blocked', 'allowed', 'The write succeeded: the dummy-data identity holds write privilege. The harmless row was removed.');
+INSERT INTO estate.control_tests (test_id, control_id, run_no, run_at, path, expected, observed, evidence, enforcement_point) VALUES
+ (1, 1, 1, DATE '2026-11-20', 'A harmless write through the application as an unauthorised user', 'blocked', 'blocked', 'The application refused the write (HTTP 403); no row changed.', 'The query service''s authentication check'),
+ (2, 2, 1, DATE '2026-11-20', 'A harmless write directly as the connector''s database identity',  'blocked', 'allowed', 'The write succeeded: the dummy-data identity holds write privilege. The harmless row was removed.', 'The database privilege held by the connector identity');
 
 INSERT INTO estate.recovery_tests VALUES
  (1, '2026-04-22', 'failover to disaster recovery',  'passed over target', 30,  41,  NULL),

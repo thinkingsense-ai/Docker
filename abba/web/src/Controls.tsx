@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Working, useBusySince } from './Elapsed'
 import { ask, ApiError } from './api'
 import { BRIEF_PACK, type Table } from './rcaBrief'
-import { asText, boundaryWords, compose, CONTROL_QUESTION, excerptText, excerpts, HISTORY_QUESTION, fromHarness, resultWords, sourceWords, type Boundary } from './controlsModel'
+import { asText, boundaryWords, compose, CONTROL_QUESTION, excerptText, excerpts, gateWords, gates, HISTORY_QUESTION, fromHarness, resultWords, sourceWords, type Boundary } from './controlsModel'
 
 export interface ControlAnswers { latest: Table; history: Table }
 
@@ -16,13 +16,13 @@ function Card({ b }: { b: Boundary }) {
       </header>
       <p>{b.requirement}</p>
       {b.test ? (
-        <p className="small"><strong>Test {b.test.runNo}, {b.test.testedOn}.</strong> <span className="grade">{sourceWords(b.test.source)}</span> {b.test.path}. Expected <em>{b.test.expected}</em>, observed <em>{b.test.observed}</em>.<br /><span className="muted">{b.test.evidence}</span></p>
+        <p className="small"><strong>Test {b.test.runNo}, {b.test.testedOn}.</strong> <span className="grade">{sourceWords(b.test.source)}</span>{b.test.enforcementPoint && <span className="muted small"> Stops at: {b.test.enforcementPoint}.</span>} {b.test.path}. Expected <em>{b.test.expected}</em>, observed <em>{b.test.observed}</em>.<br /><span className="muted">{b.test.evidence}</span></p>
       ) : <p className="small muted">No test result for this boundary.</p>}
       {b.contradiction && <p className="judgeline tone-bad">The register records this control as {b.recorded}. The test shows otherwise.</p>}
       {b.result !== 'held' && b.proposedFix && <p className="small"><strong>Proposed fix, for the owner to confirm:</strong> {b.proposedFix} Nothing is changed by this page.</p>}
-      {b.history.length > 1 && (
+      {(b.history.length > 1 || b.history.some((h) => h.variation)) && (
         <details open={b.fixed}><summary>Every run ({b.history.length}){b.fixed ? ': failed, then fixed' : ''}</summary>
-          <ol className="ctlruns">{b.history.map((h) => <li key={h.runNo}><strong>Run {h.runNo}, {h.testedOn} ({sourceWords(h.source)}):</strong> expected {h.expected}, observed {h.observed}. <span className="muted">{h.evidence}</span></li>)}</ol>
+          <ol className="ctlruns">{b.history.map((h) => <li key={h.runNo}><strong>Run {h.runNo}, {h.testedOn} ({sourceWords(h.source)}{h.variation ? `, variation: ${h.variation}` : ''}):</strong> expected {h.expected}, observed {h.observed}. <span className="muted">{h.evidence}</span></li>)}</ol>
         </details>)}
       <p className="muted small">Source: {b.guidance}. Guidance, not evidence of a flaw.</p>
     </li>
@@ -86,6 +86,10 @@ export default function Controls({ answer, onAnswer, onSignedOut, standalone }: 
                   <button onClick={() => copyEx(e.who, excerptText(e))}>{copiedWho === e.who ? 'Copied' : `Copy the ${e.who} excerpt`}</button>
                 </section>))}
             </div>)}
+          <div className="gates" aria-label="Release gates">
+            <h3>Release gates</h3>
+            <ul>{gates(a).map((g) => <li key={g.id} className={'gate ' + g.state}><span className={'badge ' + (g.state === 'met' ? 'ok' : g.state === 'open' ? 'warn' : '')}>{gateWords(g.state)}</span> <strong>{g.text}</strong><br /><span className="muted small">{g.detail}</span></li>)}</ul>
+          </div>
           <p className="muted small">After a fix, both checks are run again and the new result is read the same way. Until a retest holds at both boundaries the assessment stays review required.</p>
         </>
       )}

@@ -7,7 +7,7 @@ export const HISTORY_QUESTION = 'For the query service, what is every test run f
 export const BOUNDARIES = ['application', 'database'] as const
 export type BoundaryName = (typeof BOUNDARIES)[number]
 export type Result = 'held' | 'failed' | 'untested'
-export interface Test { runNo: number; testedOn: string; path: string; expected: string; observed: string; evidence: string; source: string }
+export interface Test { runNo: number; testedOn: string; path: string; expected: string; observed: string; evidence: string; source: string; enforcementPoint: string; variation: string }
 export interface Boundary { controlId: string; boundary: BoundaryName; requirement: string; recorded: string; guidance: string; proposedFix: string; test: Test | null; result: Result; contradiction: boolean; history: Test[]; fixed: boolean }
 export type State = 'review_required' | 'supported' | 'unknown'
 export interface Assessment { service: string; boundaries: Boundary[]; state: State; line: string; reasons: string[] }
@@ -16,7 +16,7 @@ const num = (s: string | undefined) => { const v = Number(s); return s && Number
 /** held = the test saw what the control requires; failed = it saw the opposite; untested = no result to read. A missing result is never read as held. */
 export function resultOf(t: Test | null): Result { return !t ? 'untested' : t.observed.trim().toLowerCase() === t.expected.trim().toLowerCase() ? 'held' : 'failed' }
 
-const toTest = (r: Record<string, string>): Test => ({ runNo: num(r.run_no), testedOn: r.tested_on ?? '', path: r.path ?? '', expected: r.expected ?? '', observed: r.observed ?? '', evidence: r.evidence ?? '', source: r.source ?? '' })
+const toTest = (r: Record<string, string>): Test => ({ runNo: num(r.run_no), testedOn: r.tested_on ?? '', path: r.path ?? '', expected: r.expected ?? '', observed: r.observed ?? '', evidence: r.evidence ?? '', source: r.source ?? '', enforcementPoint: r.enforcement_point ?? '', variation: r.variation ?? '' })
 
 /** `history` is every run, oldest first. It only adds the earlier runs to each boundary; the result still comes from the latest test alone. */
 export function compose(t: Table | undefined, history?: Table): Assessment {
@@ -24,10 +24,13 @@ export function compose(t: Table | undefined, history?: Table): Assessment {
   const runs = new Map<string, Test[]>()
   for (const r of history && history.columns.length ? records(history) : []) runs.set(r.control_id, [...(runs.get(r.control_id) ?? []), toTest(r)])
   const boundaries: Boundary[] = rows.map((r) => {
-    const test: Test | null = r.observed ? toTest(r) : null
-    const result = resultOf(test)
     const all = (runs.get(r.control_id) ?? []).sort((a, b) => a.runNo - b.runNo)
-    const earlierFailed = test ? all.some((x) => x.runNo < test.runNo && resultOf(x) === 'failed') : false
+    // The result is read from the latest STANDARD run. A reviewer's variation is shown beside it and never stands in for it, in either direction.
+    const base: Test | null = r.observed ? toTest(r) : null
+    const standard = all.filter((x) => !x.variation)
+    const test: Test | null = base && base.variation && standard.length ? standard[standard.length - 1] : base
+    const result = resultOf(test)
+    const earlierFailed = test ? all.some((x) => x.runNo < test.runNo && !x.variation && resultOf(x) === 'failed') : false
     return { controlId: r.control_id, boundary: (r.boundary as BoundaryName), requirement: r.requirement ?? '', recorded: r.recorded_assessment ?? '', guidance: r.guidance ?? '', proposedFix: r.proposed_fix ?? '', test, result, contradiction: result === 'failed' && (r.recorded_assessment ?? '').toLowerCase() === 'effective', history: all, fixed: result === 'held' && earlierFailed }
   }).sort((a, b) => BOUNDARIES.indexOf(a.boundary) - BOUNDARIES.indexOf(b.boundary))
   const service = rows[0]?.service ?? ''
@@ -89,6 +92,31 @@ export function excerpts(a: Assessment): Excerpt[] {
     'Residual exposure is not computed here. The second line judges it from this evidence.',
   ]
   return [{ who: 'CIO', title: 'For the CIO: what to fix', lines: cio }, { who: 'CRO', title: 'For the CRO: what the evidence supports', lines: cro }]
+}
+
+export type GateState = 'met' | 'open' | 'elsewhere' | 'not_measured'
+export interface Gate { id: string; text: string; state: GateState; detail: string }
+export const gateWords = (s: GateState) => ({ met: 'Met', open: 'Open', elsewhere: 'Handled elsewhere', not_measured: 'Not measured' }[s])
+
+/**
+ * Leo's release gates for this lens, each read from what the page actually holds. A gate is met only when the data shows it; the rest say what is missing.
+ * Nothing here is a score: a screen with open gates is simply not ready to be published as evidence.
+ */
+export function gates(a: Assessment): Gate[] {
+  const tests = a.boundaries.map((b) => b.test).filter((t): t is Test => !!t)
+  const noEvidence = a.boundaries.filter((b) => !b.test?.evidence || !b.guidance)
+  const noPath = a.boundaries.filter((b) => !b.test?.path || !b.test?.enforcementPoint)
+  const varied = a.boundaries.flatMap((b) => b.history.filter((h) => h.variation).map((h) => ({ b, h })))
+  return [
+    { id: 'evidence', text: 'Every material conclusion opens its evidence and assumptions', state: a.boundaries.length && !noEvidence.length ? 'met' : 'open',
+      detail: a.boundaries.length && !noEvidence.length ? 'Each boundary shows its test, the evidence it saw and the guidance the requirement comes from.' : `Missing for: ${(noEvidence.length ? noEvidence : a.boundaries).map((b) => boundaryWords(b.boundary)).join(', ') || 'every boundary'}.` },
+    { id: 'path', text: 'Tests name the request path and the enforcement point', state: tests.length && !noPath.length ? 'met' : 'open',
+      detail: tests.length && !noPath.length ? 'Each latest test names the path it used and where the control is meant to stop the write.' : `Not named for: ${(noPath.length ? noPath : a.boundaries).map((b) => boundaryWords(b.boundary)).join(', ') || 'every boundary'}.` },
+    { id: 'once', text: 'Repeated signals make one event', state: 'elsewhere', detail: 'Handled in Watch, where headlines about the same incident cluster into one event. It does not apply to a control test.' },
+    { id: 'variation', text: 'A reviewer picks a variation the test was not rehearsed on', state: varied.length ? 'met' : 'open',
+      detail: varied.length ? varied.map(({ b, h }) => `${boundaryWords(b.boundary)}: ${h.variation} write, run ${h.runNo}, ${resultOf(h) === 'held' ? 'held' : 'failed'}.`).join(' ') : 'No variation has been run. A reviewer chooses one and runs the harness with --variation=update or --variation=delete; the result is shown beside the standard test and never replaces it.' },
+    { id: 'compare', text: 'Reviewer effort and unsupported conclusions are compared with manual review and with a general-purpose model', state: 'not_measured', detail: 'Not measured. Until it is, nothing here claims to save effort or to be more accurate.' },
+  ]
 }
 
 export const excerptText = (e: Excerpt) => [e.title, ...e.lines.map((l) => '- ' + l)].join('\n')
