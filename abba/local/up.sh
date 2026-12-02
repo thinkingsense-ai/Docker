@@ -24,8 +24,9 @@ PY
 # The workflow API is a commercial-edition feature, so the workflows only exist with the (git-ignored) commercial override. With it, the Temporal workflows (the Incident brief,
 # payments, vulnerabilities) run behind the app's own workflow API; tokens for that are generated once and kept in abba/local/.runtime/tokens.env.
 if [ -f abba/local/commercial.override.yml ]; then
-  F+=(-f abba/local/commercial.override.yml -f abba/local/docker-compose.risk-gateway.yml)
+  F+=(-f abba/local/commercial.override.yml -f abba/local/docker-compose.risk-gateway.yml -f abba/local/docker-compose.judge.yml)
   [ -f abba/local/.runtime/tokens.env ] || { umask 077; printf 'ABBA_ADMIN_API_TOKEN=%s\nWORKFLOW_GATEWAY_TOKEN=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > abba/local/.runtime/tokens.env; }
+  grep -q '^JUDGE_TOKEN=' abba/local/.runtime/tokens.env || { umask 077; printf 'JUDGE_TOKEN=%s\n' "$(openssl rand -hex 24)" >> abba/local/.runtime/tokens.env; }   # the rules check the case page asks (judge_service.py)
   set -a; . abba/local/.runtime/tokens.env; set +a
 fi
 dc() { docker compose --project-directory . -p "${ABBA_PROJECT:-abba-local}" "${F[@]}" "$@"; }

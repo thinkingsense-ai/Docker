@@ -6,6 +6,7 @@ import adapters, app, decisions, tools, uploads
 from upstream import Upstream
 
 class Fake:
+    agents_off = False; agent_cases = []; agent_view = {}; agent_swarms = []
     sso = True; sso_hosts = []; simple_posts = []; simple_refuse = None; server_uploads = []; upload_refuse = None
     cancels = []; namespaces = [{"id": "treasury", "name": "Treasury"}]; packs = [{"id": "bom"}]; ask_posts = []; ns_posts = []; ask_status = 200; can_upload = True; user_ns = {}; wf_off = False; wf_refuse = None; wf_posts = []; decisions_route = False; edition = None; starters_need_default = False; starter_calls = 0
 
@@ -37,6 +38,12 @@ class FakeServer(BaseHTTPRequestHandler):
         if not self.authed(): return self._j(401, {"error": "not logged in"})
         if p == "/app/whoami": return self._j(200, dict({"username": self.user(), "canSeeSql": True, "canUploadFiles": Fake.can_upload}, **({"edition": Fake.edition, "features": {"workflows": not Fake.wf_off}} if Fake.edition else {})))
         if p == "/app/namespaces": return self._j(200, {"success": True, "namespaces": Fake.user_ns.get(self.user(), Fake.namespaces)})
+        if p.startswith("/app/agents/"):
+            if Fake.agents_off: return self._j(404, {})
+            if p == "/app/agents/cases": return self._j(200, {"cases": Fake.agent_cases})
+            if p.startswith("/app/agents/cases/view?id="):
+                return self._j(200, Fake.agent_view) if p.endswith("=" + Fake.agent_view["case"]["id"]) else self._j(404, {"success": False, "error": "no such case", "code": "not_found"})
+            if p == "/app/agents/swarms": return self._j(200, {"swarms": Fake.agent_swarms})
         if p.startswith("/app/starter-questions"):
             Fake.starter_calls += 1; gone = Fake.starters_need_default and Fake.ns_posts and Fake.ns_posts[-1] is not None        # app 0.10.21: nothing once a Workspace is selected
             return self._j(200, {"success": True, "packs": Fake.packs, "items": [] if gone else [{"question": "q?", "origin": "approved"}], "asked": p})
@@ -126,6 +133,7 @@ class LayerTests(unittest.TestCase):
         Fake.namespaces = [{"id": "treasury", "name": "Treasury"}]; Fake.packs = [{"id": "bom"}]; Fake.ask_posts = []; Fake.ns_posts = []; Fake.ask_status = 200
         Fake.can_upload = True; Fake.user_ns = {}; Fake.wf_off = False; Fake.wf_refuse = None; Fake.wf_posts = []; Fake.decisions_route = False; Fake.edition = None; Fake.starters_need_default = False; Fake.starter_calls = 0; os.environ.pop("ABBA_UPLOAD_SHARING", None); os.environ.pop("ABBA_UPLOAD_ADMINS", None); FakeAdapter.ingests = []; FakeAdapter.fail = None
         app.ADAPTERS = adapters.Registry("http://127.0.0.1:%d" % self.adapter.server_port); app.UPLOADS = uploads.Store(1.0)
+        Fake.agents_off = False; Fake.agent_cases = []; Fake.agent_view = {}; Fake.agent_swarms = []; os.environ.pop("ABBA_JUDGE_URL", None)
         Fake.sso = True; Fake.sso_hosts = []; app.PUBLIC = ""; app.SSO_PENDING.clear()
         app.SESSIONS.clear(); os.environ.pop("ABBA_SCOPE_HINT", None); os.environ.pop("ABBA_DECISION_FILE", None)
         self.c = Client(self.layer.server_port)
@@ -328,6 +336,46 @@ class LayerTests(unittest.TestCase):
             e["hash"] = decisions.entry_hash(e); prev = e["hash"]; es.append(e)
         if tamper: es[1]["details"]["a"] = "edited"
         Fake.decisions_body = {"runId": "run-1", "entries": es, "count": len(es), "chainValid": True, "chainBrokenAtSeq": None}
+
+    def agents_case(self):
+        import test_cases as TC
+        Fake.agent_cases = [{"id": "case-1", "owner": "alice", "title": "Six outages", "status": "open", "keys": ["id:nov-2026-cluster"], "openedAt": 1, "updatedAt": 5, "entries": 3, "agents": ["IT risk watcher"], "waiting": 0}]
+        Fake.agent_view = TC.view(TC.WATCHED); Fake.agent_swarms = [TC.SWARM]
+
+    def test_the_cases_list_is_the_servers_cases_with_the_stage_each_has_reached(self):
+        self.agents_case(); self.signin()
+        s, raw, _ = self.c.call("GET", "/cases"); self.assertEqual(s, 200, raw)
+        c = self.J(raw)["cases"]; self.assertEqual((c[0]["id"], c[0]["stage"], c[0]["entries"]), ("case-1", "working", 3))
+
+    def test_a_case_is_composed_from_the_case_the_swarm_and_our_check_and_a_missing_check_is_never_a_pass(self):
+        self.agents_case(); self.signin()
+        s, raw, _ = self.c.call("GET", "/cases/case-1"); self.assertEqual(s, 200, raw)
+        d = self.J(raw); st = {x["id"]: x for x in d["steps"]}
+        self.assertEqual((st["watch"]["state"], st["investigate"]["state"]), ("handed_over", "working"))
+        self.assertEqual(d["case_ids"], ["nov-2026-cluster"]); self.assertEqual(d["swarm"]["id"], "swarm-1")
+        self.assertEqual(d["checks"]["judge"]["available"], False)                      # no check configured: advice that says so
+        self.assertEqual(st["judge"]["state"], "waiting")
+
+    def test_the_case_page_asks_our_check_for_the_incident_case_and_shows_its_block(self):
+        self.agents_case(); self.signin(); seen = []
+        class J(BaseHTTPRequestHandler):
+            def log_message(self, *a): pass
+            def do_GET(self):
+                seen.append((self.path, self.headers.get("Authorization"))); b = json.dumps({"known": True, "verdict": "block", "reasons": ["NSANet"], "checks": [{"rule": "grades_match_the_evidence", "ok": False, "detail": "x"}]}).encode()
+                self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+        srv = serve(J); os.environ["ABBA_JUDGE_URL"] = "http://127.0.0.1:%d" % srv.server_port; os.environ["ABBA_JUDGE_TOKEN"] = "tok"
+        try:
+            d = self.J(self.c.call("GET", "/cases/case-1")[1])
+            self.assertEqual(seen, [("/check?case=nov-2026-cluster", "Bearer tok")]); self.assertEqual((d["checks"]["judge"]["available"], d["checks"]["judge"]["verdict"]), (True, "block"))
+        finally: srv.shutdown(); os.environ.pop("ABBA_JUDGE_TOKEN", None)
+
+    def test_cases_need_a_session_and_agents_off_and_unknown_cases_are_plain_answers(self):
+        s, _, _ = self.c.call("GET", "/cases"); self.assertEqual(s, 401)
+        self.agents_case(); self.signin()
+        s, raw, _ = self.c.call("GET", "/cases/not-there"); self.assertEqual(s, 404)
+        s, raw, _ = self.c.call("GET", "/cases/bad%20id!"); self.assertEqual(s, 404); self.assertEqual(self.J(raw)["error"]["code"], "unknown_case")
+        Fake.agents_off = True
+        s, raw, _ = self.c.call("GET", "/cases"); self.assertEqual((s, self.J(raw)["error"]["code"]), (404, "agents_off"))
 
     def test_the_decision_record_comes_from_the_server_when_it_serves_it(self):
         Fake.decisions_route = True; self._server_entries(); self.signin()
