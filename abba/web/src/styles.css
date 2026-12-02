@@ -156,7 +156,7 @@ th { position: sticky; top: 0; background: var(--chip) } th.num, td.num { text-a
 .login .sso a.button { display: block; padding: .5rem; border: 1px solid var(--edge); border-radius: 8px; color: var(--accent); text-decoration: none; font-weight: 600 }
 .login .sso a.button:hover { background: var(--fill) }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
-a.link.quiet { color: var(--muted, inherit); font-size: .85rem; text-decoration: underline }
+a.link.quiet { color: var(--muted); font-size: .85rem; text-decoration: underline }
 a.link.quiet:hover, a.link.quiet:focus-visible { color: var(--accent) }
 
 .brand { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin: 0 } header .brand { flex-wrap: nowrap; flex-shrink: 0; white-space: nowrap; margin-right: 12px }
@@ -337,3 +337,12 @@ a.button { display: inline-block; border: 1px solid var(--edge); border-radius: 
 .recordlist .seq { color: var(--muted) } .recordlist .rk { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted) } .recordlist .rt { overflow-wrap: anywhere }
 .decisionbar { background: var(--accent-tint); border: 2px solid var(--accent); border-radius: 10px; padding: 10px 14px; display: grid; gap: 6px } .decisionbar h3 { margin: 0; font-size: .95rem } .decisionbar ul { margin: 0; padding-left: 1.1rem }
 @media (max-width: 760px) { .rail { grid-template-columns: 1fr } .rarrow { display: none } .recordlist li { grid-template-columns: 2rem 1fr } .recordlist .rk, .recordlist .muted { display: none } }
+
+/* the decision on a proposal (slice 2) */
+.proposal { background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px }
+.proposal .phead { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap }
+.proposal.st-blocked, .proposal.st-rejected { border-color: var(--bad) } .proposal.st-held, .proposal.st-sent_back { border-color: var(--warn) }
+.payload { display: grid; gap: 4px; margin: 0 } .payload div { display: grid; grid-template-columns: 9rem 1fr; gap: 8px } .payload dt { color: var(--muted); font-weight: 600 } .payload dd { margin: 0; overflow-wrap: anywhere }
+.decide { display: flex; gap: 8px; flex-wrap: wrap } .decide button.danger { border-color: var(--bad); color: var(--bad) } .decide button:disabled { opacity: .55 }
+.decideform { display: grid; gap: 6px } .decideform textarea { width: 100%; font: inherit; box-sizing: border-box } .decideform .row { display: flex; gap: 8px }
+@media (max-width: 760px) { .payload div { grid-template-columns: 1fr } }

@@ -83,6 +83,9 @@ export const api = {
   rejectWorkflow: (id: string, reason: string) => call<{ run: Run }>('POST', '/workflows/' + encodeURIComponent(id) + '/reject', { reason }),
   cases: () => call<{ cases: CaseItem[] }>('GET', '/cases'),
   case: (id: string) => call<CaseView>('GET', '/cases/' + encodeURIComponent(id)),
+  proposalAction: (id: string, action: string, body: Record<string, unknown>) => call<{ proposal: unknown }>('POST', '/proposals/' + encodeURIComponent(id) + '/' + action, body),
+  caseExport: (id: string) => call<{ format: string; payload: string; signature: { alg: string; keyId: string; publicKey: string; value: string } }>('GET', '/cases/' + encodeURIComponent(id) + '/export'),
+  auditKey: () => call<{ alg: string; keyId: string; publicKey: string }>('GET', '/audit-key'),
   auditRecords: (f: AuditFilters) => call<AuditView>('GET', '/audit/records?' + auditQuery(f)),
   decisions: (runId: string) => call<Decisions>('GET', '/decisions?runId=' + encodeURIComponent(runId)),
   feedback: (b: { queryId: string; vote: 'UP' | 'DOWN'; category?: string; reason?: string; note?: string; question?: string; answer?: string }) => call<{ success: boolean }>('POST', '/feedback', b),
@@ -94,6 +97,27 @@ export const api = {
 export interface ProgressEvent { step: string; [k: string]: any }
 
 /** Streams POST /ask. onEvent gets each Server event as the layer relays it; resolves with the final answer, rejects on error or abort. */
+/** Follows one case. Calls onChange with the case's version each time the Server says it changed (the first frame too: the caller compares versions). Resolves when the stream ends (the Server
+ * closes it after five minutes), rejects when it cannot be opened. The frames carry no case data: the page re-reads the case from the layer. */
+export async function watchCase(id: string, onChange: (version: string | number | null) => void, signal: AbortSignal): Promise<void> {
+  const res = await fetch('/cases/' + encodeURIComponent(id) + '/stream', { credentials: 'same-origin', signal, headers: { Accept: 'text/event-stream', 'X-Requested-With': 'abba' } })
+  if (!res.ok || !res.body) throw new ApiError(res.status, 'error', `The case stream could not be opened (HTTP ${res.status}).`)
+  const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (value) buf += dec.decode(value, { stream: true })
+    let i: number
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const frame = buf.slice(0, i); buf = buf.slice(i + 2)
+      for (const line of frame.split('\n')) {
+        if (!line.startsWith('data: ')) continue
+        try { const d = JSON.parse(line.slice(6)); onChange(typeof d.version === 'number' || typeof d.version === 'string' ? d.version : null) } catch { /* not a frame */ }
+      }
+    }
+    if (done) return
+  }
+}
+
 export async function ask(question: string, workspaceId: string | null, conversationId: string | null,
                           onEvent: (e: ProgressEvent) => void, signal: AbortSignal, uploadId?: string): Promise<Answer> {
   const res = await fetch('/ask', {

@@ -6,7 +6,7 @@ import adapters, app, decisions, tools, uploads
 from upstream import Upstream
 
 class Fake:
-    agents_off = False; agent_cases = []; agent_view = {}; agent_swarms = []
+    prop_posts = []; agents_off = False; agent_cases = []; agent_view = {}; agent_swarms = []
     sso = True; sso_hosts = []; simple_posts = []; simple_refuse = None; server_uploads = []; upload_refuse = None
     cancels = []; namespaces = [{"id": "treasury", "name": "Treasury"}]; packs = [{"id": "bom"}]; ask_posts = []; ns_posts = []; ask_status = 200; can_upload = True; user_ns = {}; wf_off = False; wf_refuse = None; wf_posts = []; decisions_route = False; edition = None; starters_need_default = False; starter_calls = 0
 
@@ -44,6 +44,14 @@ class FakeServer(BaseHTTPRequestHandler):
             if p.startswith("/app/agents/cases/view?id="):
                 return self._j(200, Fake.agent_view) if p.endswith("=" + Fake.agent_view["case"]["id"]) else self._j(404, {"success": False, "error": "no such case", "code": "not_found"})
             if p == "/app/agents/swarms": return self._j(200, {"swarms": Fake.agent_swarms})
+            if p.startswith("/app/agents/cases/stream?id="):
+                if p.endswith("=nope"): return self._j(404, {"success": False, "error": "no such case", "code": "not_found"})
+                self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.end_headers()
+                for v in (3, 4):
+                    self.wfile.write(b": keep-alive\n\nevent: case\ndata: " + json.dumps({"version": v, "case": {"id": "case-1"}, "secret": "not for the page"}).encode() + b"\n\n"); self.wfile.flush()
+                return
+            if p == "/app/agents/audit/key": return self._j(200, {"alg": "Ed25519", "keyId": "k1", "publicKey": "PK"})
+            if p.startswith("/app/agents/cases/export?id="): return self._j(200, {"format": "signed-v1", "payload": "{\"a\": 1}", "signature": {"value": "SIG"}})
         if p.startswith("/app/starter-questions"):
             Fake.starter_calls += 1; gone = Fake.starters_need_default and Fake.ns_posts and Fake.ns_posts[-1] is not None        # app 0.10.21: nothing once a Workspace is selected
             return self._j(200, {"success": True, "packs": Fake.packs, "items": [] if gone else [{"question": "q?", "origin": "approved"}], "asked": p})
@@ -69,6 +77,10 @@ class FakeServer(BaseHTTPRequestHandler):
         if not self.csrf_ok(): return self._j(403, {"error": "cross-site request refused"})
         if not self.authed(): return self._j(401, {})
         if self.path == "/app/logout": return self._j(200, {"success": True})
+        if self.path.startswith("/app/agents/proposal/"):
+            Fake.prop_posts.append((self.path, b, self.user()))
+            if Fake.wf_refuse: st, code, extra = Fake.wf_refuse; return self._j(st, dict({"success": False, "error": "refused: " + code, "code": code}, **extra))
+            return self._j(200, {"success": True, "proposal": {"id": b.get("id"), "status": "pending"}})
         if self.path.startswith("/app/workflows/"):
             if Fake.wf_off: return self._j(404, {})
             Fake.wf_posts.append((self.path, b, self.user()))
@@ -133,7 +145,7 @@ class LayerTests(unittest.TestCase):
         Fake.namespaces = [{"id": "treasury", "name": "Treasury"}]; Fake.packs = [{"id": "bom"}]; Fake.ask_posts = []; Fake.ns_posts = []; Fake.ask_status = 200
         Fake.can_upload = True; Fake.user_ns = {}; Fake.wf_off = False; Fake.wf_refuse = None; Fake.wf_posts = []; Fake.decisions_route = False; Fake.edition = None; Fake.starters_need_default = False; Fake.starter_calls = 0; os.environ.pop("ABBA_UPLOAD_SHARING", None); os.environ.pop("ABBA_UPLOAD_ADMINS", None); FakeAdapter.ingests = []; FakeAdapter.fail = None
         app.ADAPTERS = adapters.Registry("http://127.0.0.1:%d" % self.adapter.server_port); app.UPLOADS = uploads.Store(1.0)
-        Fake.agents_off = False; Fake.agent_cases = []; Fake.agent_view = {}; Fake.agent_swarms = []; os.environ.pop("ABBA_JUDGE_URL", None)
+        Fake.prop_posts = []; Fake.agents_off = False; Fake.agent_cases = []; Fake.agent_view = {}; Fake.agent_swarms = []; os.environ.pop("ABBA_JUDGE_URL", None)
         Fake.sso = True; Fake.sso_hosts = []; app.PUBLIC = ""; app.SSO_PENDING.clear()
         app.SESSIONS.clear(); os.environ.pop("ABBA_SCOPE_HINT", None); os.environ.pop("ABBA_DECISION_FILE", None)
         self.c = Client(self.layer.server_port)
@@ -368,6 +380,41 @@ class LayerTests(unittest.TestCase):
             d = self.J(self.c.call("GET", "/cases/case-1")[1])
             self.assertEqual(seen, [("/check?case=nov-2026-cluster", "Bearer tok")]); self.assertEqual((d["checks"]["judge"]["available"], d["checks"]["judge"]["verdict"]), (True, "block"))
         finally: srv.shutdown(); os.environ.pop("ABBA_JUDGE_TOKEN", None)
+
+    def test_a_proposal_decision_sends_only_the_whitelisted_fields_as_the_signed_in_person(self):
+        self.signin()
+        H = "ab" * 32
+        for action, sent, want in (("approve", {"payloadHash": H, "note": " ok ", "user": "mallory", "owner": "x"}, {"id": "p-1", "payloadHash": H, "note": "ok"}),
+                                   ("reject", {"reason": "no", "user": "m"}, {"id": "p-1", "reason": "no"}), ("hold", {"reason": "wait"}, {"id": "p-1", "reason": "wait"}),
+                                   ("release", {"note": "clear"}, {"id": "p-1", "note": "clear"}), ("send-back", {"reason": "fix"}, {"id": "p-1", "reason": "fix"}),
+                                   ("require-approvals", {"requiredApprovals": 2, "reason": "rating", "user": "m"}, {"id": "p-1", "requiredApprovals": 2, "reason": "rating"})):
+            st, raw, _ = self.c.call("POST", "/proposals/p-1/" + action, sent); self.assertEqual(st, 200, raw)
+            self.assertEqual(Fake.prop_posts[-1], ("/app/agents/proposal/" + action, want, "alice"))
+
+    def test_a_proposal_decision_is_checked_before_it_is_sent_and_the_servers_refusal_keeps_its_code(self):
+        self.signin(); n = len(Fake.prop_posts)
+        for path, body in (("/proposals/p-1/approve", {}), ("/proposals/p-1/approve", {"payloadHash": "zz"}), ("/proposals/p-1/reject", {}), ("/proposals/p-1/hold", {"reason": "  "}),
+                           ("/proposals/p-1/require-approvals", {"requiredApprovals": 1}), ("/proposals/p-1/require-approvals", {"requiredApprovals": True}), ("/proposals/p-1/send-back", {"reason": "x" * 1001})):
+            st, raw, _ = self.c.call("POST", path, body); self.assertEqual(st, 400, (path, body, raw))
+        for path in ("/proposals/p-1/delete", "/proposals/../approve"):
+            st, _, _ = self.c.call("POST", path, {"reason": "x"}); self.assertEqual(st, 404, path)
+        self.assertEqual(len(Fake.prop_posts), n)
+        Fake.wf_refuse = (409, "blocked", {}); st, raw, _ = self.c.call("POST", "/proposals/p-1/approve", {"payloadHash": "ab" * 32}); self.assertEqual(st, 409)
+        self.assertEqual(json.loads(raw)["error"]["code"] if isinstance(json.loads(raw).get("error"), dict) else json.loads(raw).get("code"), "blocked")
+
+    def test_the_case_stream_passes_only_the_fact_that_it_changed(self):
+        self.signin()
+        st, raw, _ = self.c.call("GET", "/cases/case-1/stream")
+        frames = [json.loads(l[6:]) for l in raw.split("\n") if l.startswith("data: ")]
+        self.assertEqual((st, frames), (200, [{"event": "changed", "version": 3}, {"event": "changed", "version": 4}]))
+        self.assertNotIn("not for the page", raw)
+        st, _, _ = self.c.call("GET", "/cases/nope/stream"); self.assertEqual(st, 404)
+
+    def test_the_signed_export_and_the_audit_key_pass_through_untouched(self):
+        self.signin()
+        st, raw, _ = self.c.call("GET", "/cases/case-1/export"); self.assertEqual(st, 200); self.assertEqual(json.loads(raw)["payload"], '{"a": 1}')
+        st, raw, _ = self.c.call("GET", "/audit-key"); self.assertEqual(json.loads(raw)["keyId"], "k1")
+        st, _, _ = self.c.call("GET", "/cases/bad%20id/export"); self.assertEqual(st, 404)
 
     def test_cases_need_a_session_and_agents_off_and_unknown_cases_are_plain_answers(self):
         s, _, _ = self.c.call("GET", "/cases"); self.assertEqual(s, 401)

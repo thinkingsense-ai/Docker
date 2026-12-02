@@ -184,6 +184,9 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/preferences": return self.preferences(None)
             if u.path == "/adapters": return self.list_adapters()
             if u.path == "/cases": return self.cases_list()
+            if u.path == "/audit-key": return self.agents_relay("/app/agents/audit/key")
+            if u.path.startswith("/cases/") and u.path.endswith("/stream"): return self.case_stream(u.path[7:-7])
+            if u.path.startswith("/cases/") and u.path.endswith("/export"): return self.case_export(u.path[7:-7])
             if u.path.startswith("/cases/"): return self.case_get(u.path[7:])
             if u.path == "/workflows/definitions": return self.wf("GET", "/app/workflows/definitions")
             if u.path == "/workflows/queue": return self.wf("GET", "/app/workflows/queue")
@@ -217,6 +220,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/uploads": return self.upload(parse_qs(u.query))
             if u.path.startswith("/uploads/") and u.path.endswith("/share"): return self.share(u.path[9:-6], self.body())
             if u.path == "/workflows/start": return self.wf_start(self.body())
+            if u.path.startswith("/proposals/") and u.path.count("/") == 3: return self.proposal(u.path[11:].split("/")[0], u.path.rsplit("/", 1)[1], self.body())
             if u.path == "/feedback": return self.feedback(self.body())
             if u.path == "/cancel": return self.cancel(self.body())
             if u.path == "/help": return self.help_request(self.body())
@@ -659,6 +663,71 @@ class H(BaseHTTPRequestHandler):
         c = cases.compose(v[1], swarm, None)
         # Our read-only rules check, advice only: the Server cannot hold a rules step yet. It is asked after the page can say what it is asking about.
         self.send(200, cases.compose(v[1], swarm, cases.ask_judge(c["case_ids"])))
+
+    def agents_relay(self, path):
+        """A read of one Server agents route, answered as the Server did (the audit key, a signed export)."""
+        t, s = self.need_session()
+        if not s: return
+        r = self.agents_json(path, s, t)
+        if r: self.send(200, r[1])
+
+    def case_export(self, cid):
+        """The Server's signed export of one case's decision record, passed through untouched: the signature covers the `payload` string byte for byte, so the layer never reshapes it."""
+        if not self.CASE_ID.match(cid): return self.err(404, "unknown_case", "No such case.")
+        self.agents_relay("/app/agents/cases/export?id=" + quote(cid, safe=""))
+
+    def case_stream(self, cid):
+        """The case as it changes: the Server's own stream (it sends the view on each change and ends after five minutes), reduced to a tiny `changed` frame with the case's version. The page
+        then re-reads the case from the layer, which composes it; nothing of the Server's view is passed through, so a frame never carries more than the page may read anyway."""
+        if not self.CASE_ID.match(cid): return self.err(404, "unknown_case", "No such case.")
+        t, s = self.need_session()
+        if not s: return
+        frames = SERVER.case_frames(s.cookie, cid)
+        try: first = next(frames, None)
+        except Unauthorized: return self.lost(t)
+        except OSError as e:
+            if str(e) in ("HTTP 403", "HTTP 404"): return self.err(404, "unknown_case", "No such case, or it is not yours to read.")
+            return self.err(502, "server_unreachable", "The OmniGate Server could not be reached.")
+        if first is None: return self.err(404, "agents_off", "Agents are off on this Server, or this version has none.")
+        self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.send_header("Cache-Control", "no-store"); self.send_header("Connection", "close"); self.end_headers()
+        def out(name, d):
+            try: self.wfile.write(b"data: " + json.dumps({"event": name, "version": d.get("version") if isinstance(d, dict) else None}).encode() + b"\n\n"); self.wfile.flush(); return True
+            except OSError: return False
+        if first[0] == "case" and not out("changed", first[1]): return
+        try:
+            for name, d in frames:
+                if name == "case" and not out("changed", d): return
+        except (OSError, Unauthorized): pass
+
+    PROPOSAL_ID = __import__("re").compile(r"^[A-Za-z0-9_-]{1,80}$")
+    PROPOSAL_ACTIONS = ("approve", "reject", "hold", "release", "send-back", "require-approvals")
+
+    def proposal(self, pid, action, b):
+        """One decision on an agent's proposal, as the signed-in person. The Server decides everything (the grant, who made it, the hash, the rating's approvals, a rules-check block); the layer only
+        checks the shape, sends the whitelisted fields and never a user name."""
+        if not self.PROPOSAL_ID.match(pid) or action not in self.PROPOSAL_ACTIONS: return self.err(404, "not_found", "No such route.")
+        b = b if isinstance(b, dict) else {}
+        body = {"id": pid}
+        try:
+            if action == "approve":
+                h = b.get("payloadHash")
+                if not isinstance(h, str) or not 8 <= len(h) <= 128 or not all(c in "0123456789abcdefABCDEF" for c in h): raise ValueError("payloadHash must be the proposal's hash (hex).")
+                body["payloadHash"] = h
+                n = self._text(b, "note", 1000)
+                if n: body["note"] = n
+            elif action == "release":
+                n = self._text(b, "note", 1000)
+                if n: body["note"] = n
+            elif action in ("reject", "hold", "send-back"):
+                body["reason"] = self._text(b, "reason", 1000, True)
+            else:
+                n = b.get("requiredApprovals")
+                if isinstance(n, bool) or not isinstance(n, int) or not 2 <= n <= 10: raise ValueError("requiredApprovals must be a whole number from 2 to 10.")
+                body["requiredApprovals"] = n
+                r = self._text(b, "reason", 1000)
+                if r: body["reason"] = r
+        except ValueError as e: return self.err(400, "bad_request", str(e))
+        self.wf("POST", "/app/agents/proposal/" + action, body, off="Agents are off on this Server, or this version has none.")
 
     RUN_ID = __import__("re").compile(r"^[A-Za-z0-9_-]{1,80}$")
 
