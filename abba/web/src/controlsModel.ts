@@ -7,7 +7,7 @@ export const HISTORY_QUESTION = 'For the query service, what is every test run f
 export const BOUNDARIES = ['application', 'database'] as const
 export type BoundaryName = (typeof BOUNDARIES)[number]
 export type Result = 'held' | 'failed' | 'untested'
-export interface Test { runNo: number; testedOn: string; path: string; expected: string; observed: string; evidence: string }
+export interface Test { runNo: number; testedOn: string; path: string; expected: string; observed: string; evidence: string; source: string }
 export interface Boundary { controlId: string; boundary: BoundaryName; requirement: string; recorded: string; guidance: string; proposedFix: string; test: Test | null; result: Result; contradiction: boolean; history: Test[]; fixed: boolean }
 export type State = 'review_required' | 'supported' | 'unknown'
 export interface Assessment { service: string; boundaries: Boundary[]; state: State; line: string; reasons: string[] }
@@ -16,7 +16,7 @@ const num = (s: string | undefined) => { const v = Number(s); return s && Number
 /** held = the test saw what the control requires; failed = it saw the opposite; untested = no result to read. A missing result is never read as held. */
 export function resultOf(t: Test | null): Result { return !t ? 'untested' : t.observed.trim().toLowerCase() === t.expected.trim().toLowerCase() ? 'held' : 'failed' }
 
-const toTest = (r: Record<string, string>): Test => ({ runNo: num(r.run_no), testedOn: r.tested_on ?? '', path: r.path ?? '', expected: r.expected ?? '', observed: r.observed ?? '', evidence: r.evidence ?? '' })
+const toTest = (r: Record<string, string>): Test => ({ runNo: num(r.run_no), testedOn: r.tested_on ?? '', path: r.path ?? '', expected: r.expected ?? '', observed: r.observed ?? '', evidence: r.evidence ?? '', source: r.source ?? '' })
 
 /** `history` is every run, oldest first. It only adds the earlier runs to each boundary; the result still comes from the latest test alone. */
 export function compose(t: Table | undefined, history?: Table): Assessment {
@@ -44,6 +44,10 @@ export function compose(t: Table | undefined, history?: Table): Assessment {
   return { service, boundaries, state: 'supported', line: (fixed ? 'Supported within the tested scope after a fix: an earlier run failed and the retest held at every boundary. This is not assurance over the whole service.' : 'Supported within the tested scope: both boundaries held in their latest test. This is not assurance over the whole service.'), reasons }
 }
 
+/** True when the latest result at any boundary was written by the harness after a real attempt, so the page can say which kind of evidence it shows. */
+export const fromHarness = (a: Assessment) => a.boundaries.some((b) => b.test?.source === 'harness run')
+export const sourceWords = (src: string) => (src === 'harness run' ? 'harness run' : 'imported sample')
+
 export const resultWords = (r: Result) => (r === 'held' ? 'Held' : r === 'failed' ? 'Failed' : 'Not tested')
 export const boundaryWords = (b: BoundaryName) => (b === 'application' ? 'Application path' : 'Database identity')
 
@@ -52,11 +56,11 @@ export function asText(a: Assessment): string {
   const out = [`${a.service}: ${a.line}`]
   for (const b of a.boundaries) {
     out.push('', `${boundaryWords(b.boundary)} (recorded: ${b.recorded}): ${resultWords(b.result)}`, `  Requirement: ${b.requirement}`)
-    for (const h of b.history.filter((x) => !b.test || x.runNo < b.test.runNo)) out.push(`  Earlier run ${h.runNo}, ${h.testedOn}: expected ${h.expected}, observed ${h.observed}. ${h.evidence}`)
-    if (b.test) out.push(`  Test ${b.test.runNo}, ${b.test.testedOn}: ${b.test.path}. Expected ${b.test.expected}, observed ${b.test.observed}. ${b.test.evidence}`)
+    for (const h of b.history.filter((x) => !b.test || x.runNo < b.test.runNo)) out.push(`  Earlier run ${h.runNo} (${sourceWords(h.source)}), ${h.testedOn}: expected ${h.expected}, observed ${h.observed}. ${h.evidence}`)
+    if (b.test) out.push(`  Test ${b.test.runNo} (${sourceWords(b.test.source)}), ${b.test.testedOn}: ${b.test.path}. Expected ${b.test.expected}, observed ${b.test.observed}. ${b.test.evidence}`)
     if (b.result !== 'held' && b.proposedFix) out.push(`  Proposed fix (for the owner to confirm): ${b.proposedFix}`)
     out.push(`  Source: ${b.guidance}`)
   }
-  out.push('', 'Simulated: these results are imported sample rows. The product ran no test.')
+  out.push('', fromHarness(a) ? 'The latest results come from the harness: a harmless write attempted at each boundary against a dummy-data scratch table. Rows marked imported sample are invented.' : 'Simulated: these results are imported sample rows. The product ran no test.')
   return out.join('\n')
 }

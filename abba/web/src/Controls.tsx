@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Working, useBusySince } from './Elapsed'
 import { ask, ApiError } from './api'
 import { BRIEF_PACK, type Table } from './rcaBrief'
-import { asText, boundaryWords, compose, CONTROL_QUESTION, HISTORY_QUESTION, resultWords, type Boundary } from './controlsModel'
+import { asText, boundaryWords, compose, CONTROL_QUESTION, HISTORY_QUESTION, fromHarness, resultWords, sourceWords, type Boundary } from './controlsModel'
 
 export interface ControlAnswers { latest: Table; history: Table }
 
@@ -16,13 +16,13 @@ function Card({ b }: { b: Boundary }) {
       </header>
       <p>{b.requirement}</p>
       {b.test ? (
-        <p className="small"><strong>Test {b.test.runNo}, {b.test.testedOn}.</strong> {b.test.path}. Expected <em>{b.test.expected}</em>, observed <em>{b.test.observed}</em>.<br /><span className="muted">{b.test.evidence}</span></p>
+        <p className="small"><strong>Test {b.test.runNo}, {b.test.testedOn}.</strong> <span className="grade">{sourceWords(b.test.source)}</span> {b.test.path}. Expected <em>{b.test.expected}</em>, observed <em>{b.test.observed}</em>.<br /><span className="muted">{b.test.evidence}</span></p>
       ) : <p className="small muted">No test result for this boundary.</p>}
       {b.contradiction && <p className="judgeline tone-bad">The register records this control as {b.recorded}. The test shows otherwise.</p>}
       {b.result !== 'held' && b.proposedFix && <p className="small"><strong>Proposed fix, for the owner to confirm:</strong> {b.proposedFix} Nothing is changed by this page.</p>}
       {b.history.length > 1 && (
         <details open={b.fixed}><summary>Every run ({b.history.length}){b.fixed ? ': failed, then fixed' : ''}</summary>
-          <ol className="ctlruns">{b.history.map((h) => <li key={h.runNo}><strong>Run {h.runNo}, {h.testedOn}:</strong> expected {h.expected}, observed {h.observed}. <span className="muted">{h.evidence}</span></li>)}</ol>
+          <ol className="ctlruns">{b.history.map((h) => <li key={h.runNo}><strong>Run {h.runNo}, {h.testedOn} ({sourceWords(h.source)}):</strong> expected {h.expected}, observed {h.observed}. <span className="muted">{h.evidence}</span></li>)}</ol>
         </details>)}
       <p className="muted small">Source: {b.guidance}. Guidance, not evidence of a flaw.</p>
     </li>
@@ -38,6 +38,7 @@ export default function Controls({ answer, onAnswer, onSignedOut, standalone }: 
   const abort = useRef<AbortController | null>(null)
   const since = useBusySince(busy)
   const t = answer ?? own
+  const a = t ? compose(t.latest, t.history) : null
 
   const run = useCallback(async () => {
     setErr(''); setBusy(true); abort.current = new AbortController()
@@ -53,12 +54,13 @@ export default function Controls({ answer, onAnswer, onSignedOut, standalone }: 
     } finally { setBusy(false) }
   }, [onAnswer, onSignedOut])
 
-  const a = t ? compose(t.latest, t.history) : null
   const copy = async () => { if (!a) return; try { await navigator.clipboard.writeText(asText(a)); setCopied(true); window.setTimeout(() => setCopied(false), 2000) } catch { /* the page still shows it */ } }
   return (
     <section className="controls" aria-label="Controls">
       {standalone && <h2>Controls</h2>}
-      <p className="notbuilt" role="note"><strong>Simulated.</strong> The test results are imported sample rows for a dummy-data service. This product ran no test. The two boundaries are separate requirements and are read separately.</p>
+      {a && fromHarness(a)
+        ? <p className="notbuilt" role="note"><strong>Run by the harness.</strong> The latest results come from a harmless write really attempted at each boundary against a dummy-data scratch table. Rows marked imported sample are invented. The two boundaries are separate requirements and are read separately.</p>
+        : <p className="notbuilt" role="note"><strong>Simulated.</strong> The test results are imported sample rows for a dummy-data service. This product ran no test. The two boundaries are separate requirements and are read separately.</p>}
       <p className="muted small">Two approved questions are asked as you: what the register records for each control and what the latest test showed at the application path and at the database identity, and every run of each test, so a fix and its retest show together.</p>
       <div className="brief-actions">
         <button className="primary" data-tour="controls-run" onClick={run} disabled={busy}>{busy ? 'Reading the controls…' : a ? 'Read it again' : 'Challenge the controls'}</button>

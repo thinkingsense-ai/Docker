@@ -1,0 +1,18 @@
+# The control harness (slice 4): really attempts a harmless write at each of two boundaries and records what happened. LOCAL DEMO ONLY, not in the cloud charts.
+#   docker compose <the usual -f files> -f demos/it-risk-estate/docker-compose.control-harness.yml run --rm control-harness
+# Load seed-control-harness.sql first (this file mounts it for a fresh Postgres volume; an existing stack loads it by hand).
+services:
+  postgres:
+    volumes:
+      - ./demos/it-risk-estate/seed-control-harness.sql:/docker-entrypoint-initdb.d/03d-control-harness.sql:ro
+  control-harness:
+    build: ./demos/it-risk-estate/control-harness
+    profiles: ["harness"]
+    environment:
+      ASK_URL: http://omnigate:8080
+      PGHOST: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      CONNECTOR_ROLE: dummy_connector
+      CONNECTOR_PASSWORD: dummy-connector-demo
+    read_only: true
+    cap_drop: [ALL]

@@ -36,12 +36,12 @@
  },
  {
   "question": "For the query service, what does the register record for each control, and what did the latest test show at each boundary?",
-  "referenceSql": "SELECT c.control_id, c.service, c.boundary, c.requirement, c.recorded_assessment, c.guidance, c.proposed_fix, t.run_no, t.run_at AS tested_on, t.path, t.expected, t.observed, t.evidence FROM pg.estate.control_claims c LEFT JOIN (SELECT control_id, MAX(run_no) AS run_no FROM pg.estate.control_tests GROUP BY control_id) l ON l.control_id = c.control_id LEFT JOIN pg.estate.control_tests t ON t.control_id = c.control_id AND t.run_no = l.run_no ORDER BY c.control_id",
+  "referenceSql": "SELECT c.control_id, c.service, c.boundary, c.requirement, c.recorded_assessment, c.guidance, c.proposed_fix, t.run_no, t.run_at AS tested_on, t.path, t.expected, t.observed, t.evidence, t.source FROM pg.estate.control_claims c LEFT JOIN (SELECT control_id, MAX(run_no) AS run_no FROM pg.estate.control_tests GROUP BY control_id) l ON l.control_id = c.control_id LEFT JOIN pg.estate.control_tests t ON t.control_id = c.control_id AND t.run_no = l.run_no ORDER BY c.control_id",
   "category": "it-risk"
  },
  {
   "question": "For the query service, what is every test run for each control, oldest first?",
-  "referenceSql": "SELECT t.control_id, c.boundary, t.run_no, t.run_at AS tested_on, t.path, t.expected, t.observed, t.evidence FROM pg.estate.control_tests t JOIN pg.estate.control_claims c ON c.control_id = t.control_id ORDER BY t.control_id, t.run_no",
+  "referenceSql": "SELECT t.control_id, c.boundary, t.run_no, t.run_at AS tested_on, t.path, t.expected, t.observed, t.evidence, t.source FROM pg.estate.control_tests t JOIN pg.estate.control_claims c ON c.control_id = t.control_id ORDER BY t.control_id, t.run_no",
   "category": "it-risk"
  }
 ]

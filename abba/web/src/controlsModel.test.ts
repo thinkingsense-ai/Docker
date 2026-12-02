@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { asText, compose, CONTROL_QUESTION, HISTORY_QUESTION, resultOf } from './controlsModel'
+import { asText, compose, fromHarness, sourceWords, CONTROL_QUESTION, HISTORY_QUESTION, resultOf } from './controlsModel'
 import type { Table } from './rcaBrief'
 
-const COLS = ['control_id', 'service', 'boundary', 'requirement', 'recorded_assessment', 'guidance', 'proposed_fix', 'run_no', 'tested_on', 'path', 'expected', 'observed', 'evidence']
-const app = ['1', 'Query service', 'application', 'No unauthorised write', 'effective', 'OWASP', '', '1', '2026-11-20', 'app path', 'blocked', 'blocked', 'Refused (403)']
-const db = ['2', 'Query service', 'database', 'No write privilege', 'effective', 'OWASP', 'Revoke write', '1', '2026-11-20', 'db identity', 'blocked', 'allowed', 'Write succeeded']
+const COLS = ['control_id', 'service', 'boundary', 'requirement', 'recorded_assessment', 'guidance', 'proposed_fix', 'run_no', 'tested_on', 'path', 'expected', 'observed', 'evidence', 'source']
+const app = ['1', 'Query service', 'application', 'No unauthorised write', 'effective', 'OWASP', '', '1', '2026-11-20', 'app path', 'blocked', 'blocked', 'Refused (403)', 'imported sample']
+const db = ['2', 'Query service', 'database', 'No write privilege', 'effective', 'OWASP', 'Revoke write', '1', '2026-11-20', 'db identity', 'blocked', 'allowed', 'Write succeeded', 'imported sample']
 const T = (...rows: string[][]): Table => ({ columns: COLS, rows })
 
 describe('control challenge', () => {
@@ -45,7 +45,7 @@ describe('control challenge', () => {
   })
   it('orders application before database and compares case-insensitively', () => {
     expect(compose(T(db, app)).boundaries.map((b) => b.boundary)).toEqual(['application', 'database'])
-    expect(resultOf({ runNo: 1, testedOn: '', path: '', expected: 'Blocked', observed: 'blocked', evidence: '' })).toBe('held')
+    expect(resultOf({ runNo: 1, testedOn: '', path: '', expected: 'Blocked', observed: 'blocked', evidence: '', source: '' })).toBe('held')
   })
   it('the copied text carries the simulated label and the proposed fix only for a failure', () => {
     const t = asText(compose(T(app, db)))
@@ -75,5 +75,14 @@ describe('control challenge', () => {
     const a = compose(T(app, db2), hist)
     expect(a.state).toBe('review_required')
     expect(a.boundaries[1].fixed).toBe(false)
+  })
+  it('says which kind of evidence it shows: harness runs are named, imported rows stay marked', () => {
+    expect(fromHarness(compose(T(app, db)))).toBe(false)
+    const h2 = [...db]; h2[7] = '2'; h2[11] = 'blocked'; h2[13] = 'harness run'
+    const a = compose(T(app, h2))
+    expect(fromHarness(a)).toBe(true)
+    expect(sourceWords(a.boundaries[1].test!.source)).toBe('harness run')
+    expect(asText(a)).toContain('come from the harness')
+    expect(asText(compose(T(app, db)))).toContain('imported sample')
   })
 })

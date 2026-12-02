@@ -143,9 +143,10 @@ CREATE TABLE estate.control_tests (
   expected    VARCHAR(20)  NOT NULL CHECK (expected IN ('blocked','allowed')),
   observed    VARCHAR(20)  NOT NULL CHECK (observed IN ('blocked','allowed')),
   evidence    VARCHAR(200) NOT NULL,
+  source      VARCHAR(20)  NOT NULL DEFAULT 'imported sample' CHECK (source IN ('imported sample','harness run')),
   UNIQUE (control_id, run_no)
 );
-COMMENT ON TABLE  estate.control_tests IS 'SIMULATED: imported results of a harmless write attempted at one boundary. The product does not run these tests; the rows stand in for a test service. A result is what was observed, whichever way it fell. Invented values.';
+COMMENT ON TABLE  estate.control_tests IS 'Results of a harmless write attempted at one boundary. source = imported sample: an invented row standing in for a test service. source = harness run: written by demos/it-risk-estate/control-harness after it really attempted the write. A result is what was observed, whichever way it fell.';
 COMMENT ON COLUMN estate.control_tests.path IS 'The request path the test used: the real application user path, or the database identity directly.';
 
 CREATE TABLE estate.recovery_tests (
