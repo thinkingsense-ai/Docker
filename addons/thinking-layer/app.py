@@ -10,7 +10,7 @@ The layer logs no question text and no file content."""
 import json, mimetypes, os, re, secrets, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, quote
-import adapters, audit, catalogue, decisions, tools, uploads
+import adapters, audit, cases, catalogue, decisions, tools, uploads
 from evidence import Evidence
 from upstream import Upstream, Unauthorized
 
@@ -183,6 +183,8 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/conversations/get": return self.passthrough("/app/conversations/get?id=" + quote((q.get("id") or [""])[0], safe=""))
             if u.path == "/preferences": return self.preferences(None)
             if u.path == "/adapters": return self.list_adapters()
+            if u.path == "/cases": return self.cases_list()
+            if u.path.startswith("/cases/"): return self.case_get(u.path[7:])
             if u.path == "/workflows/definitions": return self.wf("GET", "/app/workflows/definitions")
             if u.path == "/workflows/queue": return self.wf("GET", "/app/workflows/queue")
             if u.path.startswith("/workflows/"): return self.wf_run(u.path[11:], "GET")
@@ -625,6 +627,38 @@ class H(BaseHTTPRequestHandler):
         try: q = self._text(body, "question", 4000, True); sql = self._text(body, "sql", 20000, True)
         except ValueError as e: return self.err(400, "bad_request", str(e))
         self._post_simple("/app/questions/save-as-reusable", {"question": q, "sql": sql}, None)
+
+    CASE_ID = __import__("re").compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+    def agents_json(self, path, s, t):
+        """One read of the Server's agents routes as the signed-in person. The Server decides who may see what (the owner, a member of the case, or a person who may approve);
+        the layer only reshapes a refusal. Returns (code, body) or None after answering the error itself."""
+        try: code, d = SERVER.json("GET", path, s.cookie)
+        except Unauthorized: self.lost(t); return None
+        except OSError: self.err(502, "server_unreachable", "The OmniGate Server could not be reached."); return None
+        if code == 404 and not (isinstance(d, dict) and d.get("error")):
+            self.err(404, "agents_off", "Agents are off on this Server, or this version has none."); return None
+        if code >= 400:
+            self.err(code, (d or {}).get("code") or "server_error", str((d or {}).get("error") or "The Server refused the request (HTTP %d)." % code)); return None
+        return code, d
+
+    def cases_list(self):
+        t, s = self.need_session()
+        if not s: return
+        r = self.agents_json("/app/agents/cases", s, t)
+        if r: self.send(200, {"cases": [cases.list_item(c) for c in r[1].get("cases", [])]})
+
+    def case_get(self, cid):
+        if not self.CASE_ID.match(cid): return self.err(404, "unknown_case", "No such case.")
+        t, s = self.need_session()
+        if not s: return
+        v = self.agents_json("/app/agents/cases/view?id=" + quote(cid, safe=""), s, t)
+        if not v: return
+        sw = self.agents_json("/app/agents/swarms", s, t)
+        swarm = cases.swarm_of(v[1], (sw[1].get("swarms") if sw else []) or [])
+        c = cases.compose(v[1], swarm, None)
+        # Our read-only rules check, advice only: the Server cannot hold a rules step yet. It is asked after the page can say what it is asking about.
+        self.send(200, cases.compose(v[1], swarm, cases.ask_judge(c["case_ids"])))
 
     RUN_ID = __import__("re").compile(r"^[A-Za-z0-9_-]{1,80}$")
 

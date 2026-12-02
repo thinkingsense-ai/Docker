@@ -1,0 +1,22 @@
+# LOCAL SANDBOX ONLY (added by up.sh beside docker-compose.risk-gateway.yml). The Judge as a small read-only check the case page asks (demos/payment-workflow/judge_service.py): a case in, pass or
+# block and the rules that failed out. It reads through the app's governed query path and writes nothing; it has no published port; the thinking layer and the Server (as a registered rules check) reach it with a bearer token.
+services:
+  judge:
+    build: ./demos/payment-workflow
+    # Shares the Server's network namespace: the Server only calls a plain-http rules check on its own machine (127.0.0.1:8096), and the layer reaches it as omnigate:8096.
+    network_mode: "service:omnigate"
+    command: ["python", "judge_service.py"]
+    depends_on: [omnigate]
+    restart: unless-stopped
+    environment:
+      JUDGE_TOKEN: ${JUDGE_TOKEN:?run abba/local/up.sh, which generates it}
+      ASK_URL: http://127.0.0.1:8080
+      ASK_ADMIN_TOKEN: ${ABBA_ADMIN_API_TOKEN:?run abba/local/up.sh, which generates it}
+      RCA_TABLE_PREFIX: "pg."
+      RCA_WORKSPACE: it-risk
+      SQL_SCHEMA_CONNECTORS: "treasury=pg,erp=mdb,risk=pg,security=mdb"
+  thinking-layer:
+    depends_on: [judge]
+    environment:
+      ABBA_JUDGE_URL: http://omnigate:8096
+      ABBA_JUDGE_TOKEN: ${JUDGE_TOKEN:?run abba/local/up.sh}

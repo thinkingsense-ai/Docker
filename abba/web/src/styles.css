@@ -310,3 +310,30 @@ a.button { display: inline-block; border: 1px solid var(--edge); border-radius: 
 .chain-steps li.done .mark { background: var(--ok); color: #fff } .chain-steps li.next .mark { background: var(--fill); color: var(--accent-ink) } .chain-steps li.next { font-weight: 600 }
 .working .small { color: var(--warn) }
 .general { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 8px 0 } .general .muted { color: var(--warn) } .general button.link { color: var(--warn); text-decoration: underline }
+/* Cases: the case page (specification, the surface). Tones reuse the palette's own tokens; nothing here is a new colour. */
+.caselist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.casecard { width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 6px }
+.casecard:hover { border-color: var(--accent) } .casecard .t { font-weight: 600 } .casecard .meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.pill { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: .78rem; font-weight: 600; border: 1px solid var(--edge); background: var(--chip) }
+.pill.tone-now, .grade.tone-now { background: var(--accent-tint); border-color: var(--accent); color: var(--accent) } .pill.tone-ok, .grade.tone-ok { background: var(--tint, var(--chip)); color: var(--ok) }
+.grade.tone-bad { color: var(--bad); border-color: var(--bad) }
+.casepage { display: grid; gap: 12px } .casepage p { margin: 0 } .casehead h2 { margin: 0 0 6px } .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.runline { padding: .4rem .7rem; border-radius: 8px; background: var(--chip) } .runline.tone-bad { background: var(--warn-bg); color: var(--warn) }
+.rail { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px }
+.rstep { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px; text-align: center; display: grid; gap: 2px; align-content: start; min-width: 0 }
+.rname { font-weight: 600; font-size: .86rem; overflow-wrap: anywhere } .rtype { font-size: .72rem; color: var(--muted) } .rstate { font-size: .74rem; font-weight: 600 }
+.rarrow { position: absolute; right: -9px; top: 38%; color: var(--edge); font-size: 1rem; z-index: 1 }
+.rstep.tone-now { border: 2px solid var(--accent); background: var(--accent-tint) } .rstep.tone-ok .rstate { color: var(--ok) } .rstep.tone-bad { border-color: var(--bad) } .rstep.tone-bad .rstate { color: var(--bad) }
+.rstep.tone-warn { background: var(--warn-bg); border-color: var(--warn) } .rstep.tone-warn .rstate { color: var(--warn) } .rstep.tone-quiet { opacity: .8 }
+.lenses { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 6px }
+.lens { background: var(--chip); border: 1px solid var(--edge); border-radius: 8px; padding: .3rem .8rem } .lens.on { background: var(--accent-tint); border-color: var(--accent); font-weight: 700 }
+.lens.later { border-style: dashed; background: none; color: var(--muted); cursor: not-allowed }
+.lensbody { display: grid; gap: 10px; min-height: 120px } .lensbody h3 { margin: 6px 0 0; font-size: .95rem }
+.findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px } .finding { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px }
+.finding.tone-bad { border-color: var(--bad) } .fhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.judgeline { padding: .35rem .7rem; border-radius: 8px; background: var(--chip) } .judgeline.tone-bad { background: var(--warn-bg); color: var(--warn) } .judgeline.tone-ok { color: var(--ok) }
+.rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px } .rules li { display: grid; grid-template-columns: 3rem 1fr; gap: 8px } .rules .mark { font-weight: 700 } .rules li.ok .mark { color: var(--ok) } .rules li.bad .mark { color: var(--bad) }
+.recordlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px } .recordlist li { display: grid; grid-template-columns: 2rem 4.5rem 1fr auto; gap: 8px; align-items: baseline; border-bottom: 1px solid var(--line); padding: 4px 0 }
+.recordlist .seq { color: var(--muted) } .recordlist .rk { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted) } .recordlist .rt { overflow-wrap: anywhere }
+.decisionbar { background: var(--accent-tint); border: 2px solid var(--accent); border-radius: 10px; padding: 10px 14px; display: grid; gap: 6px } .decisionbar h3 { margin: 0; font-size: .95rem } .decisionbar ul { margin: 0; padding-left: 1.1rem }
+@media (max-width: 760px) { .rail { grid-template-columns: 1fr } .rarrow { display: none } .recordlist li { grid-template-columns: 2rem 1fr } .recordlist .rk, .recordlist .muted { display: none } }

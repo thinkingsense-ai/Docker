@@ -10,6 +10,7 @@ import Brief from './Brief'
 import { BRIEF_PACK } from './rcaBrief'
 import Sources from './Sources'
 import Watch from './Watch'
+import Cases from './Cases'
 import Exposure, { type ExposureAnswers } from './Exposure'
 import Priorities from './Priorities'
 import Clocks, { type ClockAnswers } from './Clocks'
@@ -216,6 +217,7 @@ export default function App() {
           : <p className="empty">Problem records are in the IT risk Workspace. Choose it from the Workspace menu at the top right.</p>)}
         {shown === 'approvals' && <Queue me={user} onSignedOut={() => expired()} onCount={setWaiting} />}
         {shown === 'watch' && <Watch table={watch} sources={sources} onLoaded={setWatch} onSources={setSources} onBrief={() => go('briefs')} onAsk={(q) => { go('ask'); setConvId(null); setTurns([]); void send(q) }} onSignedOut={() => expired()} />}
+        {shown === 'cases' && <Cases onSignedOut={() => expired()} />}
         {shown === 'audit' && <Audit onSignedOut={() => expired()} />}
         {shown === 'clocks' && (pack === BRIEF_PACK
           ? <Clocks me={user ?? ''} canStart={grants.canStart} defs={defs} answers={clocks} onAnswers={setClocks} onSignedOut={() => expired()} />

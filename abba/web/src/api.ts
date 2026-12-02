@@ -56,6 +56,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 }
 
 import type { Decisions, Definition, Run } from './workflow'
+import type { CaseItem, CaseView } from './caseModel'
 
 export const api = {
   login: (username: string, password: string) => call<{ username: string }>('POST', '/login', { username, password }),
@@ -80,6 +81,8 @@ export const api = {
   startWorkflow: (definition: string, key: string) => call<{ created: boolean; run: Run }>('POST', '/workflows/start', { definition, key }),
   approveWorkflow: (id: string, payloadHash: string) => call<{ run: Run }>('POST', '/workflows/' + encodeURIComponent(id) + '/approve', { payloadHash }),
   rejectWorkflow: (id: string, reason: string) => call<{ run: Run }>('POST', '/workflows/' + encodeURIComponent(id) + '/reject', { reason }),
+  cases: () => call<{ cases: CaseItem[] }>('GET', '/cases'),
+  case: (id: string) => call<CaseView>('GET', '/cases/' + encodeURIComponent(id)),
   auditRecords: (f: AuditFilters) => call<AuditView>('GET', '/audit/records?' + auditQuery(f)),
   decisions: (runId: string) => call<Decisions>('GET', '/decisions?runId=' + encodeURIComponent(runId)),
   feedback: (b: { queryId: string; vote: 'UP' | 'DOWN'; category?: string; reason?: string; note?: string; question?: string; answer?: string }) => call<{ success: boolean }>('POST', '/feedback', b),

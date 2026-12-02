@@ -48,3 +48,20 @@ With the layer's `ABBA_DEMO_TOUR=on` (the sandbox's `docker-compose.risk-gateway
 - A step whose button is not there (already done in this sandbox) is marked Skipped and play goes on (the end says how many). A step that errors or whose result does not arrive in time is marked "Needs a look" and **play pauses** with Retry, Skip and Stop, because later steps depend on it. The sign-in page names the demo people when the tour is on.
 - Local sandbox only. Never set `ABBA_DEMO_TOUR` on a real deployment: it lets anyone who can reach the layer sign in as those people.
 - Answers come from the real Server. With the local CPU model each step can take up to a minute, and the whole demo some ten to twenty minutes.
+
+## The case page on the v0.10.27 swarm (slice 1)
+
+The **Cases** screen shows each case the Server's agents work, as eight steps in the order they hand over, with the findings, our read-only rules check (the Judge, as advice) and the Server's own timeline.
+It needs the commercial override (agents run beyond one in shadow only on the commercial edition) and the local model. The case read model is `addons/thinking-layer/cases.py`; the Judge is `demos/payment-workflow/judge_service.py`.
+
+```bash
+python3 abba/local/swarm-case.py setup     # alice's IT-risk swarm from the Server's template, our goals, a rows trigger on rca.candidates, all four in shadow
+python3 abba/local/swarm-case.py raise 100 # a new row in rca.candidates: the watcher wakes, hands to the investigator, and so on
+python3 abba/local/swarm-case.py watch     # runs and cases as they stand;  close  ends alice's open cases so the next event opens a new one
+```
+
+What to know:
+- **Memory.** The local 4B model needs about 4 GB and Docker Desktop here has about 8 GB. Stop the fast-assistant container (`smollm3-model`) and do not build images while the model runs: a build OOM-killed the model twice, and the agents then fail with "the model could not be reached".
+- **Speed.** One data question on the local CPU model takes a minute or more, and the Server caps a run at 240 seconds of work. `swarm-case.py` gives each agent that, tells the investigator to ask at most two questions, and takes the data tool from the watcher. A chain takes several minutes.
+- **The swarm's cooldown works.** A second event on the same case within ten minutes is not handed to the same teammate again; the page shows "hand-off refused".
+- Nothing is sent anywhere: the write target is a simulated ITSM, and a proposal only renders its request.
