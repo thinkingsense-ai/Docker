@@ -6,7 +6,7 @@
 -- one row per item or message (the latest state), with the topic, partition and offset of the last event. replay/ holds the events that arrive after start-up.
 
 CREATE SCHEMA IF NOT EXISTS estate;
-DROP TABLE IF EXISTS estate.control_tests, estate.control_claims, estate.observed_components, estate.slack_messages, estate.sharepoint_items, estate.recovery_tests, estate.dependencies, estate.changes, estate.patches, estate.buckets,
+DROP TABLE IF EXISTS estate.agent_permissions, estate.code_assets, estate.control_tests, estate.control_claims, estate.observed_components, estate.slack_messages, estate.sharepoint_items, estate.recovery_tests, estate.dependencies, estate.changes, estate.patches, estate.buckets,
   estate.access_paths, estate.scenario_technology, estate.systems CASCADE;
 
 CREATE TABLE estate.systems (
@@ -312,3 +312,52 @@ INSERT INTO estate.slack_messages VALUES
 ALTER TABLE estate.systems ADD COLUMN internet_facing BOOLEAN NOT NULL DEFAULT FALSE;
 COMMENT ON COLUMN estate.systems.internet_facing IS 'Whether the system can be reached from the internet. Invented values. A real estate would take it from the CMDB or an external attack-surface scan.';
 UPDATE estate.systems SET internet_facing = TRUE WHERE system_id IN (8, 10);
+
+
+-- UC6 (code and agentic behaviour): what engineering found by READING the code and configuration, and what each AI agent is permitted to do. SIMULATED for the invented firm: no real repository was scanned.
+-- A finding here is a located reading (file and line), not a test result: nothing was run. Days are stored as of 2026-11-20.
+CREATE TABLE estate.code_assets (
+  asset_id    INT PRIMARY KEY,
+  system_id   INT NOT NULL REFERENCES estate.systems(system_id),
+  repo        VARCHAR(80) NOT NULL,
+  path        VARCHAR(160) NOT NULL,
+  kind        VARCHAR(20) NOT NULL CHECK (kind IN ('code','config','pipeline')),
+  owner_team  VARCHAR(60) NOT NULL,
+  last_change_days INT NOT NULL,
+  line_no     INT,
+  finding     VARCHAR(240) NOT NULL DEFAULT '',
+  finding_kind VARCHAR(40) NOT NULL DEFAULT ''
+);
+COMMENT ON TABLE  estate.code_assets IS 'SIMULATED map of the code and configuration behind each system. finding is what a reader noticed at line_no; an empty finding means the file is mapped but nothing was noted. Nothing was executed.';
+COMMENT ON COLUMN estate.code_assets.finding_kind IS 'One of: retry, credential, input, dependency, permission, or empty.';
+INSERT INTO estate.code_assets VALUES
+ (1, 1, 'payments/gateway', 'config/retry.yaml',               'config',   'Payments Engineering', 41, 12, 'Retries a failed settlement call with no upper limit and no back-off.', 'retry'),
+ (2, 1, 'payments/gateway', 'src/settle/client.py',            'code',     'Payments Engineering', 41, 88, 'Calls vendor library libsettle 3.2 with its timeout left at the default.', 'dependency'),
+ (3, 1, 'payments/gateway', 'src/settle/ledger_post.py',       'code',     'Payments Engineering', 130, NULL, '', ''),
+ (4, 2, 'payments/gateway', 'config/failover.yaml',            'config',   'Payments Engineering', 26, 7,  'Failover replicator credential is stored in the file, not read from the vault.', 'credential'),
+ (5, 3, 'platform/identity', 'ansible/dc_update.yml',           'pipeline', 'Platform Operations',  8,  NULL, '', ''),
+ (6, 5, 'platform/backoffice', 'deploy/app_config.ini',        'config',   'Platform Operations',  4,  19, 'Debug logging is switched on and writes request bodies to a shared folder.', 'input'),
+ (7, 7, 'data/core-ledger', 'sql/grants.sql',                  'code',     'Data Platform',        210, 54, 'An operator role has write access to the ledger tables it only needs to read.', 'permission'),
+ (8, 8, 'digital/portal',   'src/auth/session.js',             'code',     'Digital Channels',     17, 133, 'A session token is sent in the page address, which is stored in access logs.', 'credential'),
+ (9, 8, 'digital/portal',   'src/api/transfer.js',             'code',     'Digital Channels',     17, 60, 'Reads the amount field without checking its length or type.', 'input'),
+ (10, 8, 'digital/portal',  'pipeline/release.yml',            'pipeline', 'Digital Channels',     17, NULL, '', '');
+
+CREATE TABLE estate.agent_permissions (
+  permission_id INT PRIMARY KEY,
+  agent       VARCHAR(80) NOT NULL,
+  system_id   INT NOT NULL REFERENCES estate.systems(system_id),
+  tool        VARCHAR(80) NOT NULL,
+  access      VARCHAR(10) NOT NULL CHECK (access IN ('read','write')),
+  approval_required BOOLEAN NOT NULL,
+  owner_team  VARCHAR(60) NOT NULL,
+  days_since_review INT NOT NULL,
+  reads_outside_text BOOLEAN NOT NULL DEFAULT FALSE
+);
+COMMENT ON TABLE estate.agent_permissions IS 'SIMULATED permission model of the AI agents in the invented firm: one row per agent, system and tool. approval_required says whether a person must approve before the tool changes anything. reads_outside_text says the agent reads text that came from outside the company.';
+INSERT INTO estate.agent_permissions VALUES
+ (1, 'Payment exception agent', 1, 'Release a held payment',      'write', TRUE,  'Payments Engineering', 40,  FALSE),
+ (2, 'Payment exception agent', 7, 'Query settled payments',      'read',  FALSE, 'Payments Engineering', 40,  FALSE),
+ (3, 'Runbook agent',           5, 'Restart an application service', 'write', FALSE, 'Platform Operations', 255, FALSE),
+ (4, 'Runbook agent',           3, 'Read directory health',        'read',  FALSE, 'Platform Operations', 255, FALSE),
+ (5, 'Ticket triage agent',     8, 'Read customer-reported errors','read',  FALSE, 'Digital Channels',     60,  TRUE),
+ (6, 'Ticket triage agent',     8, 'Post a reply on a ticket',     'write', FALSE, 'Digital Channels',     60,  TRUE);

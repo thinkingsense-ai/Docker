@@ -48,5 +48,15 @@
   "question": "Which systems do other systems depend on, and how well is each one's recovery evidenced?",
   "referenceSql": "SELECT d.system_id AS dependency_id, a.name AS dependency, a.business_criticality AS dependency_tier, a.owned_by AS dependency_owner, d.dependent_id, b.name AS dependent, b.business_criticality AS dependent_tier, b.owned_by AS dependent_owner, d.how, r.test_kind, r.result AS recovery_result, r.rto_target_minutes, r.rto_actual_minutes, r.days_since_test FROM pg.estate.dependencies d JOIN pg.estate.systems a ON a.system_id = d.system_id JOIN pg.estate.systems b ON b.system_id = d.dependent_id LEFT JOIN pg.estate.recovery_tests r ON r.system_id = d.system_id ORDER BY d.system_id, d.dependent_id",
   "category": "it-risk"
+ },
+ {
+  "question": "Where in the code and configuration are the open findings, and who owns each file?",
+  "referenceSql": "SELECT c.asset_id, s.name AS system, s.business_criticality AS tier, c.repo, c.path, c.kind, c.line_no, c.finding_kind, c.finding, c.owner_team, c.last_change_days FROM pg.estate.code_assets c JOIN pg.estate.systems s ON s.system_id = c.system_id ORDER BY s.business_criticality, c.system_id, c.asset_id",
+  "category": "it-risk"
+ },
+ {
+  "question": "What can each AI agent do, and which of its actions need no approval?",
+  "referenceSql": "SELECT p.permission_id, p.agent, s.name AS system, s.business_criticality AS tier, p.tool, p.access, p.approval_required, p.owner_team, p.days_since_review, p.reads_outside_text FROM pg.estate.agent_permissions p JOIN pg.estate.systems s ON s.system_id = p.system_id ORDER BY p.agent, p.permission_id",
+  "category": "it-risk"
  }
 ]

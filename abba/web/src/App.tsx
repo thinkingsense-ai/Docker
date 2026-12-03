@@ -19,6 +19,7 @@ import Exposure, { type ExposureAnswers } from './Exposure'
 import Priorities from './Priorities'
 import Oversight from './Oversight'
 import Concentration from './Concentration'
+import CodeAgents, { type CodeAgentsAnswers } from './CodeAgents'
 import Decide from './Decide'
 import Clocks, { type ClockAnswers } from './Clocks'
 import Audit from './Audit'
@@ -50,6 +51,7 @@ export default function App() {
   const [sources, setSources] = useState<Table | null>(null)    // the feed list and its health, kept for Watch's health line and the Sources screen
   const [clocks, setClocks] = useState<ClockAnswers | null>(null)   // the incidents and notification rules, kept so switching sections does not ask again
   const [concentration, setConcentration] = useState<Table | null>(null)
+  const [codeAgents, setCodeAgents] = useState<CodeAgentsAnswers>({ code: null, agents: null })
   const [priorities, setPriorities] = useState<Table | null>(null)   // the Priorities answer, kept so switching sections does not ask again
   const [controls, setControls] = useState<ControlAnswers | null>(null)
   const [services, setServices] = useState<ServiceAnswers | null>(null)   // the three services answers, kept so switching sections does not ask again
@@ -87,7 +89,7 @@ export default function App() {
   const abort = useRef<AbortController | null>(null)
   const bottom = useRef<HTMLDivElement>(null)
 
-  const leave = useCallback(() => { setUser(null); setTurns([]); setConvId(null); setFile(null); setView('watch'); setWatch(null); setSources(null); setExposure(null); setServices(null); setControls(null); setPriorities(null); setConcentration(null); setClocks(null); setNavOpen(false); setWaiting(null); setDetailIdx(null) }, [])
+  const leave = useCallback(() => { setUser(null); setTurns([]); setConvId(null); setFile(null); setView('watch'); setWatch(null); setSources(null); setExposure(null); setServices(null); setControls(null); setPriorities(null); setConcentration(null); setCodeAgents({ code: null, agents: null }); setClocks(null); setNavOpen(false); setWaiting(null); setDetailIdx(null) }, [])
   const signedOut = useCallback(() => { leave(); setQ(''); setRetry(null); setNotice('') }, [leave])
   // the Server dropped the session (it restarted, or it expired): back to sign-in, saying so, with the unsent question kept in the box
   const expired = useCallback((kept?: boolean) => { if (switching.current) return; leave(); setNotice('Your session ended (the Server may have restarted). Sign in again.' + (kept === true ? ' The question you were asking is kept.' : '')) }, [leave])
@@ -176,7 +178,7 @@ export default function App() {
     switching.current = true
     try {
       await api.tourSignin(name)
-      setTurns([]); setConvId(null); setFile(null); setWatch(null); setSources(null); setExposure(null); setServices(null); setControls(null); setPriorities(null); setConcentration(null); setClocks(null); setWaiting(null); setDetailIdx(null); setStatus(null); setDefs([]); setGrants({ canStart: false, canApprove: false })
+      setTurns([]); setConvId(null); setFile(null); setWatch(null); setSources(null); setExposure(null); setServices(null); setControls(null); setPriorities(null); setConcentration(null); setCodeAgents({ code: null, agents: null }); setClocks(null); setWaiting(null); setDetailIdx(null); setStatus(null); setDefs([]); setGrants({ canStart: false, canApprove: false })
       userNow.current = name; setUser(name)
     } finally { setTimeout(() => { switching.current = false }, 1500) }
   }
@@ -246,6 +248,9 @@ export default function App() {
         {shown === 'concentration' && (pack === BRIEF_PACK
           ? <Concentration answer={concentration} onAnswer={setConcentration} onSignedOut={() => expired()} />
           : <p className="empty">Concentration is in the IT risk Workspace. Choose it from the Workspace menu at the top right.</p>)}
+        {shown === 'codeagents' && (pack === BRIEF_PACK
+          ? <CodeAgents answers={codeAgents} onAnswers={setCodeAgents} onSignedOut={() => expired()} />
+          : <p className="empty">Code and agents is in the IT risk Workspace. Choose it from the Workspace menu at the top right.</p>)}
         {shown === 'oversight' && (pack === BRIEF_PACK
           ? <Oversight answer={priorities} controls={controls} exposureLevel={exposure ? rateExposure(exposure).level : null} onAnswer={setPriorities} onSignedOut={() => expired()} />
           : <p className="empty">Oversight is in the IT risk Workspace. Choose it from the Workspace menu at the top right.</p>)}
