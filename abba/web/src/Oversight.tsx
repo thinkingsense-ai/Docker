@@ -71,6 +71,7 @@ export default function Oversight({ answer, controls, exposureLevel, onAnswer, o
                   <h3><span className="muted">{r.rank}.</span> {r.system} {r.review && <span className="grade tone-warn">Review required</span>}</h3>
                   <p className={'prio-rating l' + k}><strong>{r.rating}</strong> <span className="muted small">{r.tier ? `tier ${r.tier}` : 'tier unknown'} · {r.dependents} dependant{r.dependents === 1 ? '' : 's'} · owner: {r.owner}</span></p>
                   <p className="small">{r.recovery} {r.registered ? <>Register: <strong>{r.registered}</strong>.</> : 'Not in the register.'}</p>
+                  <p className={'small' + (r.reviewBy.overdue ? ' tone-warn' : '')}><strong>Review:</strong> {r.reviewBy.text} Owner: {r.owner}.</p>
                   <p className="small"><strong>Next:</strong> {r.next}</p>
                 </li>
               )

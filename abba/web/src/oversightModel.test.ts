@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cioText, cioView, reviewOf, reviewRequired } from './oversightModel'
+import { cioText, cioView, reviewBy, reviewOf, reviewRequired, REVIEW_DAYS } from './oversightModel'
 import { prioritise } from './priorityModel'
 
 const COLS = ['system_id', 'system', 'tier', 'owner', 'environment', 'data_class', 'internet_facing', 'dependents', 'end_of_support', 'open_patches', 'known_exploited_open', 'max_epss_open', 'untested_changes', 'days_since_test', 'recovery_result', 'credentials_wide', 'in_scenario', 'loss_event', 'registered_rating', 'registered_by', 'registered_at']
@@ -81,5 +81,33 @@ describe('control contradictions', () => {
     expect(croView(p, 'High', a(b({}))).reviews).toBe(1)
     expect(croView(p, 'High', null).unknowns.some((u) => u.label.startsWith('Control tests have not been read'))).toBe(true)
     expect(croView(p, 'High', a(b({ contradiction: false, result: 'held' }))).unknowns.some((u) => u.label.startsWith('Control tests'))).toBe(false)
+  })
+  describe('review dates', () => {
+    const hot = { ...base, system_id: 'S1', system: 'Gateway', tier: '1', internet_facing: 'true', known_exploited_open: '1', open_patches: '2', owner: 'Edge team', registered_rating: 'Medium', registered_by: 'bob' }
+    const calm = { ...base, system_id: 'S2', system: 'Wiki', tier: '3', registered_rating: 'Low' }
+    const loose = { ...base, system_id: 'S3', system: 'Portal', tier: '1', known_exploited_open: '1', open_patches: '1', internet_facing: 'true' }
+    const odd = { ...base, system_id: 'S4', system: 'Ledger', registered_rating: 'Severe' }
+    const at = (rating: string, when: string) => prioritise(table({ ...calm, registered_rating: rating, registered_at: when })).rows[0]
+    const now = Date.parse('2026-12-01T00:00:00Z')
+    it('counts from the entry date by rating, and reads a zone-less Server time as UTC', () => {
+      const r = reviewBy(at('Low', '2026-11-21 08:15:00.0'), now)
+      expect(r.date).toBe('2027-11-21'); expect(r.overdue).toBe(false); expect(r.text).toContain('Review by 2027-11-21 (365 days')
+      expect(REVIEW_DAYS.Critical).toBe(30)
+    })
+    it('says overdue once the date has passed', () => {
+      const r = reviewBy(at('Low', '2025-01-01 00:00:00.0'), now)
+      expect(r.overdue).toBe(true); expect(r.text).toContain('Review was due 2026-01-01')
+    })
+    it('is due now when the evidence contradicts the entry, and gives no date to an unregistered system or an unreadable one', () => {
+      const hotRow = prioritise(table(hot)).rows[0]
+      expect(reviewBy(hotRow, now)).toMatchObject({ date: null, overdue: true })
+      expect(reviewBy(prioritise(table(loose)).rows[0], now).text).toContain('not in the register')
+      expect(reviewBy(at('Low', 'garbage'), now).date).toBeNull()
+      expect(reviewBy(prioritise(table(odd)).rows[0], now).date).toBeNull()
+    })
+    it('appears in the CIO view rows and the copied text', () => {
+      const v = cioView(prioritise(table({ ...calm, registered_rating: 'Low', registered_at: '2026-11-21 08:15:00.0' })), 10, now)
+      expect(v.rows[0].reviewBy.date).toBe('2027-11-21'); expect(cioText(v)).toContain('Review by 2027-11-21')
+    })
   })
 })
