@@ -43,5 +43,10 @@
   "question": "For the query service, what is every test run for each control, oldest first?",
   "referenceSql": "SELECT t.control_id, c.boundary, t.run_no, t.run_at AS tested_on, t.path, t.expected, t.observed, t.evidence, t.source, t.enforcement_point, t.variation FROM pg.estate.control_tests t JOIN pg.estate.control_claims c ON c.control_id = t.control_id ORDER BY t.control_id, t.run_no",
   "category": "it-risk"
+ },
+ {
+  "question": "Which systems do other systems depend on, and how well is each one's recovery evidenced?",
+  "referenceSql": "SELECT d.system_id AS dependency_id, a.name AS dependency, a.business_criticality AS dependency_tier, a.owned_by AS dependency_owner, d.dependent_id, b.name AS dependent, b.business_criticality AS dependent_tier, b.owned_by AS dependent_owner, d.how, r.test_kind, r.result AS recovery_result, r.rto_target_minutes, r.rto_actual_minutes, r.days_since_test FROM pg.estate.dependencies d JOIN pg.estate.systems a ON a.system_id = d.system_id JOIN pg.estate.systems b ON b.system_id = d.dependent_id LEFT JOIN pg.estate.recovery_tests r ON r.system_id = d.system_id ORDER BY d.system_id, d.dependent_id",
+  "category": "it-risk"
  }
 ]
