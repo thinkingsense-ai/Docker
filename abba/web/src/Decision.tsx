@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, ApiError } from './api'
-import { actionsFor, actionTitle, approvalsLine, blockWords, bodyFor, checkLine, isOpen, payloadRows, raisedTo, statusWord, type ActionChoice, type DecisionAction, type DecisionProposal } from './decisionModel'
+import { actionsFor, actionTitle, approvalsLine, blockWords, bodyFor, checkLines, isOpen, payloadRows, raisedTo, statusWord, type ActionChoice, type DecisionAction, type DecisionProposal } from './decisionModel'
 
 const ASKS: Partial<Record<DecisionAction, string>> = {
   approve: 'A note (optional)', release: 'A note (optional)', hold: 'Why are you holding it?', 'send-back': 'What does the owner need to change?', reject: 'Why are you rejecting it?', 'require-approvals': 'Why one more? (optional)',
@@ -69,7 +69,7 @@ function ProposalCard({ p, onDone, fail, setErr, note, setNote }: { p: DecisionP
       {dry && <p className="muted small">This is a dry run. Approving records the decision and shows the request that would be sent; nothing is sent to any system.</p>}
       {(p.checks ?? []).length > 0 && (
         <ul className="rules" aria-label="What the rules checks said">
-          {(p.checks ?? []).map((c, i) => { const l = checkLine(c); return <li key={i} className={l.ok ? 'ok' : 'bad'}><span className="mark">{l.ok ? 'Pass' : 'Veto'}</span><span>{l.text}</span></li> })}
+          {checkLines(p.checks).map((l, i) => { return <li key={i} className={l.ok ? 'ok' : 'bad'}><span className="mark">{l.ok ? 'Pass' : 'Veto'}</span><span>{l.text}</span></li> })}
         </ul>
       )}
       <p className="small"><strong>{approvalsLine(p)}</strong>{(p.approvers ?? []).length > 0 && <span className="muted"> Who may approve: {(p.approvers ?? []).join(', ')}.</span>}</p>
