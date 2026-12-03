@@ -395,3 +395,17 @@ a.button { display: inline-block; border: 1px solid var(--edge); border-radius: 
 .tmhead, .tmactions, .tmreason { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .tmreason label { display: grid; gap: 4px; flex: 1 1 260px }
 .tmreason input { width: 100%; box-sizing: border-box }
+
+/* Oversight */
+.reviewbox { border: 1px solid var(--warn); border-radius: 8px; padding: 10px 12px; margin: 10px 0 }
+.reviewbox h3 { margin: 0 0 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.reviewbox ul { margin: 6px 0; padding-left: 18px }
+.qcard.needs-review { border-left: 4px solid var(--warn) }
+
+/* Phone decision: large touch targets, the buttons stay in reach */
+.decide-phone .dcard { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 8px }
+.decide-phone .dcard.vetoed { border-color: var(--bad) }
+.decide-phone .small-h { font-size: 1.05rem; margin: 8px 0 }
+.decide.big { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px }
+.decide.big button { min-height: 48px; flex: 1 1 140px; font-size: 1rem }
+@media (max-width: 760px) { .decide.big { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0; border-top: 1px solid var(--line) } }

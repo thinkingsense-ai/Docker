@@ -17,6 +17,8 @@ import type { Answers as ServiceAnswers } from './servicesModel'
 import Cases from './Cases'
 import Exposure, { type ExposureAnswers } from './Exposure'
 import Priorities from './Priorities'
+import Oversight from './Oversight'
+import Decide from './Decide'
 import Clocks, { type ClockAnswers } from './Clocks'
 import Audit from './Audit'
 import { rate as rateExposure } from './exposureModel'
@@ -238,6 +240,10 @@ export default function App() {
         {shown === 'priorities' && (pack === BRIEF_PACK
           ? <Priorities me={user ?? ''} canStart={grants.canStart} defs={defs} answer={priorities} exposureLevel={exposure ? rateExposure(exposure).level : null} onAnswer={setPriorities} onSignedOut={() => expired()} />
           : <p className="empty">Priorities is in the IT risk Workspace. Choose it from the Workspace menu at the top right.</p>)}
+        {shown === 'decide' && <Decide onSignedOut={() => expired()} />}
+        {shown === 'oversight' && (pack === BRIEF_PACK
+          ? <Oversight answer={priorities} controls={controls} exposureLevel={exposure ? rateExposure(exposure).level : null} onAnswer={setPriorities} onSignedOut={() => expired()} />
+          : <p className="empty">Oversight is in the IT risk Workspace. Choose it from the Workspace menu at the top right.</p>)}
         {shown === 'exposure' && (pack === BRIEF_PACK
           ? <Exposure answers={exposure} onAnswers={setExposure} onSignedOut={() => expired()} />
           : <p className="empty">Exposure is in the IT risk Workspace. Choose it from the Workspace menu at the top right.</p>)}
