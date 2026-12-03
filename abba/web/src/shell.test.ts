@@ -6,7 +6,7 @@ const pack = (id: string) => ({ id, title: id.toUpperCase() } as unknown as Pack
 
 describe('navigation', () => {
   it('lists Watch, Exposure, Briefs, Approvals, Sources and Ask in that order', () => {
-    expect(NAV.map((n) => n.id)).toEqual(['flow', 'inbox', 'decide', 'watch', 'cases', 'services', 'controls', 'exposure', 'priorities', 'oversight', 'concentration', 'clocks', 'briefs', 'approvals', 'audit', 'sources', 'ask'])
+    expect(NAV.map((n) => n.id)).toEqual(['flow', 'inbox', 'decide', 'watch', 'cases', 'services', 'controls', 'exposure', 'priorities', 'oversight', 'concentration', 'codeagents', 'clocks', 'briefs', 'approvals', 'audit', 'sources', 'ask'])
   })
   it('hides Approvals without the approve grant and shows it with', () => {
     expect(navFor({ canApprove: false }).map((n) => n.id)).not.toContain('approvals')
