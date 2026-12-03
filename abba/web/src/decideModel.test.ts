@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compact, openProposals, position, waitingCases, WHY_LIMIT } from './decideModel'
 import type { CaseItem } from './caseModel'
-import type { DecisionProposal } from './decisionModel'
+import { checkLines, type DecisionProposal } from './decisionModel'
 
 const item = (id: string, stage: CaseItem['stage'], at: number): CaseItem => ({ id, title: id, status: 'open', updated_at: at, opened_at: 1, agents: [], entries: 1, waiting: 0, stage })
 const prop = (o: Partial<DecisionProposal> = {}): DecisionProposal => ({ id: 'p1', status: 'pending', tool: 'write_record', reason: 'Open a problem record.', payload: { a: '1', b: '2', c: '3', d: '4' }, requiredApprovals: 2, approvedBy: ['bob'], canApprove: true, canHold: true, canSendBack: true, canReject: true, canRaiseApprovals: true, checks: [{ check: 'Judge', verdict: 'pass' }], ...o })
@@ -29,4 +29,14 @@ describe('phone decision', () => {
     expect(compact(prop({ status: 'held', canRelease: true })).primary.map((a) => a.action)).toEqual(['approve', 'release', 'send-back'])
   })
   it('the position reads one-based and never past the end', () => { expect(position(0, 3)).toBe('1 of 3'); expect(position(5, 3)).toBe('3 of 3') })
+})
+
+describe('checkLines', () => {
+  it('collapses identical checks and counts them', () => {
+    const v = { check: 'Judge', verdict: 'block', reasons: 'NSANet' }
+    const out = checkLines([v, v, v, { check: 'Judge', verdict: 'pass' }] as never)
+    expect(out).toHaveLength(2)
+    expect(out[0].text).toContain('Reported 3 times.')
+    expect(out[0].ok).toBe(false)
+  })
 })

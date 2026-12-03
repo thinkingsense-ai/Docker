@@ -1,7 +1,7 @@
 // The phone decision (spec UC7, section 6): a short list of what waits for a person, then one decision screen. Pure; no fetch.
 // It only chooses and shortens what the Server already said: the Server decides who may do what, and every refusal is its own. Full evidence and the record stay on the case page.
 import type { CaseItem } from './caseModel'
-import { actionsFor, approvalsLine, blockWords, checkLine, isOpen, payloadRows, statusWord, actionTitle, type ActionChoice, type DecisionAction, type DecisionProposal } from './decisionModel'
+import { actionsFor, approvalsLine, blockWords, checkLines, isOpen, payloadRows, statusWord, actionTitle, type ActionChoice, type DecisionAction, type DecisionProposal } from './decisionModel'
 
 export const FACT_LIMIT = 3
 export const WHY_LIMIT = 220
@@ -19,7 +19,7 @@ const PRIMARY: DecisionAction[] = ['approve', 'hold', 'release', 'send-back']
 /** One proposal as the phone shows it: the first few facts, every check (a veto is never hidden), the approvals so far, and the buttons split into the three a person usually needs and the rest. */
 export function compact(p: DecisionProposal): Compact {
   const rows = payloadRows(p.payload)
-  const checks = (p.checks ?? []).map(checkLine)
+  const checks = checkLines(p.checks)
   const acts = actionsFor(p)
   const approve = acts.find((a) => a.action === 'approve')
   return {

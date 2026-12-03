@@ -52,6 +52,13 @@ export function checkLine(c: RulesCheck): { text: string; ok: boolean } {
   return { ok, text: `${who}: ${ok ? 'passed' : (c.verdict ?? 'no verdict') === 'block' ? 'blocked it' : 'did not pass'}${bits.length ? ' (' + bits.join('; ') + ')' : ''}.` }
 }
 
+/** Every check, one line each. The Server repeats a check once per retry, so identical lines collapse into one that says how many times it was reported; a veto is never dropped. */
+export function checkLines(cs: RulesCheck[] | undefined): Array<{ text: string; ok: boolean }> {
+  const seen = new Map<string, { text: string; ok: boolean; n: number }>()
+  for (const c of cs ?? []) { const l = checkLine(c); const k = (l.ok ? 'p|' : 'v|') + l.text; const e = seen.get(k); if (e) e.n++; else seen.set(k, { ...l, n: 1 }) }
+  return [...seen.values()].map(({ text, ok, n }) => ({ ok, text: n > 1 ? `${text} Reported ${n} times.` : text }))
+}
+
 export interface ActionChoice { action: DecisionAction; label: string; reason: 'required' | 'optional' | 'none'; tone: 'primary' | 'plain' | 'danger'; enabled: boolean; why: string }
 
 /** The buttons for one proposal, in the order a person reads them. Each carries whether the Server allows it now and, when it does not, the Server's own reason in words. */

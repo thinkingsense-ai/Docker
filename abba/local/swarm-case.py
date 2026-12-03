@@ -28,7 +28,7 @@ GOALS = {
                     "that quotes a source rather than on a statement we can name?'. For jul-2026-breakout ask: 'How does the July 2026 breakout read, layer by layer?'. "
                     "For cia-odni-nov-2026 ask: 'How does the CIA and ODNI breach of November 2026 read, layer by layer?'. Report each figure with the question that gave it. "
                     "Do not state a cause as settled unless its grade says confirmed. Then hand the critic your findings to check.",
-    "critic": "When handed findings, run your claim check ONCE on at most three short sentences: the causes graded confirmed, and the ones that are not. Do not ask other questions. A cause graded stated, disputed, not named or inferred is not confirmed. If the "
+    "critic": "When handed findings, run your claim check ONCE on a single short sentence: that no cause is confirmed unless its grade says confirmed. Do not ask other questions. A cause graded stated, disputed, not named or inferred is not confirmed. If the "
               "claims hold, hand the actor a task, in two short sentences at most, to propose a problem record that says what is confirmed and what is not. If a claim the matter rests on does not hold, "
               "finish with no_action and say which.",
     "actor": "When handed checked facts about an event under review, propose a problem record that states what is confirmed, what is only stated or disputed, and which "
@@ -69,7 +69,7 @@ def judge_token():
     env = os.environ.get("JUDGE_TOKEN")
     if env:
         return env
-    for name in ("tokens.env", "swarm-judge-token"):
+    for name in ("swarm-judge-token", "tokens.env"):      # the lean launcher's file first: it is the token its Judge container was started with
         path = os.path.join(HERE, ".runtime", name)
         if os.path.exists(path):
             text = open(path).read()
@@ -102,6 +102,10 @@ def setup():
     print("approval rule for write_record:", "ok" if s == 200 else f"FAILED {s} {b}")
     # The Judge is a registered rules check (Server 0.10.28): it can veto a proposal, and it asks for the approvals the rating needs. Plain http is allowed only to this machine,
     # so the judge container shares the Server's network (abba/local/docker-compose.judge.yml).
+    # The Server keeps one entry per save, and runs every one of them on each proposal, so a repeated setup would add a copy (and a stale token) each time: drop the old Judge entries first.
+    for old in admin("GET", "/api/agents/rules-checks")[1].get("checks", []):
+        if old.get("name") == "Judge":
+            admin("POST", "/api/agents/rules-checks/remove", {"id": old["id"]})
     s, b = admin("POST", "/api/agents/rules-checks/save", {"name": "Judge", "url": "http://127.0.0.1:8096/check", "actionClasses": ["write_record"], "timeoutSeconds": 60,
                                                           "token": judge_token()})
     print("rules check (the Judge):", "ok" if s == 200 else f"FAILED {s} {b}")
