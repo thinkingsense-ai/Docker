@@ -6,7 +6,8 @@ import { RATINGS, ratingRank, type Rating } from './rating'
 import { boundaryWords, type Assessment } from './controlsModel'
 
 export interface Review { system: string; registered: string; current: Rating | null; direction: 'higher' | 'lower' | 'unreadable' | 'contradicted'; why: string; source: 'rating' | 'control' }
-export interface CioRow { rank: number; system: string; tier: number | null; owner: string; rating: Rating; triggers: string[]; dependents: number; recovery: string; registered: string | null; review: Review | null; next: string; reason: string }
+export interface ReviewBy { date: string | null; overdue: boolean; text: string }
+export interface CioRow { rank: number; system: string; tier: number | null; owner: string; rating: Rating; triggers: string[]; dependents: number; recovery: string; registered: string | null; review: Review | null; reviewBy: ReviewBy; next: string; reason: string }
 
 const asRating = (s: string): Rating | null => (RATINGS as readonly string[]).find((r) => r.toLowerCase() === s.trim().toLowerCase()) as Rating | undefined ?? null
 
@@ -38,11 +39,35 @@ function nextStep(p: Priority, review: Review | null): string {
   return 'The register agrees with the evidence.'
 }
 
+
+/** How long a register entry stands before a second-line person looks at it again, by the rating it holds. DEMO CONSTANTS, ours: the head of technology risk has not given a policy. */
+export const REVIEW_DAYS: Record<Rating, number> = { Critical: 30, High: 90, Medium: 180, Low: 365 }
+const DAY = 86_400_000
+
+/**
+ * The date a register entry is next reviewed: when it was assessed plus the interval for its rating. An entry the evidence contradicts is due now. A system with no entry has no date to count from,
+ * so it says so rather than inventing one. Pure: `now` is passed in.
+ */
+export function reviewBy(p: Priority, now: number): ReviewBy {
+  if (!p.registered) return { date: null, overdue: false, text: 'No review date: not in the register yet.' }
+  const reg = asRating(p.registered.rating)
+  if (!reg) return { date: null, overdue: false, text: 'No review date: the register holds a rating that is not one of the four values.' }
+  if (reviewOf(p)) return { date: null, overdue: true, text: 'Review now: the evidence no longer matches the entry.' }
+  const raw = p.registered.at.trim().replace(' ', 'T')
+  const at = Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(raw) ? raw : raw + 'Z')   // the Server sends a time with no zone (Server#142); read as UTC
+  if (Number.isNaN(at)) return { date: null, overdue: false, text: 'No review date: the date of the entry could not be read.' }
+  const due = new Date(at + REVIEW_DAYS[reg] * DAY)
+  const iso = due.toISOString().slice(0, 10)
+  const overdue = due.getTime() < now
+  return { date: iso, overdue, text: overdue ? `Review was due ${iso} (${REVIEW_DAYS[reg]} days after the ${reg} entry).` : `Review by ${iso} (${REVIEW_DAYS[reg]} days after the ${reg} entry).` }
+}
+
 /** The CIO view: the ranked systems, top `limit`, each with its owner, recovery state and what happens next. Order is the Priorities order. */
-export function cioView(p: Priorities, limit = 10): { rows: CioRow[]; total: number; unregisteredHigh: number; sentence: string } {
+export function cioView(p: Priorities, limit = 10, now: number = Date.now()): { rows: CioRow[]; total: number; unregisteredHigh: number; sentence: string } {
   const all = p.rows.map((r, i): CioRow => {
     const review = reviewOf(r)
-    return { rank: i + 1, system: r.system, tier: r.tier, owner: r.owner || 'owner not recorded', rating: r.rating, triggers: r.triggers.map(String), dependents: r.dependents, recovery: r.recovery, registered: r.registered?.rating ?? null, review, next: nextStep(r, review), reason: r.reason }
+    const rb = reviewBy(r, now)
+    return { rank: i + 1, system: r.system, tier: r.tier, owner: r.owner || 'owner not recorded', rating: r.rating, triggers: r.triggers.map(String), dependents: r.dependents, recovery: r.recovery, registered: r.registered?.rating ?? null, review, reviewBy: rb, next: nextStep(r, review), reason: r.reason }
   })
   const reviews = all.filter((r) => r.review).length
   const unregisteredHigh = all.filter((r) => !r.registered && ratingRank(r.rating)! >= 2).length
@@ -52,7 +77,7 @@ export function cioView(p: Priorities, limit = 10): { rows: CioRow[]; total: num
 
 export function cioText(v: ReturnType<typeof cioView>): string {
   const L = ['CIO view: what to fix first (simulated estate, invented data)', v.sentence, '']
-  for (const r of v.rows) L.push(`${r.rank}. ${r.system} [${r.rating}] owner: ${r.owner}. ${r.recovery} ${r.review ? 'REVIEW REQUIRED: ' + r.review.why : r.next}`)
+  for (const r of v.rows) L.push(`${r.rank}. ${r.system} [${r.rating}] owner: ${r.owner}. ${r.reviewBy.text} ${r.recovery} ${r.review ? 'REVIEW REQUIRED: ' + r.review.why : r.next}`)
   if (v.total > v.rows.length) L.push('', `${v.total - v.rows.length} more systems are in Priorities.`)
   return L.join('\n')
 }
