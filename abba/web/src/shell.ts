@@ -2,7 +2,7 @@
 import type { Pack } from './api'
 import { BRIEF_PACK } from './rcaBrief'
 
-export type View = 'flow' | 'inbox' | 'decide' | 'watch' | 'cases' | 'services' | 'controls' | 'exposure' | 'priorities' | 'oversight' | 'clocks' | 'audit' | 'briefs' | 'approvals' | 'sources' | 'ask'
+export type View = 'flow' | 'inbox' | 'decide' | 'watch' | 'cases' | 'services' | 'controls' | 'exposure' | 'priorities' | 'oversight' | 'concentration' | 'clocks' | 'audit' | 'briefs' | 'approvals' | 'sources' | 'ask'
 
 export interface NavItem { id: View; label: string; hint: string; built: boolean }
 
@@ -18,6 +18,7 @@ export const NAV: NavItem[] = [
   { id: 'exposure', label: 'Exposure', hint: 'Could this happen to our systems', built: true },
   { id: 'priorities', label: 'Priorities', hint: 'Which systems to fix first', built: true },
   { id: 'oversight', label: 'Oversight', hint: 'CIO view, and register entries that need review', built: true },
+  { id: 'concentration', label: 'Concentration', hint: 'Where one failure reaches several services', built: true },
   { id: 'clocks', label: 'Notifications', hint: 'Regulator clocks after a major incident', built: true },
   { id: 'briefs', label: 'Problem records', hint: 'Root-cause problem records and their approval', built: true },
   { id: 'approvals', label: 'Approvals', hint: 'Problem records waiting for you', built: true },
