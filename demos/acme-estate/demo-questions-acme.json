@@ -1,0 +1,22 @@
+[
+ {
+  "question": "What does the ACME model hold?",
+  "referenceSql": "SELECT m.model_version, m.loaded_on, (SELECT COUNT(*) FROM pg.acme.services) AS business_services, (SELECT COUNT(*) FROM pg.acme.services WHERE important) AS important_services, (SELECT COUNT(*) FROM pg.acme.applications) AS applications, (SELECT COUNT(*) FROM pg.acme.control_tests) AS control_test_results, (SELECT COUNT(*) FROM pg.acme.source_systems) AS source_systems, (SELECT COUNT(*) FROM pg.acme.third_parties) AS third_parties FROM pg.acme.model_info m",
+  "category": "it-risk"
+ },
+ {
+  "question": "Which ACME business services run a software component affected by an open exploited flaw?",
+  "referenceSql": "SELECT s.service_id, s.name AS service, s.business_line, s.important, a.name AS application, a.internet_facing, c.package, ac.version, f.fixed_version, f.flaw_id FROM pg.advisory.flaws f JOIN pg.acme.components c ON c.package = f.package JOIN pg.acme.application_components ac ON ac.component_id = c.component_id AND ac.version_key >= f.introduced_version_key AND ac.version_key < f.fixed_version_key JOIN pg.acme.applications a ON a.app_id = ac.app_id JOIN pg.acme.service_applications sa ON sa.app_id = a.app_id JOIN pg.acme.services s ON s.service_id = sa.service_id WHERE f.status = 'open' AND f.exploited ORDER BY s.important DESC, s.service_id",
+  "category": "it-risk"
+ },
+ {
+  "question": "Which important ACME business services run a component affected by an open exploited flaw and missed a patch window in the last 90 days?",
+  "referenceSql": "SELECT s.service_id, s.name AS service, s.business_line, a.name AS application, a.internet_facing, c.package, ac.version, f.fixed_version, r.title AS owner_role, COUNT(t.test_id) AS missed_patch_windows, MAX(t.tested_on) AS last_missed FROM pg.advisory.flaws f JOIN pg.acme.components c ON c.package = f.package JOIN pg.acme.application_components ac ON ac.component_id = c.component_id AND ac.version_key >= f.introduced_version_key AND ac.version_key < f.fixed_version_key JOIN pg.acme.applications a ON a.app_id = ac.app_id JOIN pg.acme.service_applications sa ON sa.app_id = a.app_id JOIN pg.acme.services s ON s.service_id = sa.service_id JOIN pg.acme.roles r ON r.role_id = s.owner_role JOIN pg.acme.control_tests t ON t.service_id = s.service_id AND t.control_id = 'CTL-2' AND t.result = 'fail' AND t.tested_on >= CURRENT_DATE - INTERVAL '90' DAY WHERE f.status = 'open' AND f.exploited AND s.important GROUP BY s.service_id, s.name, s.business_line, a.name, a.internet_facing, c.package, ac.version, f.fixed_version, r.title ORDER BY missed_patch_windows DESC, s.service_id",
+  "category": "it-risk"
+ },
+ {
+  "question": "Which important ACME business services depend on a third party in an open outage, directly or through another vendor, and when was their failover last tested?",
+  "referenceSql": "SELECT s.service_id, s.name AS service, s.business_line, s.impact_tolerance_hours, h.third_party, h.path, h.region, MAX(ft.tested_on) AS failover_last_tested FROM (SELECT st.service_id, tp.name AS third_party, 'direct' AS path, o.region FROM pg.advisory.outages o JOIN pg.acme.service_third_parties st ON st.third_party_id = o.third_party_id AND st.region = o.region JOIN pg.acme.third_parties tp ON tp.third_party_id = o.third_party_id WHERE o.status = 'open' UNION SELECT st.service_id, tp.name AS third_party, 'through another vendor' AS path, o.region FROM pg.advisory.outages o JOIN pg.acme.third_party_dependencies d ON d.depends_on_id = o.third_party_id AND d.region = o.region JOIN pg.acme.service_third_parties st ON st.third_party_id = d.third_party_id AND st.region = d.region JOIN pg.acme.third_parties tp ON tp.third_party_id = d.third_party_id WHERE o.status = 'open') h JOIN pg.acme.services s ON s.service_id = h.service_id LEFT JOIN pg.acme.failover_tests ft ON ft.service_id = s.service_id WHERE s.important GROUP BY s.service_id, s.name, s.business_line, s.impact_tolerance_hours, h.third_party, h.path, h.region ORDER BY failover_last_tested NULLS FIRST, s.service_id",
+  "category": "it-risk"
+ }
+]
