@@ -15,10 +15,12 @@ F=(-f docker-compose.yml -f demos/all-packs/docker-compose.packs.yml -f addons/t
 # The live feed (addons/feed-adapter) reads public news feeds from the internet, so it is OFF unless ABBA_FEED=on: it fills Watch with candidates and Sources with health.
 [ "${ABBA_FEED:-off}" = "on" ] && F+=(-f addons/feed-adapter/docker-compose.feed.yml)
 # The Daily Threat Advisory lives in the private repo sgoil2019/ThinkingSenseApps. When a checkout is found (ABBA_APPS_DIR, default ../ThinkingSenseApps next to
-# this checkout), its ACME estate model (schemas acme and advisory) and standing questions join the sandbox. Without it nothing changes.
+# this checkout), its data (schemas acme and advisory) and standing questions join the sandbox. Its feed reader reads public feeds from the internet, so it is OFF unless
+# ADVISORY_FEEDS=on. Without a checkout nothing changes.
 ABBA_APPS_DIR=${ABBA_APPS_DIR:-$(cd "$ROOT/.." && pwd)/ThinkingSenseApps}; ACME_QUESTIONS=""
-if [ -f "$ABBA_APPS_DIR/advisory/acme-estate/docker-compose.acme.yml" ]; then
-  export ABBA_APPS_DIR; F+=(-f "$ABBA_APPS_DIR/advisory/acme-estate/docker-compose.acme.yml"); ACME_QUESTIONS="$ABBA_APPS_DIR/advisory/acme-estate/demo-questions-acme.json"
+if [ -f "$ABBA_APPS_DIR/advisory/docker-compose.advisory.yml" ]; then
+  export ABBA_APPS_DIR; F+=(-f "$ABBA_APPS_DIR/advisory/docker-compose.advisory.yml"); ACME_QUESTIONS="$ABBA_APPS_DIR/advisory/acme-estate/demo-questions-acme.json"
+  [ "${ADVISORY_FEEDS:-off}" = "on" ] && F+=(-f "$ABBA_APPS_DIR/advisory/feeds/docker-compose.feeds.yml")
 fi
 export ACME_QUESTIONS
 # The optional estate event replay (demos/it-risk-estate/docker-compose.estate-replay.yml) is not started here: it changes the third exposure answer on purpose.
