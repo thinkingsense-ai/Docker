@@ -14,11 +14,22 @@ F=(-f docker-compose.yml -f demos/all-packs/docker-compose.packs.yml -f addons/t
 # The IT-risk root-cause case (demos/it-risk-rca) and the simulated exposure estate (demos/it-risk-estate) and the register vocabulary (demos/it-risk-register): their questions join the all-packs ones in one file for the question seeder.
 # The live feed (addons/feed-adapter) reads public news feeds from the internet, so it is OFF unless ABBA_FEED=on: it fills Watch with candidates and Sources with health.
 [ "${ABBA_FEED:-off}" = "on" ] && F+=(-f addons/feed-adapter/docker-compose.feed.yml)
+# The Daily Threat Advisory lives in the private repo sgoil2019/ThinkingSenseApps. When a checkout is found (ABBA_APPS_DIR, default ../ThinkingSenseApps next to
+# this checkout), its data (schemas acme and advisory) and standing questions join the sandbox. Its feed reader reads public feeds from the internet, so it is OFF unless
+# ADVISORY_FEEDS=on. Without a checkout nothing changes.
+ABBA_APPS_DIR=${ABBA_APPS_DIR:-$(cd "$ROOT/.." && pwd)/ThinkingSenseApps}; ACME_QUESTIONS=""
+if [ -f "$ABBA_APPS_DIR/advisory/docker-compose.advisory.yml" ]; then
+  export ABBA_APPS_DIR; F+=(-f "$ABBA_APPS_DIR/advisory/docker-compose.advisory.yml"); ACME_QUESTIONS="$ABBA_APPS_DIR/advisory/acme-estate/demo-questions-acme.json"
+  [ "${ADVISORY_FEEDS:-off}" = "on" ] && F+=(-f "$ABBA_APPS_DIR/advisory/feeds/docker-compose.feeds.yml")
+fi
+export ACME_QUESTIONS
 # The optional estate event replay (demos/it-risk-estate/docker-compose.estate-replay.yml) is not started here: it changes the third exposure answer on purpose.
 mkdir -p abba/local/.runtime
 python3 - <<'PY'
 import json
 a = json.load(open("demos/all-packs/demo-questions-all-packs.json")); b = json.load(open("demos/it-risk-rca/demo-questions-rca.json")) + json.load(open("demos/it-risk-estate/demo-questions-estate.json")) + json.load(open("demos/it-risk-estate/demo-questions-priorities.json")) + json.load(open("demos/it-risk-register/demo-questions-register.json"))
+import os
+if os.environ.get("ACME_QUESTIONS"): b += json.load(open(os.environ["ACME_QUESTIONS"]))
 json.dump(a + b, open("abba/local/.runtime/demo-questions.json", "w"), indent=1)
 PY
 # The workflow API is a commercial-edition feature, so the workflows only exist with the (git-ignored) commercial override. With it, the Temporal workflows (the Incident brief,
