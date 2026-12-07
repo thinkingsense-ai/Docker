@@ -1,0 +1,130 @@
+WEBVTT
+
+00:00.240 --> 00:02.290
+323 threats.
+
+00:02.290 --> 00:03.610
+Eight changes planned.
+
+00:03.610 --> 00:04.779
+Two can’t wait.
+
+00:05.173 --> 00:08.473
+Dana handles IT risk for this sample bank.
+
+00:08.473 --> 00:10.733
+Both emergencies point to the same place:
+
+00:10.733 --> 00:12.036
+the payments gateway.
+
+00:12.440 --> 00:16.340
+The data team had three failures in its last
+ten changes.
+
+00:16.340 --> 00:18.898
+Its next window drops from two slots to one.
+
+00:19.307 --> 00:21.447
+Other fixes have to wait.
+
+00:21.447 --> 00:22.987
+Dana can see why each one was deferred,
+
+00:22.987 --> 00:25.409
+and when there’s room to try again.
+
+00:25.907 --> 00:28.767
+So why move the payments gateway to the front?
+
+00:28.767 --> 00:30.814
+Dana opens the first emergency.
+
+00:31.207 --> 00:34.787
+The vulnerability is already being exploited in
+the wild.
+
+00:34.787 --> 00:37.287
+Here’s the detail that matters to Dana:
+
+00:37.287 --> 00:40.927
+this internet-facing gateway imports Log4j.
+
+00:40.927 --> 00:42.850
+She can see the file and line.
+
+00:43.240 --> 00:46.940
+The vulnerability feeds were read live for this
+run.
+
+00:46.940 --> 00:51.620
+The repositories, asset inventory, and access
+logs are sample data.
+
+00:51.620 --> 00:54.691
+The inventory and logs are read with Dana’s
+permissions.
+
+00:55.173 --> 00:58.053
+Dana raises one emergency change.
+
+00:58.053 --> 01:02.521
+That single Log4j upgrade covers eight
+advisories on the gateway.
+
+01:02.907 --> 01:06.787
+Here’s the edit: one dependency version
+changes.
+
+01:06.787 --> 01:10.792
+The repository’s Maven validation passes on a
+working copy.
+
+01:11.173 --> 01:15.033
+Dana can inspect the draft pull request and
+emergency ticket side
+
+01:15.033 --> 01:16.333
+by side.
+
+01:16.333 --> 01:17.873
+Both are previews.
+
+01:17.873 --> 01:19.606
+She sends the change for approval.
+
+01:20.007 --> 01:24.407
+Dana raised the change, so approval belongs to
+two other people.
+
+01:24.407 --> 01:26.867
+Priya, the code owner, reviews the edit,
+
+01:26.867 --> 01:28.590
+records her note, and approves.
+
+01:29.073 --> 01:31.413
+Marcus sees Priya’s sign-off.
+
+01:31.413 --> 01:34.580
+He gives the second approval on behalf of
+technology risk.
+
+01:34.973 --> 01:36.793
+Now the change is approved.
+
+01:36.793 --> 01:39.133
+The pull request and ticket are ready.
+
+01:39.133 --> 01:40.941
+In this demo, neither is sent.
+
+01:41.340 --> 01:44.120
+The decision record shows who raised the
+change,
+
+01:44.120 --> 01:46.600
+which check passed, and who signed.
+
+01:46.600 --> 01:49.100
+Dana can take that record to the change board.
