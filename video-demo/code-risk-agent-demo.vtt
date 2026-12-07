@@ -31,97 +31,101 @@ If Code Risk finds a new critical threat,
 00:21.413 --> 00:23.003
 the agent can start sooner.
 
-00:23.407 --> 00:25.267
+00:23.407 --> 00:25.327
 Dana selects Run now.
 
-00:25.267 --> 00:28.918
-A four-billion-parameter model on her own
-machine picks up the job.
+00:25.327 --> 00:28.607
+The four-billion-parameter model runs on the
+Thinking Server and
 
-00:29.307 --> 00:33.467
+00:28.607 --> 00:29.731
+starts the watch.
+
+00:30.140 --> 00:34.300
 The agent adds twelve public repositories to
 its watch list.
 
-00:33.467 --> 00:37.847
+00:34.300 --> 00:38.680
 In this demo, they include deliberately
 vulnerable training apps.
 
-00:37.847 --> 00:41.587
+00:38.680 --> 00:42.420
 Code Risk reads their dependency files and
 checks package versions
 
-00:41.587 --> 00:43.457
+00:42.420 --> 00:44.290
 against live advisories.
 
-00:43.840 --> 00:45.480
+00:44.673 --> 00:46.313
 Here’s the difference.
 
-00:45.480 --> 00:47.180
+00:46.313 --> 00:48.013
 Dana started the first run.
 
-00:47.180 --> 00:50.920
+00:48.013 --> 00:51.753
 This one started because a scan found new
 threats in NodeGoat.
 
-00:50.920 --> 00:52.940
+00:51.753 --> 00:53.773
 The activity log shows what woke it.
 
-00:53.340 --> 00:56.960
+00:54.173 --> 00:57.793
 The agent checks the affected packages and
 proposes three upgrades
 
-00:56.960 --> 00:58.580
+00:57.793 --> 00:59.413
 in this run.
 
-00:58.580 --> 01:00.335
+00:59.413 --> 01:01.168
 Each draft waits for a person.
 
-01:00.740 --> 01:03.960
-What happens if the local model stops
-answering?
+01:01.573 --> 01:05.433
+What happens when the four-billion-parameter
+model can’t answer?
 
-01:03.960 --> 01:06.984
+01:05.433 --> 01:08.561
 Dana simulates an outage and runs the agent
 again.
 
-01:07.373 --> 01:10.053
-The activity log shows the handoff.
+01:08.973 --> 01:13.453
+Thinking Sense escalates the same conversation
+to the larger model.
 
-01:10.053 --> 01:13.833
-A larger model on the same machine takes over
-the conversation and
+01:13.453 --> 01:17.153
+In this run, the fourteen-billion-parameter
+model takes over and
 
-01:13.833 --> 01:14.951
-finishes the run.
+01:17.153 --> 01:18.397
+finishes the job.
 
-01:15.340 --> 01:17.900
+01:18.807 --> 01:21.367
 Dana opens the agent’s drafts.
 
-01:17.900 --> 01:20.500
+01:21.367 --> 01:23.967
 This one upgrades Pillow in the training app.
 
-01:20.500 --> 01:23.332
+01:23.967 --> 01:26.799
 She checks the version change and sends it for
 approval.
 
-01:23.740 --> 01:27.680
+01:27.207 --> 01:31.147
 Dana raised the change, so a different person
 signs off.
 
-01:27.680 --> 01:30.080
+01:31.147 --> 01:33.547
 Priya approves this exact version.
 
-01:30.080 --> 01:32.587
+01:33.547 --> 01:36.053
 The pull request and ticket remain drafts.
 
-01:32.973 --> 01:34.553
+01:36.440 --> 01:38.020
 The agent drafted it.
 
-01:34.553 --> 01:35.753
+01:38.020 --> 01:39.220
 Dana submitted it.
 
-01:35.753 --> 01:37.033
+01:39.220 --> 01:40.500
 Priya approved it.
 
-01:37.033 --> 01:39.529
+01:40.500 --> 01:42.995
 Their names and decisions stay with the change.
