@@ -79,53 +79,56 @@ in this run.
 00:59.813 --> 01:01.568
 Each draft waits for a person.
 
-01:01.973 --> 01:05.833
-What happens when the four-billion-parameter
-model can’t answer?
+01:01.973 --> 01:05.573
+Suppose Dana asks which dependency update she
+should review first,
 
-01:05.833 --> 01:08.961
-Dana simulates an outage and runs the agent
-again.
+01:05.573 --> 01:07.233
+and why.
 
-01:09.373 --> 01:13.853
-Thinking Sense escalates the same conversation
-to the larger model.
+01:07.233 --> 01:10.873
+The four-billion-parameter model on the
+Thinking Sense Server can’t
 
-01:13.853 --> 01:17.553
-In this run, the fourteen-billion-parameter
-model takes over and
+01:10.873 --> 01:12.750
+answer that particular question.
 
-01:17.553 --> 01:18.797
-finishes the job.
+01:13.140 --> 01:17.360
+Thinking Sense passes Dana’s question and the
+conversation so far
 
-01:19.207 --> 01:21.767
+01:17.360 --> 01:20.455
+to the larger, fourteen-billion-parameter
+model.
+
+01:20.840 --> 01:23.400
 Dana opens the agent’s drafts.
 
-01:21.767 --> 01:24.367
+01:23.400 --> 01:26.000
 This one upgrades Pillow in the training app.
 
-01:24.367 --> 01:27.199
+01:26.000 --> 01:28.832
 She checks the version change and sends it for
 approval.
 
-01:27.607 --> 01:31.547
+01:29.240 --> 01:33.180
 Dana raised the change, so a different person
 signs off.
 
-01:31.547 --> 01:33.947
+01:33.180 --> 01:35.580
 Priya approves this exact version.
 
-01:33.947 --> 01:36.453
+01:35.580 --> 01:38.087
 The pull request and ticket remain drafts.
 
-01:36.840 --> 01:38.420
+01:38.473 --> 01:40.053
 The agent drafted it.
 
-01:38.420 --> 01:39.620
+01:40.053 --> 01:41.253
 Dana submitted it.
 
-01:39.620 --> 01:40.900
+01:41.253 --> 01:42.533
 Priya approved it.
 
-01:40.900 --> 01:43.395
+01:42.533 --> 01:45.029
 Their names and decisions stay with the change.
