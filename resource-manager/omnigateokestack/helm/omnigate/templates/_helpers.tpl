@@ -188,6 +188,12 @@ spec:
         # policy is set, enforce the content security policy, and never run without sign-in.
         - name: OMNIGATE_SECURITY_PROFILE
           value: strict
+        # DuckDB, which runs cross-source joins, spills past its memory limit to a volume of its own with a size limit (Docker#320), so
+        # a big join cannot fill the node's disk; one statement may use at most duckdbSpill.maxPerStatement of it.
+        - name: OMNIGATE_DUCKDB_TEMP_DIRECTORY
+          value: /var/cache/omnigate-duckdb
+        - name: OMNIGATE_DUCKDB_MAX_TEMP_SIZE
+          value: {{ .Values.duckdbSpill.maxPerStatement | quote }}
         # Encrypts the app's stored settings at rest (source passwords, tokens, the model key); the key lives in its own Secret, see secrets.yaml.
 {{- if .Values.configEncryption.enabled }}
         - name: OMNIGATE_CONFIG_ENCRYPTION_KEY
@@ -277,6 +283,8 @@ spec:
         - name: tmp
           mountPath: /tmp
 {{- end }}
+        - name: duckdb-spill
+          mountPath: /var/cache/omnigate-duckdb
       readinessProbe:
         httpGet:
           path: /
@@ -314,6 +322,9 @@ spec:
     - name: tmp
       emptyDir: {}
 {{- end }}
+    - name: duckdb-spill
+      emptyDir:
+        sizeLimit: {{ .Values.duckdbSpill.sizeLimit }}
 {{- end -}}
 
 {{- /*

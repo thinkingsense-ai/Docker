@@ -77,11 +77,22 @@ service:
   # their "allowed client CIDRs" setting.
   loadBalancerSourceRanges: []
 
+# DuckDB runs cross-source joins and spills past its memory limit to a volume of its own (Docker#320). sizeLimit bounds the volume:
+# past it Kubernetes evicts the pod. maxPerStatement (DuckDB's max_temp_directory_size) times the heavy-query slots
+# (OMNIGATE_MAX_CONCURRENT_HEAVY_QUERIES, default 10) stays within it, so even every slot spilling at once does not get there; a
+# statement that needs more fails inside DuckDB and reruns on the standard engines with the same answer, only slower. sizeLimit is a
+# ceiling, not a reservation, but the node's disk also holds the images: on a small disk (EKS's default is 20 GB) lower both.
+duckdbSpill:
+  sizeLimit: 10Gi
+  maxPerStatement: 1GB
+
 resources:
   omnigate:
     requests:
       cpu: 500m
       memory: 1Gi
+      # the DuckDB spill volume, /tmp and logs count against these (pod-level ephemeral storage)
+      ephemeral-storage: 1Gi
     limits:
       # Deliberately no CPU limit -- the JVM and its embedding llama-server subprocess both run
       # in this one container, and a CPU *limit* (unlike a request) is enforced via a hard
@@ -92,6 +103,7 @@ resources:
       # the problem. Carrying this forward defensively for AKS even though not yet live-confirmed
       # here specifically.
       memory: 3Gi
+      ephemeral-storage: 14Gi
   postgres:
     requests:
       cpu: 100m
