@@ -31,101 +31,101 @@ If Code Risk finds a new critical threat,
 00:21.413 --> 00:23.003
 the agent can start sooner.
 
-00:23.407 --> 00:25.327
+00:23.407 --> 00:25.367
 Dana selects Run now.
 
-00:25.327 --> 00:28.607
+00:25.367 --> 00:28.647
 The four-billion-parameter model runs on the
-Thinking Server and
+Thinking Sense Server
 
-00:28.607 --> 00:29.731
-starts the watch.
+00:28.647 --> 00:30.136
+and starts the watch.
 
-00:30.140 --> 00:34.300
+00:30.540 --> 00:34.700
 The agent adds twelve public repositories to
 its watch list.
 
-00:34.300 --> 00:38.680
+00:34.700 --> 00:39.080
 In this demo, they include deliberately
 vulnerable training apps.
 
-00:38.680 --> 00:42.420
+00:39.080 --> 00:42.820
 Code Risk reads their dependency files and
 checks package versions
 
-00:42.420 --> 00:44.290
+00:42.820 --> 00:44.690
 against live advisories.
 
-00:44.673 --> 00:46.313
+00:45.073 --> 00:46.713
 Here’s the difference.
 
-00:46.313 --> 00:48.013
+00:46.713 --> 00:48.413
 Dana started the first run.
 
-00:48.013 --> 00:51.753
+00:48.413 --> 00:52.153
 This one started because a scan found new
 threats in NodeGoat.
 
-00:51.753 --> 00:53.773
+00:52.153 --> 00:54.173
 The activity log shows what woke it.
 
-00:54.173 --> 00:57.793
+00:54.573 --> 00:58.193
 The agent checks the affected packages and
 proposes three upgrades
 
-00:57.793 --> 00:59.413
+00:58.193 --> 00:59.813
 in this run.
 
-00:59.413 --> 01:01.168
+00:59.813 --> 01:01.568
 Each draft waits for a person.
 
-01:01.573 --> 01:05.433
+01:01.973 --> 01:05.833
 What happens when the four-billion-parameter
 model can’t answer?
 
-01:05.433 --> 01:08.561
+01:05.833 --> 01:08.961
 Dana simulates an outage and runs the agent
 again.
 
-01:08.973 --> 01:13.453
+01:09.373 --> 01:13.853
 Thinking Sense escalates the same conversation
 to the larger model.
 
-01:13.453 --> 01:17.153
+01:13.853 --> 01:17.553
 In this run, the fourteen-billion-parameter
 model takes over and
 
-01:17.153 --> 01:18.397
+01:17.553 --> 01:18.797
 finishes the job.
 
-01:18.807 --> 01:21.367
+01:19.207 --> 01:21.767
 Dana opens the agent’s drafts.
 
-01:21.367 --> 01:23.967
+01:21.767 --> 01:24.367
 This one upgrades Pillow in the training app.
 
-01:23.967 --> 01:26.799
+01:24.367 --> 01:27.199
 She checks the version change and sends it for
 approval.
 
-01:27.207 --> 01:31.147
+01:27.607 --> 01:31.547
 Dana raised the change, so a different person
 signs off.
 
-01:31.147 --> 01:33.547
+01:31.547 --> 01:33.947
 Priya approves this exact version.
 
-01:33.547 --> 01:36.053
+01:33.947 --> 01:36.453
 The pull request and ticket remain drafts.
 
-01:36.440 --> 01:38.020
+01:36.840 --> 01:38.420
 The agent drafted it.
 
-01:38.020 --> 01:39.220
+01:38.420 --> 01:39.620
 Dana submitted it.
 
-01:39.220 --> 01:40.500
+01:39.620 --> 01:40.900
 Priya approved it.
 
-01:40.500 --> 01:42.995
+01:40.900 --> 01:43.395
 Their names and decisions stay with the change.
