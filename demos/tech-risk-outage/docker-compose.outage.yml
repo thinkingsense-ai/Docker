@@ -1,0 +1,27 @@
+# Adds the technology risk payment-outage sample to the all-packs stack: PayLink (an invented tier-1 payment processor) in MariaDB `security.vendors`,
+# and in Postgres `risk` the outage, a risk with three controls, 30 days of gateway traffic and simulated control test results; six approved questions.
+# Everything here is invented. Not in the cloud charts.
+#   docker compose -f docker-compose.yml -f demos/all-packs/docker-compose.packs.yml -f demos/tech-risk-outage/docker-compose.outage.yml up --build
+# Databases run init files only on a FRESH volume, so on an existing stack load the two seeds by hand and restart the app (see README).
+services:
+  postgres:
+    volumes:
+      # 03zz, after 03-it-risk.sql (and the cyber sample's 03z): the entrypoint sorts names ignoring the hyphen
+      - ./demos/tech-risk-outage/seed-outage-postgres.sql:/docker-entrypoint-initdb.d/03zz-outage.sql:ro
+  mariadb:
+    volumes:
+      - ./demos/tech-risk-outage/seed-outage-mariadb.sql:/docker-entrypoint-initdb.d/04z-outage.sql:ro
+  # A second run of the question seeder with this sample's questions. It approves only questions the bank does not hold yet, then exits, which is normal.
+  seed-outage-questions:
+    image: python:3.12-slim
+    depends_on:
+      - omnigate
+    restart: "no"
+    environment:
+      OMNIGATE_URL: http://omnigate:8080
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin-SI-1}
+    volumes:
+      - ./docker/seed-questions.py:/seed/seed-questions.py:ro
+      - ./demos/tech-risk-outage/demo-questions-outage.json:/seed/demo-questions.json:ro
+    command: ["python", "/seed/seed-questions.py"]

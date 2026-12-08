@@ -1,0 +1,13 @@
+# Adds the "Third-party risk: exception after an outage" decision, run by the app's own workflow engine (no Temporal, no worker, no code):
+#   docker compose -f docker-compose.yml -f demos/all-packs/docker-compose.packs.yml -f demos/tech-risk-outage/docker-compose.outage.yml \
+#     -f demos/tech-risk-outage/docker-compose.outage-decision.yml up --build
+# The workflow API is in the commercial edition only: on the free edition the app logs a warning and the Start button never appears.
+# Facts run as the person who starts the run, in their current Workspace; pick one that holds both `risk` and `security` (all-data). The write-back is always a dry run.
+# The app reads one manifest file, so this replaces any other sample's decision file; to run several, merge their "definitions" lists into one file.
+services:
+  omnigate:
+    environment:
+      OMNIGATE_WORKFLOW_ENGINE: local
+      OMNIGATE_WORKFLOW_MANIFEST: /etc/omnigate-workflows/workflow-outage-exception.json
+    volumes:
+      - ./demos/tech-risk-outage/workflow-outage-exception.json:/etc/omnigate-workflows/workflow-outage-exception.json:ro
