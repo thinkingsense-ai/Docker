@@ -1,0 +1,28 @@
+# Adds the payment connector sign-off sample to the all-packs stack: two reporting connectors, the database roles they run as, one disposable sample
+# row each, the service inventory, decisions and assessment history (Postgres schemas `oversight` and `settlement`), plus six approved questions.
+# Everything here is invented. Not in the cloud charts.
+#   docker compose -f docker-compose.yml -f demos/all-packs/docker-compose.packs.yml -f demos/connector-signoff/docker-compose.connector.yml up --build
+# The control checks table starts empty: run check-connector.py to measure both paths (see README). Databases run init files only on a FRESH volume.
+services:
+  postgres:
+    volumes:
+      # 07, after 06-smithsonian.sql, which creates the app's read role omnigate_ro
+      - ./demos/connector-signoff/seed-connector-postgres.sql:/docker-entrypoint-initdb.d/07-connector-signoff.sql:ro
+  omnigate:
+    environment:
+      # the all-packs list plus oversight; settlement is deliberately not discovered (the app's role may resolve its table names, not read it)
+      OMNIGATE_FEDERATION_SCHEMA_INCLUDE: "suppliers,inventory,procurement,risk,smithsonian,security,museums,bom,treasury,erp,oversight"
+  # A second run of the question seeder with this sample's questions. It approves only questions the bank does not hold yet, then exits.
+  seed-connector-questions:
+    image: python:3.12-slim
+    depends_on:
+      - omnigate
+    restart: "no"
+    environment:
+      OMNIGATE_URL: http://omnigate:8080
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin-SI-1}
+    volumes:
+      - ./docker/seed-questions.py:/seed/seed-questions.py:ro
+      - ./demos/connector-signoff/demo-questions-connector.json:/seed/demo-questions.json:ro
+    command: ["python", "/seed/seed-questions.py"]

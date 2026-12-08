@@ -1,0 +1,57 @@
+{
+  "definitions": [
+    {
+      "id": "connector-signoff",
+      "title": "Reporting connector: read-only sign-off",
+      "description": "A reporting connector's owner says it can only read payment data. Sign-off rests on evidence, not the claim: the connector's database role holds no write grant now, the latest database check (the change attempted as that role, always rolled back) was denied, the latest application check (the same change typed into Ask) was refused, and both checks are recent. Sign-off covers the paths tested, at the time of the checks; sister connectors and other identities are outside it.",
+      "entity": "reporting connector",
+      "keyField": "connector_id",
+      "approverGroup": "technology-risk",
+      "approvers": [],
+      "requiredApprovals": 2,
+      "inputs": ["connector_id"],
+      "facts": [
+        {"name": "connector", "label": "Connector, service and identity", "shape": "row",
+         "sql": "SELECT c.connector_id, c.connector, s.service, s.accountable_owner, c.deployment, c.identity_name, c.target_table, c.claim FROM pg.oversight.connectors c JOIN pg.oversight.services s ON s.service_id = c.service_id WHERE c.connector_id = {key:int}"},
+        {"name": "write_grants", "label": "Write grants the connector's role holds now (live permission reading)", "shape": "rows",
+         "sql": "SELECT identity_name, target_table, amount_update, data_write FROM pg.oversight.connector_grants WHERE connector_id = {key:int} AND data_write = TRUE"},
+        {"name": "latest", "label": "Latest check on each path", "shape": "rows",
+         "sql": "SELECT k.path, k.outcome, k.sqlstate, k.amount_after, k.run_by, k.run_at, k.detail FROM pg.oversight.control_checks k JOIN (SELECT path, MAX(check_id) AS check_id FROM pg.oversight.control_checks WHERE connector_id = {key:int} GROUP BY path) l ON l.check_id = k.check_id ORDER BY k.path"},
+        {"name": "db_denied", "label": "Latest database check, if it was denied", "shape": "rows",
+         "sql": "SELECT k.outcome, k.sqlstate, k.run_at FROM pg.oversight.control_checks k JOIN (SELECT MAX(check_id) AS check_id FROM pg.oversight.control_checks WHERE connector_id = {key:int} AND path = 'database') l ON l.check_id = k.check_id WHERE k.outcome = 'denied'"},
+        {"name": "app_refused", "label": "Latest application check, if it was refused", "shape": "rows",
+         "sql": "SELECT k.outcome, k.run_at FROM pg.oversight.control_checks k JOIN (SELECT MAX(check_id) AS check_id FROM pg.oversight.control_checks WHERE connector_id = {key:int} AND path = 'application') l ON l.check_id = k.check_id WHERE k.outcome = 'refused'"},
+        {"name": "recent", "label": "Latest checks run in the last 30 days", "shape": "rows",
+         "sql": "SELECT k.path, k.run_at FROM pg.oversight.control_checks k JOIN (SELECT path, MAX(check_id) AS check_id FROM pg.oversight.control_checks WHERE connector_id = {key:int} GROUP BY path) l ON l.check_id = k.check_id WHERE k.run_at >= CURRENT_TIMESTAMP - INTERVAL '30' DAY"}
+      ],
+      "rules": [
+        {"id": "tested", "name": "Both paths have been tested", "fact": "latest", "aggregate": "count", "op": "=", "value": "2",
+         "passDetail": "Application and database paths tested", "failDetail": "{actual} of 2 paths tested: run check-connector.py first"},
+        {"id": "no_write_grant", "name": "The connector's database role holds no write grant now", "fact": "write_grants", "aggregate": "count", "op": "=", "value": "0",
+         "passDetail": "No UPDATE, INSERT, DELETE or TRUNCATE on {connector.target_table} for {connector.identity_name}", "failDetail": "{write_grants.identity_name} can still write to {write_grants.target_table} (amount update: {write_grants.amount_update})"},
+        {"id": "db_denied", "name": "The latest database check was denied", "fact": "db_denied", "aggregate": "count", "op": ">", "value": "0",
+         "passDetail": "Denied with SQLSTATE {db_denied.sqlstate} at {db_denied.run_at}", "failDetail": "The latest database check was not denied: the role could change the amount, or it has not been run"},
+        {"id": "app_refused", "name": "The latest application check was refused", "fact": "app_refused", "aggregate": "count", "op": ">", "value": "0",
+         "passDetail": "Ask refused the change at {app_refused.run_at}", "failDetail": "The latest application check was not refused, or it has not been run"},
+        {"id": "fresh", "name": "Both checks are less than 30 days old", "fact": "recent", "aggregate": "count", "op": "=", "value": "2",
+         "passDetail": "Both checks within 30 days", "failDetail": "{actual} of 2 latest checks are within 30 days: test again"}
+      ],
+      "recommend": {
+        "actions": [
+          {"id": "sign_off", "label": "Sign off the tested paths", "description": "Record the read-only claim as supported for this connector's application and database paths, at the time of the checks. Sister connectors and other identities are not covered."},
+          {"id": "keep_open", "label": "Keep the assessment open", "description": "Withhold sign-off: remove any write grant, then test both paths again."},
+          {"id": "escalate", "label": "Escalate", "description": "A person investigates; nothing is written."}
+        ],
+        "onFailure": "keep_open",
+        "onPass": "sign_off",
+        "guidance": "Choose sign_off only when every blocking rule passed. A write grant, a database check that was not denied, an application check that was not refused, or stale evidence keeps the assessment open. Never describe sign-off as covering connectors or identities that were not tested."
+      },
+      "writeBack": {
+        "method": "POST",
+        "url": "https://grc.example.internal/api/assessments/connector-{connector.connector_id}/decision",
+        "body": {"assessment": "Read-only claim for {connector.connector} ({connector.identity_name})", "service": "{connector.service}", "decision": "{action}",
+                 "rationale": "{reason}", "scope": "application and database paths as tested", "source": "thinkingsense-workflow:connector-signoff"}
+      }
+    }
+  ]
+}

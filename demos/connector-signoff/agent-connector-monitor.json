@@ -1,0 +1,26 @@
+{
+ "name": "Connector permission review",
+ "owner": "<your analyst>",
+ "workspaceId": "all-data",
+ "triggers": [
+  {
+   "type": "rows",
+   "config": {
+    "everyMinutes": "1",
+    "label": "Connector permission checks",
+    "order": "sample_id",
+    "key": "sample_id",
+    "sql": "SELECT sample_id, payments, settlement FROM pg.oversight.connector_monitor"
+   }
+  }
+ ],
+ "destinations": [],
+ "tiers": {},
+ "tools": [
+  "ask_data"
+ ],
+ "outcomes": [
+  "report"
+ ],
+ "goal": "On every new sample, first call ask_data with this exact question: \"Which reporting connector currently has a write grant?\". Use its result rows to report each connector name and whether data_write is true or false. A true value needs human review. If the read fails, report insufficient evidence. The reviewer decides sign-off; never say a connector is signed off."
+}
