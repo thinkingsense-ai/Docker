@@ -1,0 +1,69 @@
+{
+  "definitions": [
+    {
+      "id": "third-party-outage-exception",
+      "title": "Third-party risk: exception after an outage",
+      "description": "A vendor's outage hit a tier-1 service. For that vendor: is it in our records against every application that calls it, is its assessment current, are critical patches on the applications that use it past their deadline, and did the controls that should have caught the outage pass their latest test. Adapted from the third-party-risk-exception example in the Server's docs/examples/workflows-it-risk.json; facts read the traffic as well as the records.",
+      "entity": "vendor",
+      "keyField": "vendor_id",
+      "approverGroup": "technology-risk",
+      "approvers": [],
+      "requiredApprovals": 2,
+      "inputs": ["vendor_id"],
+      "facts": [
+        {"name": "vendor", "label": "Vendor record", "shape": "row",
+         "sql": "SELECT vendor_id, name, tier, country, last_assessed, assessment_rating FROM mdb.security.vendors WHERE vendor_id = {key:int}"},
+        {"name": "calls", "label": "Tier-1 applications that called this vendor in the last 30 days", "shape": "rows",
+         "sql": "SELECT a.app_id, a.name AS application, a.vendor_id AS recorded_vendor_id, SUM(g.calls) AS calls_30d, SUM(g.failed_calls) AS failed_calls_30d FROM pg.risk.gateway_traffic g JOIN pg.risk.applications a ON a.app_id = g.app_id JOIN pg.risk.business_services s ON s.service_id = a.service_id WHERE g.vendor_id = {key:int} AND s.tier = 1 AND g.call_date >= CURRENT_DATE - INTERVAL '30' DAY GROUP BY a.app_id, a.name, a.vendor_id ORDER BY calls_30d DESC"},
+        {"name": "unrecorded", "label": "Applications that call this vendor but do not list it", "shape": "rows",
+         "sql": "SELECT a.app_id, a.name AS application, SUM(g.calls) AS calls_30d FROM pg.risk.gateway_traffic g JOIN pg.risk.applications a ON a.app_id = g.app_id WHERE g.vendor_id = {key:int} AND g.call_date >= CURRENT_DATE - INTERVAL '30' DAY AND (a.vendor_id IS NULL OR a.vendor_id <> {key:int}) GROUP BY a.app_id, a.name ORDER BY calls_30d DESC"},
+        {"name": "tier1_apps", "label": "Tier-1 applications that use this vendor, by the records or the traffic", "shape": "rows",
+         "sql": "SELECT a.app_id, a.name AS application, a.service_id, s.name AS business_service FROM pg.risk.applications a JOIN pg.risk.business_services s ON s.service_id = a.service_id LEFT JOIN (SELECT g.app_id FROM pg.risk.gateway_traffic g WHERE g.vendor_id = {key:int} AND g.call_date >= CURRENT_DATE - INTERVAL '30' DAY GROUP BY g.app_id) o ON o.app_id = a.app_id WHERE s.tier = 1 AND (a.vendor_id = {key:int} OR o.app_id IS NOT NULL) ORDER BY a.app_id"},
+        {"name": "overdue_critical_vulns", "label": "Critical vulnerabilities past their patch deadline on those applications", "shape": "rows",
+         "sql": "SELECT vuln_id, app_id, cve, cvss, patch_due FROM mdb.security.vulnerabilities WHERE app_id IN ({tier1_apps.app_id[]:int}) AND severity = 'Critical' AND patched_on IS NULL AND patch_due < CURRENT_DATE ORDER BY patch_due"},
+        {"name": "failed_controls", "label": "Controls on those services whose latest imported test failed", "shape": "rows",
+         "sql": "SELECT c.control_id, c.title AS control, c.last_result AS recorded_result, t.tested_on, t.finding FROM pg.risk.controls c JOIN pg.risk.risk_register r ON r.risk_id = c.risk_id JOIN pg.risk.control_tests t ON t.control_id = c.control_id JOIN (SELECT control_id, MAX(tested_on) AS last_test FROM pg.risk.control_tests GROUP BY control_id) m ON m.control_id = t.control_id AND m.last_test = t.tested_on WHERE r.service_id IN ({tier1_apps.service_id[]:int}) AND t.test_result = 'Failed' ORDER BY c.control_id"},
+        {"name": "outages", "label": "Vendor-outage incidents on those applications in the last 90 days", "shape": "rows",
+         "sql": "SELECT incident_id, app_id, started_on, duration_minutes, severity FROM pg.risk.incidents WHERE app_id IN ({tier1_apps.app_id[]:int}) AND root_cause = 'Vendor outage' AND started_on >= CURRENT_DATE - INTERVAL '90' DAY ORDER BY started_on DESC"}
+      ],
+      "rules": [
+        {"id": "vendor_known", "name": "The vendor is in the third-party register", "fact": "vendor.vendor_id", "op": "not_empty",
+         "passDetail": "Vendor {vendor.vendor_id}, {vendor.name}, tier {vendor.tier}", "failDetail": "No vendor {key} in security.vendors"},
+        {"id": "recorded", "name": "Every application that calls the vendor lists it in our records", "fact": "unrecorded", "aggregate": "count", "op": "=", "value": "0",
+         "passDetail": "The records list the vendor against every application that calls it",
+         "failDetail": "{actual} application(s) call {vendor.name} without listing it; the busiest is {unrecorded.application} ({unrecorded.calls_30d} calls in 30 days)"},
+        {"id": "assessed", "name": "Tier-1 vendors are assessed within 12 months", "fact": "vendor.last_assessed", "op": "within_days", "days": 365,
+         "appliesWhen": {"fact": "vendor.tier", "op": "=", "value": "1"},
+         "passDetail": "Last assessed {vendor.last_assessed} ({days_ago} days ago), rated {vendor.assessment_rating}",
+         "failDetail": "Last assessed {vendor.last_assessed}, {days_ago} days ago; the limit is 365 days"},
+        {"id": "patches", "name": "No critical vulnerability is past its patch deadline on the applications that use the vendor", "fact": "overdue_critical_vulns", "aggregate": "count", "op": "=", "value": "0",
+         "passDetail": "None past deadline",
+         "failDetail": "{actual} past deadline; the oldest is {overdue_critical_vulns.cve} (CVSS {overdue_critical_vulns.cvss}), due {overdue_critical_vulns.patch_due}"},
+        {"id": "controls", "name": "The controls on those services passed their latest test", "fact": "failed_controls", "aggregate": "count", "op": "=", "value": "0",
+         "passDetail": "Every tested control passed",
+         "failDetail": "{actual} control(s) recorded as {failed_controls.recorded_result} failed their latest test; the first is {failed_controls.control}"},
+        {"id": "rating", "name": "The last assessment did not rate the vendor High risk", "fact": "vendor.assessment_rating", "op": "!=", "value": "High", "blocking": false,
+         "passDetail": "Rated {actual} at the last assessment", "failDetail": "Rated High at the last assessment ({vendor.last_assessed})"},
+        {"id": "outages", "name": "No vendor outage on those applications in the last 90 days", "fact": "outages", "aggregate": "count", "op": "=", "value": "0", "blocking": false,
+         "passDetail": "No vendor outage in 90 days",
+         "failDetail": "{actual} vendor outage(s); the latest started {outages.started_on} and lasted {outages.duration_minutes} minutes"}
+      ],
+      "recommend": {
+        "actions": [
+          {"id": "escalate", "label": "Escalate to the third-party risk committee", "description": "The committee decides whether to keep using the vendor, and on a remediation plan with dates: add it to the records, reassess it, patch, and retest the failed controls."},
+          {"id": "grant_exception", "label": "Grant a 90-day exception", "description": "Allow continued use for 90 days while the records, the assessment and the patches are put right; the service owner must close it before it expires."},
+          {"id": "accept", "label": "Accept: no exception needed", "description": "The vendor meets the policy; record that no exception is required."}
+        ],
+        "onFailure": "escalate",
+        "onPass": "accept",
+        "guidance": "Recommend grant_exception only when every failure can be fixed within 90 days, no control failed its latest test, and the vendor is not rated High. Recommend escalate when a control failed its latest test, when more than one critical vulnerability is past its deadline, or when the vendor is rated High. Recommend accept only when every blocking rule passed. Never say the vendor caused a breach."
+      },
+      "writeBack": {
+        "method": "POST",
+        "url": "https://grc.example.internal/api/third-parties/{vendor.vendor_id}/exceptions",
+        "body": {"vendor": "{vendor.name}", "decision": "{action}", "decisionLabel": "{action_label}", "rationale": "{reason}", "expiresInDays": 90,
+                 "source": "thinkingsense-workflow:{definition}"}
+      }
+    }
+  ]
+}
