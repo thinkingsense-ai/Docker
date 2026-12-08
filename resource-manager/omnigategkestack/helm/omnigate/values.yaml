@@ -65,6 +65,12 @@ postgres:
 # reasonably current version without needing this stack to create a StorageClass of its own.
 storageClassName: standard-rwo
 
+# On uninstall, delete this release's volume claims and wait for their disks to go (a post-delete hook, see templates/volume-cleanup.yaml).
+# Off by default; the Terraform here turns it on. It exists because a runner with no gcloud or kubectl cannot do it.
+volumeCleanup:
+  enabled: false
+  image: docker.io/library/python:3.12-slim
+
 service:
   type: LoadBalancer
   httpPort: 8080
