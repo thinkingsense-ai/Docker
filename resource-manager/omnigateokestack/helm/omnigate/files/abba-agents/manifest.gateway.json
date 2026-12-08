@@ -59,6 +59,18 @@
       "inputs": [
         "incident_id"
       ]
+    },
+    {
+      "id": "cyber-measures-decision",
+      "title": "Cyber exposure: measures decision",
+      "entity": "vendor",
+      "keyField": "vendor_id",
+      "approverGroup": "Technology risk (second line)",
+      "approvers": [],
+      "requiredApprovals": 2,
+      "inputs": [
+        "vendor_id"
+      ]
     }
   ]
 }

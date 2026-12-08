@@ -23,6 +23,8 @@
 {{- $manifest := .Files.Get "files/abba-agents/manifest.gateway.json" | fromJson }}
 {{- $defs := list }}
 {{- range $d := $manifest.definitions }}
+{{- /* cyber-measures-decision is local-sandbox only: the workflow image and the charts have no cyber workflow or tables yet */}}
+{{- if eq $d.id "cyber-measures-decision" }}{{- continue }}{{- end }}
 {{- if or (ne $d.id "payment-exception") (include "omnigate.has" (dict "ctx" $ "pack" "treasury")) }}{{- $defs = append $defs $d }}{{- end }}
 {{- end }}
 {{- $connectors := "risk=pg,security=mdb" }}
