@@ -1,7 +1,7 @@
 """Activities: everything that touches the outside world (thinking sense, the model, the ERP, the decision file). A workflow only decides and waits; these do the I/O and can be retried."""
 import json, os, urllib.request
 from temporalio import activity
-import assess_facts, assess_rules, major_facts, major_rules, decisions, register_write, facts as facts_mod, it_facts, it_rules, rca_facts, rca_rules, recommend as rec_mod, rules, sap_facts, sap_rules
+import assess_facts, assess_rules, cyber_facts, cyber_rules, major_facts, major_rules, decisions, register_write, facts as facts_mod, it_facts, it_rules, rca_facts, rca_rules, recommend as rec_mod, rules, sap_facts, sap_rules
 
 WRITE_BACK = os.environ.get("WRITE_BACK", "dry-run")             # dry-run (default): record the exact call, send nothing. live: send it to the ERP.
 ERP_URL = os.environ.get("ERP_URL", "http://erp-mock:8086").rstrip("/")
@@ -49,6 +49,30 @@ def build_it_call(action: dict) -> dict:
 def it_write_back(action: dict) -> dict:
     """Always a dry run: the demo has no GRC or ticketing tool to send to, so the exact call is recorded and nothing is sent, whatever WRITE_BACK says."""
     return {"mode": "dry-run", "would_send": build_it_call(action), "note": "not sent: this demo has no GRC or ticketing tool connected"}
+
+@activity.defn
+def cyber_gather_facts(vendor_id: int) -> dict:
+    return cyber_facts.gather(vendor_id)
+
+@activity.defn
+def cyber_rules_gate(facts: dict, initiator: str) -> dict:
+    return cyber_rules.gate(facts, initiator)
+
+@activity.defn
+def cyber_recommend(facts: dict, gate: dict) -> dict:
+    return rec_mod.recommend(facts, gate, "cyber")
+
+def build_cyber_call(action: dict) -> dict:
+    """The exact call to the (not yet connected) GRC tool for an approved measures decision: what the approvers' hash covers and what the dry run shows."""
+    status = {"contain_now": "review required", "review": "review brought forward"}[action["type"]]
+    body = {"assessment": "Stolen credentials reach customer data on a cloud data platform", "platform": action["platform"], "status": status, "decision": action["type"],
+            "rationale": action["rationale"], "approvers": action.get("approvers", []), "payload_hash": action["payload_hash"], "source": "thinkingsense-workflow:cyber-measures-decision"}
+    return {"method": "POST", "path": "/grc/assessments/%d/review-required" % action["platform_id"], "body": body, "idempotency_key": action["idempotency_key"]}
+
+@activity.defn
+def cyber_write_back(action: dict) -> dict:
+    """Always a dry run: no GRC tool, identity provider or data platform is connected, so the exact call is recorded and nothing is sent, whatever WRITE_BACK says."""
+    return {"mode": "dry-run", "would_send": build_cyber_call(action), "note": "not sent: no GRC tool, identity provider or data platform is connected"}
 
 @activity.defn
 def rca_gather_facts(claim_id: int) -> dict:

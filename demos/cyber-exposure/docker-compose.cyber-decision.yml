@@ -1,0 +1,12 @@
+# Adds the "Cyber exposure: measures decision" to the cyber sample, run by the app's own workflow engine (no Temporal, no worker, no code):
+#   docker compose -f docker-compose.yml -f demos/all-packs/docker-compose.packs.yml -f demos/cyber-exposure/docker-compose.cyber.yml \
+#     -f demos/cyber-exposure/docker-compose.cyber-decision.yml up --build
+# The workflow API is in the commercial edition only: on the free edition the app logs a warning and the Start button never appears.
+# Facts run as the person who starts the run, in their current Workspace; pick one that holds the `security` database. The write-back is always a dry run.
+services:
+  omnigate:
+    environment:
+      OMNIGATE_WORKFLOW_ENGINE: local
+      OMNIGATE_WORKFLOW_MANIFEST: /etc/omnigate-workflows/workflow-cyber-agentic.json
+    volumes:
+      - ./demos/cyber-exposure/workflow-cyber-agentic.json:/etc/omnigate-workflows/workflow-cyber-agentic.json:ro
