@@ -1,0 +1,27 @@
+# Adds the cyber breach exposure sample data to the all-packs stack: data platforms, platform accounts, data assets, credential exposures and access checks in MariaDB
+# `security`, plus the warehouse application, its risk and three controls in Postgres `risk`, and eight approved questions. Everything here is invented. Not in the cloud charts.
+#   docker compose -f docker-compose.yml -f demos/all-packs/docker-compose.packs.yml -f demos/cyber-exposure/docker-compose.cyber.yml up --build
+# abba/local/up.sh adds this file too (it also merges the questions into its own seed file). Databases run init files only on a FRESH volume, so on an existing stack load
+# the two seeds by hand and restart the app (see README).
+services:
+  postgres:
+    volumes:
+      # 03z, after 03-it-risk.sql: the entrypoint sorts names ignoring the hyphen, so "03e-..." would run before "03-it-risk" (found on a fresh volume)
+      - ./demos/cyber-exposure/seed-cyber-postgres.sql:/docker-entrypoint-initdb.d/03z-cyber.sql:ro
+  mariadb:
+    volumes:
+      - ./demos/cyber-exposure/seed-cyber-mariadb.sql:/docker-entrypoint-initdb.d/04-cyber.sql:ro
+  # A second run of the question seeder with this sample's questions. It approves only questions the bank does not hold yet, then exits, which is normal.
+  seed-cyber-questions:
+    image: python:3.12-slim
+    depends_on:
+      - omnigate
+    restart: "no"
+    environment:
+      OMNIGATE_URL: http://omnigate:8080
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin-SI-1}
+    volumes:
+      - ./docker/seed-questions.py:/seed/seed-questions.py:ro
+      - ./demos/cyber-exposure/demo-questions-cyber.json:/seed/demo-questions.json:ro
+    command: ["python", "/seed/seed-questions.py"]

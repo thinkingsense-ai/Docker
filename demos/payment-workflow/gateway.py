@@ -27,7 +27,8 @@ class TemporalEngine:
         from rca_workflow import IncidentClusterRca
         from assess_workflow import RiskAssessment
         from major_workflow import MajorIncidentDecision
-        self.W = PaymentException; self.IW = VulnerabilityException; self.RW = IncidentClusterRca; self.AW = RiskAssessment; self.MW = MajorIncidentDecision
+        from cyber_workflow import CyberMeasuresDecision
+        self.W = PaymentException; self.IW = VulnerabilityException; self.RW = IncidentClusterRca; self.AW = RiskAssessment; self.MW = MajorIncidentDecision; self.CW = CyberMeasuresDecision
         from temporalio.common import WorkflowIDReusePolicy
         self.REUSE = WorkflowIDReusePolicy.REJECT_DUPLICATE     # one run per id, ever: Temporal's default lets a FINISHED id start again, which would collide with the decision record and the register's unique run id
         self.loop = asyncio.new_event_loop(); threading.Thread(target=self.loop.run_forever, daemon=True).start()
@@ -49,7 +50,7 @@ class TemporalEngine:
         updated = (d.close_time or datetime.datetime.now(datetime.timezone.utc)).isoformat()
         return st, created, updated
 
-    def _cls(self, rid): return self.IW if rid.startswith("vuln-") else self.RW if rid.startswith("rca-") else self.AW if rid.startswith("assess-") else self.MW if rid.startswith("major-") else self.W
+    def _cls(self, rid): return self.IW if rid.startswith("vuln-") else self.RW if rid.startswith("rca-") else self.AW if rid.startswith("assess-") else self.MW if rid.startswith("major-") else self.CW if rid.startswith("cyber-") else self.W
 
     def state(self, rid): return self._run(self._state(rid))
 
@@ -59,6 +60,7 @@ class TemporalEngine:
             try:
                 meta = {"initiator": spec["initiator"], "queryId": spec["queryId"]}; n = int(spec["id"].split("-")[1])
                 if spec["id"].startswith("vuln-"): await self.client.start_workflow(self.IW.run, args=[n, meta], id=spec["id"], task_queue="payment-exceptions", id_reuse_policy=self.REUSE)
+                elif spec["id"].startswith("cyber-"): await self.client.start_workflow(self.CW.run, args=[n, meta], id=spec["id"], task_queue="payment-exceptions", id_reuse_policy=self.REUSE)
                 elif spec["id"].startswith("major-"): await self.client.start_workflow(self.MW.run, args=[n, meta], id=spec["id"], task_queue="payment-exceptions", id_reuse_policy=self.REUSE)
                 elif spec["id"].startswith("assess-"): await self.client.start_workflow(self.AW.run, args=[n, meta], id=spec["id"], task_queue="payment-exceptions", id_reuse_policy=self.REUSE)
                 elif spec["id"].startswith("rca-"): await self.client.start_workflow(self.RW.run, args=[n, meta], id=spec["id"], task_queue="payment-exceptions", id_reuse_policy=self.REUSE)
@@ -71,7 +73,7 @@ class TemporalEngine:
     def awaiting(self):
         async def go():
             out = []
-            async for e in self.client.list_workflows('(WorkflowType="PaymentException" OR WorkflowType="VulnerabilityException" OR WorkflowType="IncidentClusterRca" OR WorkflowType="RiskAssessment" OR WorkflowType="MajorIncidentDecision") AND ExecutionStatus="Running"', limit=100):
+            async for e in self.client.list_workflows('(WorkflowType="PaymentException" OR WorkflowType="VulnerabilityException" OR WorkflowType="IncidentClusterRca" OR WorkflowType="RiskAssessment" OR WorkflowType="MajorIncidentDecision" OR WorkflowType="CyberMeasuresDecision") AND ExecutionStatus="Running"', limit=100):
                 if M.RUN_ID.match(e.id):
                     s = await self._state(e.id)
                     if s and s[0].get("stage") == "awaiting_approval": out.append((e.id, s))

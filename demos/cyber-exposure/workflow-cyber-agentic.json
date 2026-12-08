@@ -1,0 +1,70 @@
+{
+  "definitions": [
+    {
+      "id": "cyber-exposure-measures",
+      "title": "Cyber exposure: measures decision",
+      "description": "Another firm reported that stolen credentials were used to reach customer data on a cloud data platform. For one vendor we use: do we run a data platform on it, do our accounts on it have the gap the attack went around (no second factor, password sign-in from any address, old or exposed credentials), and did the access checks pass. A similar attack elsewhere justifies a review; it does not prove we were breached.",
+      "entity": "vendor",
+      "keyField": "vendor_id",
+      "approverGroup": "technology-risk",
+      "approvers": [],
+      "requiredApprovals": 2,
+      "inputs": ["vendor_id"],
+      "facts": [
+        {"name": "vendor", "label": "Vendor record", "shape": "row",
+         "sql": "SELECT vendor_id, name, tier, country, last_assessed, assessment_rating FROM mdb.security.vendors WHERE vendor_id = {key:int}"},
+        {"name": "platforms", "label": "Data platforms we run on this vendor", "shape": "rows",
+         "sql": "SELECT platform_id, name, holds_customer_data, config_extract, config_extract_at FROM mdb.security.data_platforms WHERE vendor_id = {key:int} ORDER BY platform_id"},
+        {"name": "extracted", "label": "Platforms with a configuration extract", "shape": "rows",
+         "sql": "SELECT platform_id, name FROM mdb.security.data_platforms WHERE vendor_id = {key:int} AND config_extract = 'configuration extract imported' ORDER BY platform_id"},
+        {"name": "no_mfa", "label": "Interactive accounts that do not require a second factor", "shape": "rows",
+         "sql": "SELECT account_name, owner, credential_last_rotated, last_login FROM mdb.security.platform_accounts WHERE platform_id IN ({extracted.platform_id[]:int}) AND account_type = 'interactive' AND mfa_required = FALSE ORDER BY account_name"},
+        {"name": "open_service", "label": "Password-based service accounts with no network allow-list", "shape": "rows",
+         "sql": "SELECT account_name, owner, app_id AS registered_app_id, credential_last_rotated FROM mdb.security.platform_accounts WHERE platform_id IN ({extracted.platform_id[]:int}) AND account_type = 'service' AND auth_method = 'password' AND network_policy IS NULL ORDER BY credential_last_rotated"},
+        {"name": "old_credentials", "label": "Service credentials not rotated in 90 days", "shape": "rows",
+         "sql": "SELECT account_name, credential_last_rotated FROM mdb.security.platform_accounts WHERE platform_id IN ({extracted.platform_id[]:int}) AND account_type = 'service' AND credential_last_rotated < CURRENT_DATE - INTERVAL '90' DAY ORDER BY credential_last_rotated"},
+        {"name": "exposed", "label": "Credentials seen in an exposure feed, unresolved", "shape": "rows",
+         "sql": "SELECT a.account_name, e.source_feed, e.first_seen FROM mdb.security.credential_exposures e JOIN mdb.security.platform_accounts a ON a.account_id = e.account_id WHERE a.platform_id IN ({extracted.platform_id[]:int}) AND e.status = 'unresolved' ORDER BY e.first_seen"},
+        {"name": "failed_checks", "label": "Failed access checks", "shape": "rows",
+         "sql": "SELECT check_id, control_id, account_name, request_path, actual_result FROM mdb.security.access_checks WHERE platform_id IN ({extracted.platform_id[]:int}) AND outcome = 'fail' ORDER BY check_id"}
+      ],
+      "rules": [
+        {"id": "platform", "name": "We run a data platform on this vendor", "fact": "platforms", "aggregate": "count", "op": ">", "value": "0", "blocking": false,
+         "passDetail": "Platform {platforms.platform_id}: {platforms.name}", "failDetail": "No data platform of ours runs on {vendor.name}: not applicable"},
+        {"id": "extract", "name": "We hold a configuration extract for every platform", "fact": "extracted.count", "op": "=", "other": "platforms.count", "blocking": false,
+         "passDetail": "Extract imported {platforms.config_extract_at}", "failDetail": "{actual} of {expected} platforms have an extract; the others cannot be checked"},
+        {"id": "mfa", "name": "Every interactive account requires a second factor", "fact": "no_mfa", "aggregate": "count", "op": "=", "value": "0",
+         "appliesWhen": {"fact": "extracted.count", "op": ">", "value": "0"},
+         "passDetail": "All interactive accounts require MFA", "failDetail": "{actual} interactive account(s) without MFA; the first is {no_mfa.account_name}"},
+        {"id": "allow_list", "name": "Every password-based service account is limited to allow-listed addresses", "fact": "open_service", "aggregate": "count", "op": "=", "value": "0",
+         "appliesWhen": {"fact": "extracted.count", "op": ">", "value": "0"},
+         "passDetail": "Every password-based service account has an allow-list", "failDetail": "{actual} service account(s) can sign in from any address; the first is {open_service.account_name}"},
+        {"id": "credential_age", "name": "No service credential is older than 90 days", "fact": "old_credentials", "aggregate": "count", "op": "=", "value": "0",
+         "appliesWhen": {"fact": "extracted.count", "op": ">", "value": "0"},
+         "passDetail": "All service credentials rotated within 90 days", "failDetail": "{actual} older than 90 days; the oldest is {old_credentials.account_name}, rotated {old_credentials.credential_last_rotated}"},
+        {"id": "not_exposed", "name": "No credential for the platform is in an exposure feed", "fact": "exposed", "aggregate": "count", "op": "=", "value": "0",
+         "appliesWhen": {"fact": "extracted.count", "op": ">", "value": "0"},
+         "passDetail": "No unresolved exposure", "failDetail": "{actual} credential(s) seen in a feed: {exposed.account_name}, first seen {exposed.first_seen}"},
+        {"id": "access_checks", "name": "The access checks passed", "fact": "failed_checks", "aggregate": "count", "op": "=", "value": "0", "blocking": false,
+         "appliesWhen": {"fact": "extracted.count", "op": ">", "value": "0"},
+         "passDetail": "Every recorded access check passed", "failDetail": "{actual} access check(s) failed"}
+      ],
+      "recommend": {
+        "actions": [
+          {"id": "contain_now", "label": "Contain now", "description": "Require a second factor, add a network allow-list, rotate the old and exposed credentials, review sign-in logs, and mark the vendor assessment review required."},
+          {"id": "review", "label": "Review", "description": "No containment condition holds: bring the vendor assessment forward and collect any missing configuration extracts."},
+          {"id": "escalate", "label": "Escalate", "description": "A person investigates; nothing is written."}
+        ],
+        "onFailure": "contain_now",
+        "onPass": "review",
+        "guidance": "Choose contain_now only when an account on a platform we run has one of the conditions the rules check. If we run no data platform on this vendor, choose escalate. Never say we were breached."
+      },
+      "writeBack": {
+        "method": "POST",
+        "url": "https://grc.example.internal/api/assessments/{platforms.platform_id}/review-required",
+        "body": {"assessment": "Stolen credentials reach customer data on a cloud data platform", "platform": "{platforms.name}", "status": "review required",
+                 "decision": "{action}", "rationale": "{reason}", "source": "thinkingsense-workflow:cyber-exposure-measures"}
+      }
+    }
+  ]
+}

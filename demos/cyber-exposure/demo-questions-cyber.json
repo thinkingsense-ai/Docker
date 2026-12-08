@@ -1,0 +1,42 @@
+[
+ {
+  "question": "List our data platforms with the vendor name, whether they hold customer data, and whether we have a configuration extract.",
+  "referenceSql": "SELECT p.name AS platform, v.name AS vendor, p.holds_customer_data, p.config_extract FROM mdb.security.data_platforms p LEFT JOIN mdb.security.vendors v ON v.vendor_id = p.vendor_id ORDER BY p.platform_id",
+  "category": "it-risk"
+ },
+ {
+  "question": "Which accounts on the Customer Analytics Warehouse do not belong to a registered application?",
+  "referenceSql": "SELECT a.account_name AS account, a.account_type, a.owner FROM mdb.security.platform_accounts a WHERE a.platform_id = 1 AND a.app_id IS NULL ORDER BY a.account_name",
+  "category": "it-risk"
+ },
+ {
+  "question": "Which accounts on the Customer Analytics Warehouse have a protection gap?",
+  "referenceSql": "SELECT a.account_name AS account, a.account_type, a.owner, a.auth_method, TRIM(CASE WHEN a.account_type = 'interactive' THEN 'no second sign-in factor' ELSE 'password sign-in from any address' END) AS gap FROM mdb.security.platform_accounts a WHERE a.platform_id = 1 AND ((a.account_type = 'interactive' AND a.mfa_required = FALSE) OR (a.account_type = 'service' AND a.auth_method = 'password' AND a.network_policy IS NULL)) ORDER BY a.account_name",
+  "category": "it-risk"
+ },
+ {
+  "question": "Which customer data can the accounts with a protection gap reach?",
+  "referenceSql": "SELECT a.account_name AS account, d.name AS data_asset, d.classification, d.records, x.privilege FROM mdb.security.platform_accounts a JOIN mdb.security.account_asset_access x ON x.account_id = a.account_id JOIN mdb.security.data_assets d ON d.asset_id = x.asset_id WHERE a.platform_id = 1 AND d.holds_personal_data = TRUE AND ((a.account_type = 'interactive' AND a.mfa_required = FALSE) OR (a.account_type = 'service' AND a.auth_method = 'password' AND a.network_policy IS NULL)) ORDER BY a.account_name, d.name",
+  "category": "it-risk"
+ },
+ {
+  "question": "Which of our platform credentials have been seen in an exposure feed and are still unresolved?",
+  "referenceSql": "SELECT a.account_name AS account, e.source_feed, e.first_seen, e.status FROM mdb.security.credential_exposures e JOIN mdb.security.platform_accounts a ON a.account_id = e.account_id WHERE e.status = 'unresolved' ORDER BY e.first_seen",
+  "category": "it-risk"
+ },
+ {
+  "question": "Which controls are recorded as Effective but have a failed access check, and how many checks failed for each?",
+  "referenceSql": "SELECT c.control_id AS control, c.title, COUNT(*) AS failed_checks FROM pg.risk.controls c JOIN mdb.security.access_checks k ON k.control_id = c.control_id WHERE c.last_result = 'Effective' AND k.outcome = 'fail' GROUP BY c.control_id, c.title ORDER BY failed_checks DESC, c.control_id",
+  "category": "it-risk"
+ },
+ {
+  "question": "How many access checks failed for each request path?",
+  "referenceSql": "SELECT k.request_path, COUNT(*) AS failed_checks FROM mdb.security.access_checks k WHERE k.outcome = 'fail' GROUP BY k.request_path ORDER BY failed_checks DESC, k.request_path",
+  "category": "it-risk"
+ },
+ {
+  "question": "Which vendors host our data platforms?",
+  "referenceSql": "SELECT v.vendor_id, v.name AS vendor, v.tier, v.last_assessed, v.assessment_rating, p.name AS platform, p.holds_customer_data FROM mdb.security.vendors v JOIN mdb.security.data_platforms p ON p.vendor_id = v.vendor_id ORDER BY v.vendor_id",
+  "category": "it-risk"
+ }
+]
