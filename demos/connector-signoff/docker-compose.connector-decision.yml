@@ -1,0 +1,12 @@
+# Adds "Reporting connector: read-only sign-off", run by the app's own workflow engine (no Temporal, no worker, no code):
+#   docker compose -f docker-compose.yml -f demos/all-packs/docker-compose.packs.yml -f demos/connector-signoff/docker-compose.connector.yml \
+#     -f demos/connector-signoff/docker-compose.connector-decision.yml up --build
+# The workflow API is in the commercial edition only. Facts run as the person who starts the run, in their current Workspace. The write-back is
+# always a dry run. The app takes ONE manifest file: to run this beside another sample's decision, put both definitions in one file.
+services:
+  omnigate:
+    environment:
+      OMNIGATE_WORKFLOW_ENGINE: local
+      OMNIGATE_WORKFLOW_MANIFEST: /etc/omnigate-workflows/workflow-connector-signoff.json
+    volumes:
+      - ./demos/connector-signoff/workflow-connector-signoff.json:/etc/omnigate-workflows/workflow-connector-signoff.json:ro

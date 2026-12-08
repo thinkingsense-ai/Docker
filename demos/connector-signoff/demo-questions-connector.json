@@ -1,0 +1,32 @@
+[
+ {
+  "question": "Which service uses each reporting connector, and which database identity does it run as?",
+  "referenceSql": "SELECT c.connector_id, c.connector, s.service, c.deployment, c.adapter, c.identity_name, s.accountable_owner, c.claim FROM pg.oversight.connectors c JOIN pg.oversight.services s ON s.service_id = c.service_id ORDER BY c.connector_id",
+  "category": "it-risk"
+ },
+ {
+  "question": "Which reporting connector currently has a write grant?",
+  "referenceSql": "SELECT connector, identity_name, target_table, amount_update, data_write, checked_at FROM pg.oversight.connector_grants ORDER BY connector_id",
+  "category": "it-risk"
+ },
+ {
+  "question": "What did the latest control checks find for each reporting connector?",
+  "referenceSql": "SELECT c.connector, k.path, k.outcome, k.sqlstate, k.amount_after, k.run_by, k.run_at FROM pg.oversight.control_checks k JOIN (SELECT k.connector_id, k.path, MAX(k.check_id) AS check_id FROM pg.oversight.control_checks k GROUP BY k.connector_id, k.path) l ON l.check_id = k.check_id JOIN pg.oversight.connectors c ON c.connector_id = k.connector_id ORDER BY c.connector_id, k.path",
+  "category": "it-risk"
+ },
+ {
+  "question": "What changed each time the reporting connectors were tested?",
+  "referenceSql": "SELECT c.connector, k.run_at, k.path, k.outcome, k.sqlstate, k.amount_after, k.detail FROM pg.oversight.control_checks k JOIN pg.oversight.connectors c ON c.connector_id = k.connector_id ORDER BY c.connector_id, k.check_id",
+  "category": "it-risk"
+ },
+ {
+  "question": "What decisions do the CIO and CRO need to make on the reporting connectors?",
+  "referenceSql": "SELECT d.audience, c.connector, d.action, d.owner, d.due_date, d.status FROM pg.oversight.decisions d LEFT JOIN pg.oversight.connectors c ON c.connector_id = d.connector_id ORDER BY d.due_date, d.audience",
+  "category": "it-risk"
+ },
+ {
+  "question": "What is the assessment history of each reporting connector?",
+  "referenceSql": "SELECT c.connector, a.recorded_on, a.status, a.note FROM pg.oversight.assessments a JOIN pg.oversight.connectors c ON c.connector_id = a.connector_id ORDER BY c.connector_id, a.recorded_on, a.assessment_id",
+  "category": "it-risk"
+ }
+]
