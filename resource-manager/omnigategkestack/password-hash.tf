@@ -14,11 +14,16 @@
 # repo pins that contract in PasswordHashTest.matchesTheTerraformStacksPythonImplementation; if
 # the iteration count ever changes there, change `iterations` below in the same release.
 #
+# The hashing itself is `hash.sh`: python3 where it exists (Cloud Shell, a laptop), `openssl kdf` + jq where it does not.
+# Google's Infrastructure Manager runner has no python3 (checked 2026-12-08: x86_64 Linux with sh, bash, perl, openssl 3.5,
+# awk, sed, curl, jq, git), so the python-only version failed there with "External Program Lookup Failed". Both paths give
+# the same hash for the same salt (checked against each other).
+#
 # Still a `data "external"` source, not a null_resource + local_file: a file written by an earlier
 # apply job does not exist when a later destroy job runs, and a data source is read in every
 # operation. The program is deterministic now, so re-running it on every plan changes nothing.
 # Passwords and salts arrive as JSON on stdin and are parsed with python3, so quotes, backslashes
-# or unicode in a real password cannot break the parse.
+# or unicode in a real password cannot break the parse (the script reads the JSON; no shell quoting is involved).
 resource "random_id" "app_password_salt" {
   byte_length = 16
 }
@@ -28,21 +33,7 @@ resource "random_id" "admin_password_salt" {
 }
 
 data "external" "app_password_hash" {
-  program = ["python3", "-c", <<-EOT
-import base64, hashlib, json, sys
-q = json.load(sys.stdin)
-iterations = 210000  # = PasswordHash.ITERATIONS in the Server repo
-
-
-def entry(password, salt_b64):
-    salt = base64.b64decode(salt_b64)
-    key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations, 32)
-    return salt_b64 + ":" + base64.b64encode(key).decode("ascii")
-
-
-print(json.dumps({"hash": entry(q["password"], q["salt"]), "admin_hash": entry(q["admin_password"], q["admin_salt"])}))
-  EOT
-  ]
+  program = ["sh", "${path.module}/hash.sh"]
 
   query = {
     password = var.omnigate_app_password

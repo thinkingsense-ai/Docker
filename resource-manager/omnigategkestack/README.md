@@ -79,7 +79,7 @@ First apply takes 10-15 minutes (GKE cluster creation dominates that).
   `gcp_project_id` value in this stack needs the ID.
 - IAM permissions to create a VPC, GKE cluster, node pool, and firewall rules — the deploying
   principal needs broad-ish project access, not just GKE access.
-- curl, a JRE, and python3 on whatever machine runs `terraform apply` (for `password-hash.tf`) —
+- curl, a JRE, and python3 on whatever machine runs `terraform apply` (for `password-hash.tf`; where python3 is missing, as in Google's Infrastructure Manager runner, `hash.sh` uses `openssl` 3 and `jq` instead) —
   Cloud Shell has all three preinstalled already. On macOS via Homebrew, `brew install openjdk`
   is not enough on its own — it's keg-only and won't be on `PATH` — but `password-hash.tf` already
   falls back to Homebrew's install prefix directly, confirmed live, so no manual PATH/symlink step
