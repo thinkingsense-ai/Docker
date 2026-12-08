@@ -65,6 +65,11 @@ resource "helm_release" "omnigate" {
   }
 
   set {
+    name  = "volumeCleanup.enabled"
+    value = "true"
+  }
+
+  set {
     name  = "image.repository"
     value = var.image_repository
   }

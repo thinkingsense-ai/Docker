@@ -1,0 +1,171 @@
+{{- if .Values.volumeCleanup.enabled }}
+# On uninstall, after Helm has removed the pods, delete this release's PersistentVolumeClaims and wait for their disks to go.
+# The claims the database StatefulSet creates are not owned by Helm, so without this the Persistent Disks outlive the cluster
+# and bill forever (thinkingsense-ai/Docker#83). Terraform's own destroy step does the same with gcloud and kubectl, but a runner
+# without those tools (Google's Infrastructure Manager) cannot run it; this runs inside the cluster, on the python image the chart
+# already uses, and needs no extra tools. Best effort: it always exits 0, so an uninstall is never blocked.
+# Only claims whose name contains this release's name are touched.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "omnigate.fullname" . }}-volume-cleanup
+  labels:
+    {{- include "omnigate.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-delete
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded,hook-failed
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "omnigate.fullname" . }}-volume-cleanup
+  labels:
+    {{- include "omnigate.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-delete
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded,hook-failed
+rules:
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "omnigate.fullname" . }}-volume-cleanup
+  labels:
+    {{- include "omnigate.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-delete
+    "helm.sh/hook-weight": "-4"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded,hook-failed
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "omnigate.fullname" . }}-volume-cleanup
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "omnigate.fullname" . }}-volume-cleanup
+---
+# Cluster-wide, read-only, and only to see that a volume is gone: the claim's volume is a cluster-scoped object.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "omnigate.fullname" . }}-{{ .Release.Namespace }}-volume-cleanup
+  labels:
+    {{- include "omnigate.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-delete
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded,hook-failed
+rules:
+  - apiGroups: [""]
+    resources: ["persistentvolumes"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "omnigate.fullname" . }}-{{ .Release.Namespace }}-volume-cleanup
+  labels:
+    {{- include "omnigate.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-delete
+    "helm.sh/hook-weight": "-4"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded,hook-failed
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "omnigate.fullname" . }}-volume-cleanup
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "omnigate.fullname" . }}-{{ .Release.Namespace }}-volume-cleanup
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "omnigate.fullname" . }}-volume-cleanup
+  labels:
+    {{- include "omnigate.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-delete
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: volume-cleanup
+    spec:
+      restartPolicy: Never
+      # The GKE Arm-node taint, as on the other pods (python:3.12-slim is multi-arch).
+      tolerations:
+        - key: "kubernetes.io/arch"
+          operator: "Equal"
+          value: "arm64"
+          effect: "NoSchedule"
+      serviceAccountName: {{ include "omnigate.fullname" . }}-volume-cleanup
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cleanup
+          image: {{ .Values.volumeCleanup.image }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: NAME_PART
+              value: {{ include "omnigate.fullname" . | quote }}
+          command: ["python3", "-c"]
+          args:
+            - |
+              import json, os, ssl, sys, time, urllib.error, urllib.request
+              base = "https://%s:%s" % (os.environ["KUBERNETES_SERVICE_HOST"], os.environ["KUBERNETES_SERVICE_PORT"])
+              sa = "/var/run/secrets/kubernetes.io/serviceaccount/"
+              token = open(sa + "token").read().strip()
+              ns = open(sa + "namespace").read().strip()
+              ctx = ssl.create_default_context(cafile=sa + "ca.crt")
+
+              def call(method, path):
+                  req = urllib.request.Request(base + path, method=method, headers={"Authorization": "Bearer " + token})
+                  try:
+                      with urllib.request.urlopen(req, context=ctx, timeout=30) as r:
+                          return r.status, json.loads(r.read() or b"{}")
+                  except urllib.error.HTTPError as e:
+                      return e.code, {}
+                  except Exception as e:
+                      print("call failed:", method, path, e)
+                      return 0, {}
+
+              def gone(path, seconds):
+                  end = time.time() + seconds
+                  while time.time() < end:
+                      if call("GET", path)[0] == 404:
+                          return True
+                      time.sleep(5)
+                  return False
+
+              part = os.environ["NAME_PART"]
+              status, body = call("GET", "/api/v1/namespaces/%s/persistentvolumeclaims" % ns)
+              claims = [(i["metadata"]["name"], i["spec"].get("volumeName")) for i in body.get("items", []) if part in i["metadata"]["name"]]
+              print("claims to remove:", [c[0] for c in claims] or "none")
+              for name, _ in claims:
+                  print("delete claim", name, call("DELETE", "/api/v1/namespaces/%s/persistentvolumeclaims/%s" % (ns, name))[0])
+              for name, volume in claims:
+                  print("claim", name, "gone:", gone("/api/v1/namespaces/%s/persistentvolumeclaims/%s" % (ns, name), 300))
+                  if volume:
+                      print("volume", volume, "gone:", gone("/api/v1/persistentvolumes/" + volume, 300))
+              sys.exit(0)
+{{- end }}
