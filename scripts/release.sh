@@ -50,8 +50,13 @@ run() { if [ $dry = 1 ]; then echo "    [dry-run] $*"; else "$@"; fi; }
 previous_version() { # the latest app tag before this one
   git -C "$SERVER_DIR" tag --list 'v[0-9]*' --sort=-v:refname | grep -v -x "$tag" | head -1 | sed 's/^v//'
 }
-prebuilt_dockerfile() { # Server Dockerfile -> its runtime stage, copying the jar and UI from the build context instead of build stages
-  awk '/^FROM /{n=NR} {line[NR]=$0} END{for (i=n; i<=NR; i++) print line[i]}' "$1" \
+# Stages a prebuilt image keeps as they are: they need no build context, unlike the Maven and npm stages the release artifacts replace.
+PREBUILT_KEPT_STAGES="duckdb-extensions"
+prebuilt_dockerfile() { # Server Dockerfile -> the kept stages plus its runtime stage, copying the jar and UI from the build context
+  awk -v kept=" $PREBUILT_KEPT_STAGES " '
+    /^FROM /{ n=NR; keep=0; if (match($0, / AS [a-z0-9_-]+$/)) { name=substr($0, RSTART+4); keep=index(kept, " " name " ") > 0 } }
+    { line[NR]=$0; if (keep) out[NR]=1 }
+    END{ for (i=1; i<n; i++) if (out[i]) print line[i]; for (i=n; i<=NR; i++) print line[i] }' "$1" \
     | sed -e 's#^COPY --from=build /build/target/omnigate.jar omnigate.jar$#COPY omnigate.jar omnigate.jar#' \
           -e 's#^COPY --from=web-build /web/dist ./web/dist$#COPY web-dist/ ./web/dist#'
 }
@@ -115,7 +120,8 @@ PY
     for d in commercial free; do
       if [ $dry = 0 ]; then
         prebuilt_dockerfile "$SERVER_DIR/Dockerfile.$d" > "$ctx/Dockerfile.$d"
-        ! grep -q -- '--from=' "$ctx/Dockerfile.$d" || { echo "Dockerfile.$d copies from a build stage --prebuilt does not know; update prebuilt_dockerfile" >&2; exit 1; }
+        ! grep -- '--from=' "$ctx/Dockerfile.$d" | grep -v -E -- "--from=($(echo $PREBUILT_KEPT_STAGES | tr ' ' '|'))( |$)" | grep -q . \
+          || { echo "Dockerfile.$d copies from a build stage --prebuilt does not know; update prebuilt_dockerfile" >&2; exit 1; }
       fi
     done
     run docker build -f "$ctx/Dockerfile.commercial" -t $img:$version -t $img:$minor "$ctx"
