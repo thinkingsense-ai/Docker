@@ -20,11 +20,24 @@ RUN curl -fsSL -o omnigate.jar \
       "https://github.com/thinkingsense-ai/Docker/releases/download/${OMNIGATE_RELEASE_TAG}/web-dist.tar.gz" \
     && mkdir -p web/dist && tar -xzf web-dist.tar.gz -C web/dist && rm web-dist.tar.gz
 
+# DuckDB extensions the server's lakehouse connectors load (OneLake / ADLS Gen2 Delta and Iceberg: azure, delta, iceberg and its avro),
+# installed here so an air-gapped install never needs extensions.duckdb.org: the server does not download extensions at run time (unless
+# OMNIGATE_DUCKDB_EXTENSIONS_INSTALL=true). DUCKDB_VERSION must match the jar's DuckDB (the Server's pom.xml duckdb.version, 2.0.0.0 -> v2.0.0).
+ARG DUCKDB_VERSION=v2.0.0
+ARG TARGETARCH
+RUN arch="${TARGETARCH:-amd64}" && dir="duckdb_extensions/${DUCKDB_VERSION}/linux_${arch}" && mkdir -p "$dir" \
+    && for e in azure delta iceberg avro; do \
+         curl -fsSL -o "$dir/${e}.duckdb_extension.gz" "https://extensions.duckdb.org/${DUCKDB_VERSION}/linux_${arch}/${e}.duckdb_extension.gz" \
+           && gunzip "$dir/${e}.duckdb_extension.gz" || exit 1; \
+       done
+
 FROM eclipse-temurin:17-jre-noble
 WORKDIR /app
 COPY --from=fetch /fetch/omnigate.jar omnigate.jar
 COPY --from=fetch /fetch/web/dist ./web/dist
 ENV OMNIGATE_WEB_DIST_DIR=/app/web/dist
+COPY --from=fetch /fetch/duckdb_extensions /opt/omnigate/duckdb_extensions
+ENV OMNIGATE_DUCKDB_EXTENSION_DIRECTORY=/opt/omnigate/duckdb_extensions
 
 # Real architecture decision, changed from this image's own earlier version: the local reasoning
 # model(s) (Qwen3-4B-Instruct-2507 for the agentic tier, SmolLM3-3B for Semantic Router's fast tier)
