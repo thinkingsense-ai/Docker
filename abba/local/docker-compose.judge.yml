@@ -11,7 +11,7 @@ services:
     environment:
       JUDGE_TOKEN: ${JUDGE_TOKEN:?run abba/local/up.sh, which generates it}
       ASK_URL: http://127.0.0.1:8080
-      ASK_ADMIN_TOKEN: ${ABBA_ADMIN_API_TOKEN:?run abba/local/up.sh, which generates it}
+      ASK_QUERY_TOKEN: ${ABBA_QUERY_API_TOKEN:?run abba/local/up.sh, which generates it}   # read-only on /api/query (sql_reader)
       RCA_TABLE_PREFIX: "pg."
       RCA_WORKSPACE: it-risk
       SQL_SCHEMA_CONNECTORS: "treasury=pg,erp=mdb,risk=pg,security=mdb"

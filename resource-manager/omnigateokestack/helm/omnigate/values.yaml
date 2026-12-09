@@ -60,6 +60,9 @@ omnigate:
   # Bearer token with admin rights for the admin API (OMNIGATE_AUTH_API_TOKENS). Setting it switches
   # admin authentication on.
   adminApiToken: ""
+  # A read-only API token (role sql_reader, Server#313) for the add-ons that only read through POST /api/query: the ABBA and payment workflow pods. Leave empty to
+  # derive one from adminApiToken; the add-on pods get this token and never the admin one.
+  sqlReaderApiToken: ""
   # Signed licence token (ts1.<payload>.<signature>) that lets the free image run as the commercial edition. Blank keeps any
   # licence already in the cluster. See COMMERCIAL.md.
   license: ""

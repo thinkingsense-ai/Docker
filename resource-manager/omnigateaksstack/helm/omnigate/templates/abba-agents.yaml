@@ -34,7 +34,7 @@
 # (port 8094, bearer token, reachable only from the app's pods). There is no approval inbox: the app's own API starts and decides runs, and ABBA shows them. The code comes from an
 # image (abba.workflows.image, built from demos/payment-workflow/Dockerfile: the code, the Temporal SDK and the psql client the register write uses), not from chart files: a Helm
 # release is stored in one Secret capped at 1 MiB. Nothing is ever sent to a real system: write-back is a dry run.
-# The worker reads the governed data through the app with the admin API token (it holds admin rights: a reason the pod is private). It adds rows to the risk register as its own
+# The worker reads the governed data through the app with a read-only sql_reader API token (Server#313), never the admin one. It adds rows to the risk register as its own
 # database role, which can only INSERT (created at pod start). Recommendations are the rules' only (no model) unless abba.workflows.recommendations is "model".
 apiVersion: v1
 kind: Secret
@@ -44,7 +44,8 @@ metadata:
     {{- include "omnigate.labels" . | nindent 4 }}
     app.kubernetes.io/component: abba-agents
 stringData:
-  ASK_ADMIN_TOKEN: {{ .Values.omnigate.adminApiToken | quote }}
+  ASK_QUERY_TOKEN: {{ include "omnigate.sqlReaderApiToken" . | quote }}
+  ASK_ADMIN_TOKEN: {{ include "omnigate.sqlReaderApiToken" . | quote }}   # the same read-only token under the name images before 0.10.36 read
   OMNIGATE_LLM_API_KEY: {{ ternary (.Values.omnigate.llmApiKey | default "") "" (eq .Values.abba.workflows.recommendations "model") | quote }}
   GATEWAY_TOKEN: {{ $token | quote }}
   REGISTER_DB_PASSWORD: {{ $regpw | quote }}
