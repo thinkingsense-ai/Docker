@@ -253,7 +253,7 @@ abba:
   enabled: false
   pythonImage: docker.io/library/python:3.12-slim   # the bootstrap Job and the workflow pod run on this
   # The ABBA image (addons/thinking-layer/Dockerfile: the layer and the built UI), built by the Build ABBA image workflow.
-  image: us-docker.pkg.dev/thinkingsense/omnigate/abba:0.10.33@sha256:7e10c5c782272411ec8c860fdd917463b3e1883397cfaf2dd84a6ea705963485
+  image: us-docker.pkg.dev/thinkingsense/omnigate/abba:0.10.35@sha256:780574d9dfe0382f233bf9697db960670891a63c560c1e981bf8d6713dd5d429
   # HTTPS for ABBA, like the Ask app: a self-signed certificate is made at install (and kept across upgrades) unless secretName names your own kubernetes.io/tls Secret.
   tls:
     enabled: true
@@ -274,7 +274,7 @@ abba:
   workflows:
     enabled: false
     # Built from demos/payment-workflow/Dockerfile by the Build ABBA image workflow (the code, the Temporal SDK and the psql client).
-    image: us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.33@sha256:49eee26e0125e0f19563d6bc0dd1bc2fd95070f06454083b19416d5fcbcc63e7
+    image: us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.35@sha256:bf9bdcc0b5496c18d2cb4ebe25d014ae894624423a03c140c46f7111338ad662
     writeBack: dry-run
     recommendations: rules-only
     approvalTimeoutMinutes: 2880
@@ -287,7 +287,7 @@ abba:
   feed:
     enabled: false
     # Built from addons/feed-adapter/Dockerfile by the Build ABBA image workflow.
-    image: us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:0.10.33@sha256:8ac07b7ec25a3841b63d599dc5a5257ec426a2a836850e656ca2c595cb267906
+    image: us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:0.10.35@sha256:8bbde3d09901d3c4d1363325a1873362b460eadbd42f15cefba1f58f8dd30c48
     intervalMinutes: 30
     dbPassword: ""
   # A "Quickstart tour" button for the IT-risk screens that only READ (events under review, sources, problem record, exposure, priorities, notifications): it signs in nobody else and starts

@@ -1,33 +1,33 @@
 {
   "_note": "The ABBA images the charts pin, and the app release they were last run against. `scripts/abba-pair.py check` fails if the charts' pins and this file disagree, or if the app pin has moved past `app` without the pair being re-pinned. `scripts/release.sh abba <version>` rewrites it. `verified` is set by a person after the clean-room run (scripts/verify-secure-deploy.sh and scripts/verify-abba.sh), never by a script.",
-  "app": "v0.10.33",
+  "app": "v0.10.35",
   "images": {
-    "abba": "us-docker.pkg.dev/thinkingsense/omnigate/abba:0.10.33@sha256:7e10c5c782272411ec8c860fdd917463b3e1883397cfaf2dd84a6ea705963485",
-    "abba-agents": "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.33@sha256:49eee26e0125e0f19563d6bc0dd1bc2fd95070f06454083b19416d5fcbcc63e7",
-    "abba-feeds": "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:0.10.33@sha256:8ac07b7ec25a3841b63d599dc5a5257ec426a2a836850e656ca2c595cb267906"
+    "abba": "us-docker.pkg.dev/thinkingsense/omnigate/abba:0.10.35@sha256:780574d9dfe0382f233bf9697db960670891a63c560c1e981bf8d6713dd5d429",
+    "abba-agents": "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.35@sha256:bf9bdcc0b5496c18d2cb4ebe25d014ae894624423a03c140c46f7111338ad662",
+    "abba-feeds": "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:0.10.35@sha256:8bbde3d09901d3c4d1363325a1873362b460eadbd42f15cefba1f58f8dd30c48"
   },
   "verified": [
     {
-      "app": "v0.10.33",
+      "app": "v0.10.35",
       "date": "2026-12-09",
       "images": {
-        "abba": "sha256:7e10c5c782272411ec8c860fdd917463b3e1883397cfaf2dd84a6ea705963485",
-        "abba-agents": "sha256:49eee26e0125e0f19563d6bc0dd1bc2fd95070f06454083b19416d5fcbcc63e7",
-        "abba-feeds": "sha256:8ac07b7ec25a3841b63d599dc5a5257ec426a2a836850e656ca2c595cb267906"
+        "abba": "sha256:780574d9dfe0382f233bf9697db960670891a63c560c1e981bf8d6713dd5d429",
+        "abba-agents": "sha256:bf9bdcc0b5496c18d2cb4ebe25d014ae894624423a03c140c46f7111338ad662",
+        "abba-feeds": "sha256:8bbde3d09901d3c4d1363325a1873362b460eadbd42f15cefba1f58f8dd30c48"
       },
-      "where": "AWS EKS, us-east-1, one m7g.large node, fresh CloudFormation stack (clean-room), all-packs demo data, ABBA with workflows and the feed on, commercial licence, access limited to the tester's address, deployed from commit da0d232 (the head of this branch) with no image overrides",
+      "where": "AWS EKS, us-east-1, one m7g.large node, fresh CloudFormation stack (clean-room), all-packs demo data, ABBA with workflows and the feed on, commercial licence, access limited to the tester's address, deployed from commit 7a9177d (the head of this branch) with no image overrides",
       "checks": [
         "scripts/verify-secure-deploy.sh 10 of 10",
         "scripts/verify-abba.sh all pass (24 IT-risk approved questions offered, one answered with rows, Secure cookie, tour off, anonymous routes refused)",
-        "all pods running with no restarts (ABBA, ABBA agents with its three containers, feed, Ask app, Postgres, MariaDB, embedding model, object store); the packs loader completed",
-        "the running ABBA image digests equal the pinned ones; the app image is v0.10.33",
+        "all pods running with no restarts (ABBA, ABBA agents with its three containers, feeds, Ask app, Postgres, MariaDB, embedding model, object store); the packs loader completed",
+        "the running ABBA image digests equal the pinned ones; the app image is v0.10.35",
         "the stack was deleted afterwards (leftover check recorded in the PR)"
       ],
       "not_checked": [
         "a workflow start and two-person approval on a cluster (the login used had no workflow grant)",
         "the screens in a browser",
         "free-form questions on the cluster",
-        "hosted-Claude agents and hand-over",
+        "Code risk and agents on the cluster",
         "OCI, GCP and Azure"
       ]
     }
