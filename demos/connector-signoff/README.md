@@ -102,5 +102,5 @@ Not done: a clean-machine run of the full compose command, the agent (written fr
 other databases (the live view and the check use PostgreSQL's privilege functions and `SET ROLE`).
 
 Worth knowing: the admin query API (`POST /api/query` with an admin token) is not read-only. Only question-answering paths are (Ask,
-workflow facts, the SQL Playground), so an UPDATE sent there reaches the source and is stopped only by the database role. Keep the app's own
-source roles read-only too.
+the SQL Playground), and, from app v0.10.36, `/api/query` called with a `sql_reader` token or with `"readOnly": true` (Server#313). An UPDATE
+sent with an admin token reaches the source and is stopped only by the database role. Keep the app's own source roles read-only too.

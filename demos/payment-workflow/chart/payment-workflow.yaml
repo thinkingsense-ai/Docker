@@ -40,7 +40,7 @@ metadata:
     {{- include "omnigate.labels" . | nindent 4 }}
     app.kubernetes.io/component: payment-workflow
 stringData:
-  ASK_ADMIN_TOKEN: {{ .Values.omnigate.adminApiToken | quote }}
+  ASK_QUERY_TOKEN: {{ include "omnigate.sqlReaderApiToken" . | quote }}   # read-only on /api/query (a sql_reader token, Server#313), never the admin token
   OMNIGATE_LLM_API_KEY: {{ .Values.omnigate.llmApiKey | quote }}
 {{- if $gw }}
   GATEWAY_TOKEN: {{ $token | quote }}

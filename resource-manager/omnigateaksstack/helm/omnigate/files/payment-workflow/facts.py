@@ -13,7 +13,8 @@ def query_table(sql, workspace=None):
     """`workspace` (or QUERY_WORKSPACE) names the Workspace the statement runs in: a Server whose Workspaces cover every source has an empty default one, and the admin API then refuses every statement."""
     sql = addressed(sql)
     headers = {"Content-Type": "application/json"}
-    if os.environ.get("ASK_ADMIN_TOKEN"): headers["Authorization"] = "Bearer " + os.environ["ASK_ADMIN_TOKEN"]      # a secured deployment (the cloud stacks) wants it on /api/query
+    token = os.environ.get("ASK_QUERY_TOKEN") or os.environ.get("ASK_ADMIN_TOKEN")   # a secured deployment (the cloud stacks) wants one on /api/query: a sql_reader token
+    if token: headers["Authorization"] = "Bearer " + token                             # (read-only, Server#313); ASK_ADMIN_TOKEN is the older name, kept for older charts
     req = urllib.request.Request(ASK_URL + "/api/query", json.dumps(dict({"sql": sql}, **({"workspaceId": workspace or os.environ.get("QUERY_WORKSPACE")} if (workspace or os.environ.get("QUERY_WORKSPACE")) else {}))).encode(), headers)
     with urllib.request.urlopen(req, timeout=60) as r: res = json.load(r)
     if not res.get("success"): raise RuntimeError("query failed: %s" % res.get("error"))

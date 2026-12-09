@@ -4,10 +4,11 @@ Measures how often a risk partner agrees with what the rules did. `docs/abba-it-
 
 ## Run it
 
-Needs the sandbox (or any stack with the `rca`, `estate` and `register` schemas) and an admin API token for the Server's governed query path:
+Needs the sandbox (or any stack with the `rca`, `estate` and `register` schemas) and an API token for the Server's governed query path; the
+read-only `sql_reader` one is enough, since the pilot only reads:
 
 ```bash
-set -a; . abba/local/.runtime/tokens.env; set +a; export ASK_ADMIN_TOKEN=$ABBA_ADMIN_API_TOKEN
+set -a; . abba/local/.runtime/tokens.env; set +a; export ASK_QUERY_TOKEN=$ABBA_QUERY_API_TOKEN
 python3 demos/it-risk-pilot/pilot.py export --out demos/it-risk-pilot/out --sample 40 --seed 1
 ```
 

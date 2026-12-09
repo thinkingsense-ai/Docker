@@ -1,6 +1,6 @@
 """python3 abba/chart/tests/test_values.py   (needs helm; skipped without it). Guards the abba values: the image keys sit in the abba block and nowhere else, are pinned by digest, and an
 install with abba.enabled and NO image override renders a real image for the ABBA pod (the first AWS rehearsals always passed an override, which hid a missing default)."""
-import os, re, shutil, subprocess, sys, unittest
+import json, os, re, shutil, subprocess, sys, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import deploy_options as D
@@ -36,4 +36,29 @@ class Values(unittest.TestCase):
         chart = D.CHARTS["aws"]
         self.assertNotEqual(render(chart, "abba.feed.enabled=true").returncode, 0)
         r = render(chart, "abba.enabled=true", "abba.feed.enabled=true", "demoDataset=treasury"); self.assertNotEqual(r.returncode, 0); self.assertIn("abba-it-risk", r.stderr)
+    def test_the_workflow_pods_read_with_a_sql_reader_token_never_the_admin_one(self):
+        """Server#313: the workflow pods only read through POST /api/query, so they hold a derived sql_reader token, which the app registers beside the admin one."""
+        def docs(r):   # Secrets only, by name: {name: {"stringData": {key: value}}} (no PyYAML here; helm quotes every stringData value)
+            out = {}
+            for doc in r.stdout.split("\n---\n"):
+                kind = re.search(r"(?m)^kind: (\S+)", doc); name = re.search(r"(?m)^  name: (\S+)", doc)
+                if kind and name and kind.group(1) == "Secret":
+                    out[("Secret", name.group(1))] = {"stringData": {k: json.loads(v) for k, v in re.findall(r'(?m)^  ([A-Z_]+): ("(?:[^"\\]|\\.)*")', doc)}}
+            return out
+        for cloud, chart in D.CHARTS.items():
+            for name, sets in (("abba", ["abba.enabled=true", "abba.workflows.enabled=true", "demoDatasets={abba-it-risk}", "omnigate.license=x"]),
+                               ("payment", ["paymentWorkflow.enabled=true", "demoDataset=treasury"])):
+                with self.subTest(chart=cloud, addon=name):
+                    r = render(chart, *sets, "omnigate.adminApiToken=admin-313"); self.assertEqual(r.returncode, 0, r.stderr)
+                    d = docs(r)
+                    tokens = [v["stringData"]["OMNIGATE_AUTH_API_TOKENS"] for (k, _), v in d.items() if k == "Secret" and "OMNIGATE_AUTH_API_TOKENS" in v.get("stringData", {})]
+                    self.assertEqual(len(tokens), 1, tokens)
+                    admin, reader = tokens[0].split(",")
+                    self.assertEqual(admin, "admin-313:admin"); self.assertRegex(reader, r"^[0-9a-f]{64}:sql_reader$")
+                    pod = [v["stringData"] for (k, n), v in d.items() if k == "Secret" and n.endswith("-abba-agents" if name == "abba" else "-payment-workflow")]
+                    self.assertEqual(len(pod), 1, [n for k, n in d if k == "Secret"])
+                    self.assertEqual(pod[0]["ASK_QUERY_TOKEN"], reader.split(":")[0])
+                    self.assertNotIn("admin-313", "".join(str(v) for v in pod[0].values()), "the admin token reached a workflow pod")
+                    pinned = render(chart, *sets, "omnigate.adminApiToken=admin-313", "omnigate.sqlReaderApiToken=reader-313"); self.assertEqual(pinned.returncode, 0, pinned.stderr)
+                    self.assertIn("admin-313:admin,reader-313:sql_reader", pinned.stdout)
 if __name__ == "__main__": unittest.main()
