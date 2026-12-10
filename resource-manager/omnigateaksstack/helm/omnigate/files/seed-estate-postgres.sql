@@ -213,8 +213,8 @@ INSERT INTO estate.systems (system_id, name, technology, business_criticality, o
  (10, 'HR system', 'SaaS HR suite', 3, 'HR Technology', 'HR Technology', 'production', 'restricted', 'vendor-hosted', 'installed', NULL, DATE '2026-11-20', 'Employee records exposed: a breach with legal risk.'),
  (11, 'Backup vault', 'Backup appliance', 1, 'Platform Operations', 'Platform Operations', 'production', 'restricted', 'secondary data centre', 'installed', NULL, DATE '2026-11-20', 'Backups lost or encrypted: recovery impossible after another loss event.');
 
--- The November 2026 cluster: a latent defect in payment-gateway software on on-premise hardware (the Chase slowdown), a Windows defect (the Microsoft 365 outage), and a legacy
--- telecom instability (the FAA stop, as the FAA describes it). Those are the three technologies a similar incident would hit here.
+-- The November 2026 cluster: a latent defect in payment-gateway software on on-premise hardware (the Service C slowdown), a Windows defect (the Service A outage), and a legacy
+-- telecom instability (the Service B stop, as its regulator describes it). Those are the three technologies a similar incident would hit here.
 INSERT INTO estate.scenario_technology VALUES
  ('nov-2026-cluster', 'Payment gateway software', 'A software bug in on-premise hardware slowed transactions at a large bank.'),
  ('nov-2026-cluster', 'Windows Server',           'A months-old Windows defect, exposed by an update, took a global service down.'),

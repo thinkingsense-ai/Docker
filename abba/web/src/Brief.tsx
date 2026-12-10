@@ -61,8 +61,8 @@ export default function Brief({ onSignedOut, me, canStart, defs }: { onSignedOut
     <section className="brief" aria-label="Problem record">
       <header className="brief-head">
         <h1>IT risk: problem record (root cause)</h1>
-        <p className="muted small">Scope: six outages, 12 to 17 November 2026 (Microsoft 365, FAA, JPMorgan Chase, United, NSANet, Apple). Claim tested: "The November outages are AI hacking."</p>
-        <p className="muted small">From the IT-risk advisor's specification, on invented demo data. The causes are the advisor's own, checked there against official statements on 19 November 2026; this system fetched nothing.</p>
+        <p className="muted small">Scope: six outages, 12 to 17 November 2026 (Service A to Service F). Claim tested: "The November outages are AI hacking."</p>
+        <p className="muted small">A worked example on invented demo data: the services are labelled A to F and the causes are the example's own; this system fetched nothing.</p>
         <div className="brief-actions">
           <button className="primary" data-tour="brief-build" onClick={run} disabled={step !== null}>{b ? 'Build it again' : 'Build the problem record'}</button>
           {step !== null && <button onClick={() => abort.current?.abort()}>Cancel</button>}

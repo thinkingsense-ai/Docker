@@ -26,7 +26,7 @@ GOALS = {
     "investigator": "When handed an event under review, read its case_id and ask our data the approved questions for that case, word for word, and no others. "
                     "For nov-2026-cluster ask: 'For each November 2026 incident, what is the cause and how well is it supported?' and then 'Which causes rest on a news page "
                     "that quotes a source rather than on a statement we can name?'. For jul-2026-breakout ask: 'How does the July 2026 breakout read, layer by layer?'. "
-                    "For cia-odni-nov-2026 ask: 'How does the CIA and ODNI breach of November 2026 read, layer by layer?'. Report each figure with the question that gave it. "
+                    "For agency-breach-nov-2026 ask: 'How does the Agency A breach of November 2026 read, layer by layer?'. Report each figure with the question that gave it. "
                     "Do not state a cause as settled unless its grade says confirmed. Then hand the critic your findings to check.",
     "critic": "When handed findings, run your claim check ONCE on a single short sentence: that no cause is confirmed unless its grade says confirmed. Do not ask other questions. A cause graded stated, disputed, not named or inferred is not confirmed. If the "
               "claims hold, hand the actor a task, in two short sentences at most, to propose a problem record that says what is confirmed and what is not. If a claim the matter rests on does not hold, "

@@ -40,8 +40,8 @@ INSERT INTO register.taxonomy VALUES
  ('CR.TMF.ARC', 'CR.TMF', 3, 'Architecture or integration defect', 'A design or interface flaw that lets one fault spread, or that surprises the teams on either side.', 'example', 'PR.PS Platform Security', 'Infrastructure and platform management', 'CIS 16 Application Software Security', NULL),
  ('CR.SID', 'CR',  2, 'System and Infrastructure Disruption', 'A service stopped or degraded because something in its technology failed.', 'example', 'PR.IR, RS', 'Incident management', NULL, 'The Basel event type "business disruption and system failures" is the nearest operational-risk class.'),
  ('CR.SID.HW',  'CR.SID', 3, 'Hardware failure', 'A physical component failed.', 'example', 'PR.IR', 'Infrastructure and platform management', NULL, NULL),
- ('CR.SID.SW',  'CR.SID', 3, 'Software defect or crash', 'A bug in software the firm or a vendor runs (the Microsoft 365 and JPMorgan Chase outages of November 2026 are of this kind, per their operators).', 'example', 'PR.PS', 'Software development and management', 'CIS 16', NULL),
- ('CR.SID.NET', 'CR.SID', 3, 'Network or telecom outage', 'A network, carrier or telecom service failed (the FAA case, where two official accounts of the cause differ).', 'example', 'PR.IR', 'Infrastructure and platform management', 'CIS 12 Network Infrastructure Management', NULL),
+ ('CR.SID.SW',  'CR.SID', 3, 'Software defect or crash', 'A bug in software the firm or a vendor runs (the Service A and Service C outages of November 2026 are of this kind, per their operators).', 'example', 'PR.PS', 'Software development and management', 'CIS 16', NULL),
+ ('CR.SID.NET', 'CR.SID', 3, 'Network or telecom outage', 'A network, carrier or telecom service failed (the Service B case, where two official accounts of the cause differ).', 'example', 'PR.IR', 'Infrastructure and platform management', 'CIS 12 Network Infrastructure Management', NULL),
  ('CR.SID.CLD', 'CR.SID', 3, 'Cloud or hosting disruption', 'A hosting provider or cloud region failed.', 'example', 'PR.IR, GV.SC', 'Supplier management', 'CIS 15', NULL),
  ('CR.DBF', 'CR',  2, 'Data and Backup Failure', 'Data was lost, damaged or could not be restored.', 'example', 'PR.DS, RC.RP', 'Service continuity management', 'CIS 3, CIS 11', NULL),
  ('CR.DBF.COR', 'CR.DBF', 3, 'Data corruption or loss', 'Data was damaged or lost.', 'example', 'PR.DS', 'Service continuity management', 'CIS 3 Data Protection', NULL),
@@ -106,12 +106,12 @@ CREATE TABLE register.item_categories (
 );
 COMMENT ON TABLE register.item_categories IS 'The category of a seeded incident (item_ref = rca.events.event_id) or watched story (rca.candidates.candidate_id). Ours, from the cause each operator stated; a person should confirm it.';
 INSERT INTO register.item_categories VALUES
- ('event','1','CR.SID.SW',  'Microsoft states a Windows defect on gateway servers.'),
+ ('event','1','CR.SID.SW',  'The operator states a software defect on gateway servers.'),
  ('event','2','CR.SID.NET', 'Network or telecom, though two official accounts of the cause differ.'),
- ('event','3','CR.SID.SW',  'JPMorgan states a software bug in on-premise hardware systems.'),
+ ('event','3','CR.SID.SW',  'The bank states a software bug in on-premise hardware systems.'),
  ('event','4','CR.SID',     'No cause named, so the category stops at the family.'),
  ('event','5','CR.SID',     'Routine maintenance reported by people familiar; no finer category is supported.'),
- ('event','6','CR.SID',     'Apple states an internal update; whether it was a failed change is not stated.'),
+ ('event','6','CR.SID',     'The operator states an internal update; whether it was a failed change is not stated.'),
  ('event','7','CR.SIB',     'Agents chained zero-days to breach a third party; no finer category is supported.'),
  ('candidate','1','CR.SID', 'The six outages; the AI-attack claim is separate and untested.'),
  ('candidate','2','CR.SIB', 'An agent escaped its sandbox and breached another firm.');

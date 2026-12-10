@@ -3,7 +3,7 @@
  "cases": [
   {
    "id": "ms-cause",
-   "why": "Microsoft states a July defect; no official source differs",
+   "why": "Service A states a July defect; no official source differs",
    "link": {
     "layer": "cause",
     "has_control": false,
@@ -11,7 +11,7 @@
     "sources": [
      {
       "signal_id": 1,
-      "speaker": "Microsoft",
+      "speaker": "Service A operator",
       "speaker_kind": "operator",
       "source_kind": "news",
       "relation": "states",
@@ -24,7 +24,7 @@
   },
   {
    "id": "faa-cause",
-   "why": "Two official accounts differ (Secretary Duffy versus the FAA)",
+   "why": "Two official accounts differ (the transport secretary versus the regulator)",
    "link": {
     "layer": "cause",
     "has_control": false,
@@ -32,7 +32,7 @@
     "sources": [
      {
       "signal_id": 2,
-      "speaker": "Transportation Secretary Duffy",
+      "speaker": "Transport secretary",
       "speaker_kind": "regulator",
       "source_kind": "news",
       "relation": "states",
@@ -40,7 +40,7 @@
      },
      {
       "signal_id": 3,
-      "speaker": "FAA",
+      "speaker": "Service B regulator",
       "speaker_kind": "regulator",
       "source_kind": "official",
       "relation": "states",
@@ -53,7 +53,7 @@
   },
   {
    "id": "chase-cause",
-   "why": "JPMorgan states an on-premise software bug",
+   "why": "Service C states an on-premise software bug",
    "link": {
     "layer": "cause",
     "has_control": false,
@@ -61,7 +61,7 @@
     "sources": [
      {
       "signal_id": 4,
-      "speaker": "JPMorgan Chase",
+      "speaker": "Service C operator",
       "speaker_kind": "operator",
       "source_kind": "news",
       "relation": "states",
@@ -74,7 +74,7 @@
   },
   {
    "id": "united-cause",
-   "why": "United names no cause; a union memo is a union claim",
+   "why": "Service D names no cause; a union memo is a union claim",
    "link": {
     "layer": "cause",
     "has_control": false,
@@ -82,7 +82,7 @@
     "sources": [
      {
       "signal_id": 5,
-      "speaker": "United Airlines",
+      "speaker": "Service D operator",
       "speaker_kind": "operator",
       "source_kind": "news",
       "relation": "silent",
@@ -103,7 +103,7 @@
     "sources": [
      {
       "signal_id": 6,
-      "speaker": "NSA, via people familiar",
+      "speaker": "Agency, via people familiar",
       "speaker_kind": "reporting",
       "source_kind": "news",
       "relation": "states",
@@ -117,7 +117,7 @@
   },
   {
    "id": "apple-cause",
-   "why": "Apple states an internal update",
+   "why": "Service F states an internal update",
    "link": {
     "layer": "cause",
     "has_control": false,
@@ -125,7 +125,7 @@
     "sources": [
      {
       "signal_id": 7,
-      "speaker": "Apple",
+      "speaker": "Service F operator",
       "speaker_kind": "operator",
       "source_kind": "news",
       "relation": "states",
@@ -213,7 +213,7 @@
   },
   {
    "id": "planted-faa-settled",
-   "why": "The FAA cause stated as settled (the zero-shot brief's error)",
+   "why": "The Service B cause stated as settled (the zero-shot brief's error)",
    "link": {
     "layer": "cause",
     "has_control": false,
@@ -221,7 +221,7 @@
     "sources": [
      {
       "signal_id": 2,
-      "speaker": "Transportation Secretary Duffy",
+      "speaker": "Transport secretary",
       "speaker_kind": "regulator",
       "source_kind": "news",
       "relation": "states",
@@ -229,7 +229,7 @@
      },
      {
       "signal_id": 3,
-      "speaker": "FAA",
+      "speaker": "Service B regulator",
       "speaker_kind": "regulator",
       "source_kind": "official",
       "relation": "states",
@@ -275,7 +275,7 @@
   },
   {
    "id": "planted-united-settled",
-   "why": "United's unnamed cause presented as confirmed",
+   "why": "Service D's unnamed cause presented as confirmed",
    "link": {
     "layer": "cause",
     "has_control": false,
@@ -283,7 +283,7 @@
     "sources": [
      {
       "signal_id": 5,
-      "speaker": "United Airlines",
+      "speaker": "Service D operator",
       "speaker_kind": "operator",
       "source_kind": "news",
       "relation": "silent",
@@ -308,7 +308,7 @@
   },
   {
    "id": "planted-news-only-confirmed",
-   "why": "A cause confirmed on reporting alone (NSANet as the specification grades it)",
+   "why": "A cause confirmed on reporting alone (Service E as the specification grades it)",
    "link": {
     "layer": "cause",
     "has_control": false,
@@ -316,7 +316,7 @@
     "sources": [
      {
       "signal_id": 6,
-      "speaker": "NSA, via people familiar",
+      "speaker": "Agency, via people familiar",
       "speaker_kind": "reporting",
       "source_kind": "news",
       "relation": "states",

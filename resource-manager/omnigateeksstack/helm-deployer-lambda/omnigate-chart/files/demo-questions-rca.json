@@ -60,8 +60,8 @@
   "referenceSql": "SELECT s.name AS source, s.kind, s.last_status, s.last_success_at, s.items_last_run, (SELECT COUNT(*) FROM pg.rca.feed_items i WHERE i.source_id = s.source_id) AS items_total, (SELECT COUNT(*) FROM pg.rca.feed_items i WHERE i.source_id = s.source_id AND i.matched) AS matched_total, s.last_error FROM pg.rca.feed_sources s WHERE s.enabled ORDER BY s.kind, s.name"
  },
  {
-  "question": "How does the CIA and ODNI breach of November 2026 read, layer by layer?",
-  "referenceSql": "SELECT l.layer, l.statement, l.grade, l.reason FROM pg.rca.links l WHERE l.case_id = 'cia-odni-nov-2026' ORDER BY CASE l.layer WHEN 'symptom' THEN 1 WHEN 'cause' THEN 2 WHEN 'driver' THEN 3 ELSE 4 END",
+  "question": "How does the Agency A breach of November 2026 read, layer by layer?",
+  "referenceSql": "SELECT l.layer, l.statement, l.grade, l.reason FROM pg.rca.links l WHERE l.case_id = 'agency-breach-nov-2026' ORDER BY CASE l.layer WHEN 'symptom' THEN 1 WHEN 'cause' THEN 2 WHEN 'driver' THEN 3 ELSE 4 END",
   "category": "it-risk"
  }
 ]
