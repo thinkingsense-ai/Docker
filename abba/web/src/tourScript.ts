@@ -37,7 +37,7 @@ export const STEPS: TourStep[] = [
     actions: [{ label: 'Load the sources', until: '[data-tour="sources-table"]', waitMs: 300000 }] },
   { id: 'record', act: 'Act 2. Problem record', title: 'Build the problem record', persona: 'alice', view: 'briefs', ro: true,
     say: 'Five approved questions are asked as you, one new conversation each, and composed into one page: each incident, its cause, and how well the cause is supported.',
-    look: 'Confirmed is not stated. The verdict names FAA and United as still open, and one confirmed grade is higher than its sources support.',
+    look: 'Confirmed is not stated. The verdict names Service B and Service D as still open, and one confirmed grade is higher than its sources support.',
     actions: [{ label: 'Build the problem record', click: '[data-tour="brief-build"]', until: '[data-tour="brief-headline"]', waitMs: 300000 }] },
   { id: 'send', act: 'Act 2. Problem record', title: 'Send it for approval', persona: 'alice', view: 'briefs',
     say: 'Alice, first line, sends the record for a decision. She cannot approve it herself. The run re-reads the sources, checks the rules and recommends publish or hold.',

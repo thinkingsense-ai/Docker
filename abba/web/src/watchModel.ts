@@ -4,7 +4,7 @@ import { records, type Table } from './rcaBrief'
 
 export const WATCH_QUESTION = 'Which incident candidates are we watching, and has each been traced?'
 
-export const CIA_QUESTION = 'How does the CIA and ODNI breach of November 2026 read, layer by layer?'
+export const AGENCY_QUESTION = 'How does the Agency A breach of November 2026 read, layer by layer?'
 
 export const CLAIM_TYPES: Record<string, { label: string; meaning: string }> = {
   'ai-attack-claimed': { label: 'AI attack claimed', meaning: 'Someone says an AI-driven attack caused it. Only a claim until an official source says otherwise.' },
@@ -34,7 +34,7 @@ export function composeWatch(t: Table | undefined): Candidate[] {
 export type Action = { kind: 'brief' } | { kind: 'ask'; question: string; label: string } | { kind: 'wait'; why: string }
 export function actionFor(c: Candidate): Action {
   if (c.status !== 'traced') return { kind: 'wait', why: 'A lead from the feed, not yet traced. The trace step (finding the primary source and grading each link) is not built yet.' }
-  if (c.caseId === 'cia-odni-nov-2026') return { kind: 'ask', question: CIA_QUESTION, label: 'Read it layer by layer' }
+  if (c.caseId === 'agency-breach-nov-2026') return { kind: 'ask', question: AGENCY_QUESTION, label: 'Read it layer by layer' }
   if (c.caseId === 'jul-2026-breakout') return { kind: 'ask', question: 'How does the July 2026 breakout read, layer by layer?', label: 'Read it layer by layer' }
   if (c.caseId === 'nov-2026-cluster' || (!c.caseId && c.claimType === 'ai-attack-claimed')) return { kind: 'brief' }
   return { kind: 'ask', question: 'How does the July 2026 breakout read, layer by layer?', label: 'Read it layer by layer' }
