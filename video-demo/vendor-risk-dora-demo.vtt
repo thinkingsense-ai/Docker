@@ -1,0 +1,201 @@
+WEBVTT
+
+00:00:00.625 --> 00:00:03.879
+Suppose your card processor
+changes a subcontractor.
+
+00:00:03.879 --> 00:00:08.138
+Would your bank hear about it before the
+change, or at the end of the quarter?
+
+00:00:08.138 --> 00:00:13.730
+At Meridian, a fictional bank, that question
+leads to a decision the board can trace.
+
+00:00:13.730 --> 00:00:17.972
+Let’s follow Ravi Menon as he reviews
+the vendor behind card payments.
+
+00:00:20.720 --> 00:00:25.565
+The administrator sets the rules once for
+all six vendors in Meridian’s register.
+
+00:00:28.217 --> 00:00:31.368
+Ravi can investigate a
+finding and request a waiver.
+
+00:00:31.368 --> 00:00:33.245
+Jon Park can approve one.
+
+00:00:33.245 --> 00:00:35.714
+Ravi can’t sign off on his own request.
+
+00:00:36.172 --> 00:00:42.753
+Each day, Thinking Sense matches a public catalog of
+exploited flaws against products the vendors use or make.
+
+00:00:43.673 --> 00:00:46.262
+Meridian supplies the financial assumptions,
+
+00:00:46.262 --> 00:00:50.035
+including what an hour of lost card
+processing would cost the bank.
+
+00:00:51.225 --> 00:00:55.813
+Meridian estimates nineteen point three
+million euros in annual exposure.
+
+00:00:55.813 --> 00:00:59.866
+Its card processor, PayLink,
+accounts for the largest share.
+
+00:01:00.664 --> 00:01:04.398
+Ravi sees an exploited flaw
+in the gateway PayLink makes.
+
+00:01:04.398 --> 00:01:07.078
+The match gives him a reason to investigate.
+
+00:01:07.078 --> 00:01:09.715
+He still needs to know
+whether Meridian is affected.
+
+00:01:10.239 --> 00:01:13.141
+He sends PayLink the
+finding with two questions.
+
+00:01:13.141 --> 00:01:15.453
+Does this affect the service you run for us?
+
+00:01:15.453 --> 00:01:17.476
+If so, when will you have a fix?
+
+00:01:19.171 --> 00:01:21.851
+The register shows all six vendors together.
+
+00:01:21.851 --> 00:01:27.241
+Ravi can compare their open findings and see
+which critical services depend on each vendor.
+
+00:01:28.720 --> 00:01:31.290
+PayLink scores forty-seven out of a hundred,
+
+00:01:31.290 --> 00:01:34.775
+with a qualified audit opinion
+and nine open findings.
+
+00:01:35.165 --> 00:01:38.119
+Ravi opens the DORA
+assessment behind the score.
+
+00:01:38.119 --> 00:01:41.137
+PayLink says it has no agreed exit plan.
+
+00:01:41.137 --> 00:01:45.520
+It also tells Meridian about
+subcontractor changes after they happen,
+
+00:01:45.520 --> 00:01:47.770
+leaving the bank little chance to object.
+
+00:01:48.233 --> 00:01:52.988
+For the information security assessment,
+Ravi can ask just for the missing evidence.
+
+00:01:52.988 --> 00:01:57.391
+Thinking Sense prepares twenty-five
+questions covering forty-eight controls,
+
+00:01:57.391 --> 00:02:00.703
+so PayLink can answer once
+where several controls overlap.
+
+00:02:01.172 --> 00:02:06.413
+PayLink alone accounts for seven point one
+million euros a year, mostly from outages.
+
+00:02:07.674 --> 00:02:10.844
+The subcontractor clause comes
+up for renewal in March.
+
+00:02:10.844 --> 00:02:15.081
+Ravi proposes reviewing PayLink’s
+quarterly updates until then.
+
+00:02:15.081 --> 00:02:19.655
+He records the reason and the expiry
+date and sends the waiver to Jon.
+
+00:02:21.166 --> 00:02:23.741
+Ravi can also question the register directly.
+
+00:02:23.741 --> 00:02:26.047
+Which vendors face exploited flaws?
+
+00:02:26.047 --> 00:02:28.474
+What supports PayLink’s DORA assessment?
+
+00:02:28.474 --> 00:02:32.149
+When he asks about money at risk,
+the answer flags an assumption:
+
+00:02:32.149 --> 00:02:33.281
+two vendors still need scores.
+
+00:02:33.281 --> 00:02:37.000
+The board can see where better
+evidence could change the estimate.
+
+00:02:37.000 --> 00:02:41.147
+Now PayLink answers the gateway
+question through its own link.
+
+00:02:41.147 --> 00:02:45.826
+It reports deploying the fix on December
+fifteenth and restricting access.
+
+00:02:45.826 --> 00:02:48.694
+Meridian records that as
+the vendor’s statement.
+
+00:02:48.694 --> 00:02:50.716
+The bank still needs to verify it.
+
+00:02:51.246 --> 00:02:54.566
+Jon reviews a different decision:
+the subcontractor waiver.
+
+00:02:54.566 --> 00:02:57.839
+His note says Legal will confirm
+the new clause at renewal.
+
+00:02:57.839 --> 00:03:01.934
+He approves the exception through March
+thirty-first, twenty twenty-seven.
+
+00:03:01.934 --> 00:03:05.000
+His name, reasoning and
+deadline stay with the finding.
+
+00:03:05.000 --> 00:03:10.650
+The follow-up view shows which vendors have
+replied and where Meridian owes a check.
+
+00:03:10.650 --> 00:03:16.374
+In the board report, leadership can see the
+financial exposure alongside the open findings,
+
+00:03:16.374 --> 00:03:18.553
+including PayLink’s reported fix.
+
+00:03:20.275 --> 00:03:23.693
+At the next review, the board
+has two concrete questions.
+
+00:03:23.693 --> 00:03:26.406
+Has Meridian verified the gateway fix?
+
+00:03:26.406 --> 00:03:31.767
+And before the waiver expires, has Legal
+confirmed that PayLink must give advance notice?
+
