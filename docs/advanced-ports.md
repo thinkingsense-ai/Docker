@@ -12,7 +12,7 @@ reachable only from inside your own network. Set `OMNIGATE_ASK_PORT` alongside t
 
 ```yaml
 environment:
-  OMNIGATE_HTTP_PORT: "8080"   # admin console + /api + /app only, once ASK_PORT is set
+  OMNIGATE_HTTP_PORT: "8080"   # admin console and its API only, once ASK_PORT is set
   OMNIGATE_ASK_PORT: "8081"    # Ask only
 ports:
   - "8080:8080"
@@ -21,8 +21,9 @@ ports:
 
 This is a hard split, not a mirror: once `OMNIGATE_ASK_PORT` is set, port `8080` stops serving
 Ask's own routes (404s them) and port `8081` stops serving `/admin`/admin API routes (404s
-those). Leave `OMNIGATE_ASK_PORT` unset (the default in this repo's `docker-compose.yml`) to keep
-the single-port behavior.
+those). Embedded answers (`/api/embed/*`), public dashboards, inbound agent webhooks and
+`/mcp/groups` carry their own credentials and answer on both. Leave `OMNIGATE_ASK_PORT` unset
+(the default in this repo's `docker-compose.yml`) to keep the single-port behavior.
 
 ## Every port this image can expose
 

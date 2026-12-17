@@ -94,6 +94,10 @@ EXPOSE 1521 5433 3306 7070 2484 8080 8443
 # a harmless no-op for every other deployment that never sets OMNIGATE_CLUSTER_ENABLED.
 ENV JDK_JAVA_OPTIONS="--add-opens=jdk.management/com.sun.management.internal=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/jdk.internal.access=ALL-UNNAMED --add-opens=java.base/jdk.internal.misc=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.management/com.sun.jmx.mbeanserver=ALL-UNNAMED --add-opens=jdk.internal.jvmstat/sun.jvmstat.monitor=ALL-UNNAMED --add-opens=java.base/sun.reflect.generics.reflectiveObjects=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.locks=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED"
 
+# DuckDB (the default engine for cross-source joins) spills to its temp directory, which defaults to the working directory (/app,
+# not writable by this user). /tmp is; the Server's own images set the same.
+ENV OMNIGATE_DUCKDB_TEMP_DIRECTORY=/tmp/omnigate-duckdb
+
 USER 10001:10001
 
 ENTRYPOINT ["java", "-jar", "omnigate.jar"]
