@@ -6,5 +6,28 @@
     "abba-agents": "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:1.1.0@sha256:648c011687c5163d40d19b5abc46d8bdebde7796561975528232b283d2f63c80",
     "abba-feeds": "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:1.1.0@sha256:8a3da48fc3fb1ca09689a489c5586adbe4fc2c4e67ea48b0fa179538c13bd58e"
   },
-  "verified": []
+  "verified": [
+    {
+      "app": "v1.1.0",
+      "date": "2026-12-19",
+      "images": {
+        "abba": "sha256:e11b6256ea097f2a40aebc737736601e1839b3317f92ae175bb5867a788eaf2e",
+        "abba-agents": "sha256:648c011687c5163d40d19b5abc46d8bdebde7796561975528232b283d2f63c80",
+        "abba-feeds": "sha256:8a3da48fc3fb1ca09689a489c5586adbe4fc2c4e67ea48b0fa179538c13bd58e"
+      },
+      "where": "Fresh deploys on all four clouds from commit f0ef8ac (the head of this branch), all-packs demo data, ABBA with workflows and the feed on, commercial licence, access limited to the tester's address, no image overrides: AWS EKS us-east-1 (CloudFormation, one m7g.large node), GCP GKE us-central1-a (Terraform, one t2a-standard-4 node), OCI OKE us-phoenix-1 (Terraform, 4 OCPU / 24 GB A1 node), Azure AKS westus2 (ARM template, one Standard_D4ps_v5 node)",
+      "checks": [
+        "scripts/verify-secure-deploy.sh 10 of 10 on each of the four clouds",
+        "scripts/verify-abba.sh all pass on each (24 IT-risk approved questions offered, Secure cookie, tour off, anonymous routes refused), run with VERIFY_ASK=0, so no question was answered",
+        "all pods running with no restarts on each cloud (ABBA, ABBA agents with its three containers, feeds, Ask app, Postgres, MariaDB, embedding model, object store); the packs loader completed",
+        "the pod image references equal the pinned ABBA digests; the app image is v1.1.0"
+      ],
+      "not_checked": [
+        "a workflow start and two-person approval on a cluster (the login used had no workflow grant)",
+        "approved or free-form questions answered on a cluster",
+        "the screens in a browser",
+        "Code risk, agents, and the new 1.1.0 harvests and trust layer on a cluster"
+      ]
+    }
+  ]
 }
