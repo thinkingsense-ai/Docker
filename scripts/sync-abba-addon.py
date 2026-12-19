@@ -21,9 +21,9 @@ DATA = [("seed-rca-postgres.sql", "demos/it-risk-rca/seed-rca-postgres.sql"), ("
         ("demo-questions-rca.json", "demos/it-risk-rca/demo-questions-rca.json"), ("demo-questions-estate.json", "demos/it-risk-estate/demo-questions-estate.json"),
         ("demo-questions-priorities.json", "demos/it-risk-estate/demo-questions-priorities.json"), ("demo-questions-register.json", "demos/it-risk-register/demo-questions-register.json")]
 # The published images, pinned by digest (Build ABBA image run 45315200946, tag 0.1.0, built from addons/thinking-layer and demos/payment-workflow). Update both after each publish.
-ABBA_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/abba:0.10.35@sha256:780574d9dfe0382f233bf9697db960670891a63c560c1e981bf8d6713dd5d429"
-WORKFLOWS_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.35@sha256:bf9bdcc0b5496c18d2cb4ebe25d014ae894624423a03c140c46f7111338ad662"
-FEED_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:0.10.35@sha256:8bbde3d09901d3c4d1363325a1873362b460eadbd42f15cefba1f58f8dd30c48"
+ABBA_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/abba:1.1.0@sha256:e11b6256ea097f2a40aebc737736601e1839b3317f92ae175bb5867a788eaf2e"
+WORKFLOWS_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:1.1.0@sha256:648c011687c5163d40d19b5abc46d8bdebde7796561975528232b283d2f63c80"
+FEED_IMAGE = "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:1.1.0@sha256:8a3da48fc3fb1ca09689a489c5586adbe4fc2c4e67ea48b0fa179538c13bd58e"
 def values(annotations):
     ann = "".join('      %s: "%s"\n' % (k, v) for k, v in annotations.items())
     return '''

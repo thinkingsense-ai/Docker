@@ -1,34 +1,32 @@
 {
   "_note": "The ABBA images the charts pin, and the app release they were last run against. `scripts/abba-pair.py check` fails if the charts' pins and this file disagree, or if the app pin has moved past `app` without the pair being re-pinned. `scripts/release.sh abba <version>` rewrites it. `verified` is set by a person after the clean-room run (scripts/verify-secure-deploy.sh and scripts/verify-abba.sh), never by a script.",
-  "app": "v0.10.35",
+  "app": "v1.1.0",
   "images": {
-    "abba": "us-docker.pkg.dev/thinkingsense/omnigate/abba:0.10.35@sha256:780574d9dfe0382f233bf9697db960670891a63c560c1e981bf8d6713dd5d429",
-    "abba-agents": "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:0.10.35@sha256:bf9bdcc0b5496c18d2cb4ebe25d014ae894624423a03c140c46f7111338ad662",
-    "abba-feeds": "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:0.10.35@sha256:8bbde3d09901d3c4d1363325a1873362b460eadbd42f15cefba1f58f8dd30c48"
+    "abba": "us-docker.pkg.dev/thinkingsense/omnigate/abba:1.1.0@sha256:e11b6256ea097f2a40aebc737736601e1839b3317f92ae175bb5867a788eaf2e",
+    "abba-agents": "us-docker.pkg.dev/thinkingsense/omnigate/abba-agents:1.1.0@sha256:648c011687c5163d40d19b5abc46d8bdebde7796561975528232b283d2f63c80",
+    "abba-feeds": "us-docker.pkg.dev/thinkingsense/omnigate/abba-feeds:1.1.0@sha256:8a3da48fc3fb1ca09689a489c5586adbe4fc2c4e67ea48b0fa179538c13bd58e"
   },
   "verified": [
     {
-      "app": "v0.10.35",
-      "date": "2026-12-09",
+      "app": "v1.1.0",
+      "date": "2026-12-19",
       "images": {
-        "abba": "sha256:780574d9dfe0382f233bf9697db960670891a63c560c1e981bf8d6713dd5d429",
-        "abba-agents": "sha256:bf9bdcc0b5496c18d2cb4ebe25d014ae894624423a03c140c46f7111338ad662",
-        "abba-feeds": "sha256:8bbde3d09901d3c4d1363325a1873362b460eadbd42f15cefba1f58f8dd30c48"
+        "abba": "sha256:e11b6256ea097f2a40aebc737736601e1839b3317f92ae175bb5867a788eaf2e",
+        "abba-agents": "sha256:648c011687c5163d40d19b5abc46d8bdebde7796561975528232b283d2f63c80",
+        "abba-feeds": "sha256:8a3da48fc3fb1ca09689a489c5586adbe4fc2c4e67ea48b0fa179538c13bd58e"
       },
-      "where": "AWS EKS, us-east-1, one m7g.large node, fresh CloudFormation stack (clean-room), all-packs demo data, ABBA with workflows and the feed on, commercial licence, access limited to the tester's address, deployed from commit 7a9177d (the head of this branch) with no image overrides",
+      "where": "Fresh deploys on all four clouds from commit f0ef8ac (the head of this branch), all-packs demo data, ABBA with workflows and the feed on, commercial licence, access limited to the tester's address, no image overrides: AWS EKS us-east-1 (CloudFormation, one m7g.large node), GCP GKE us-central1-a (Terraform, one t2a-standard-4 node), OCI OKE us-phoenix-1 (Terraform, 4 OCPU / 24 GB A1 node), Azure AKS westus2 (ARM template, one Standard_D4ps_v5 node)",
       "checks": [
-        "scripts/verify-secure-deploy.sh 10 of 10",
-        "scripts/verify-abba.sh all pass (24 IT-risk approved questions offered, one answered with rows, Secure cookie, tour off, anonymous routes refused)",
-        "all pods running with no restarts (ABBA, ABBA agents with its three containers, feeds, Ask app, Postgres, MariaDB, embedding model, object store); the packs loader completed",
-        "the running ABBA image digests equal the pinned ones; the app image is v0.10.35",
-        "the stack was deleted afterwards (leftover check recorded in the PR)"
+        "scripts/verify-secure-deploy.sh 10 of 10 on each of the four clouds",
+        "scripts/verify-abba.sh all pass on each (24 IT-risk approved questions offered, Secure cookie, tour off, anonymous routes refused), run with VERIFY_ASK=0, so no question was answered",
+        "all pods running with no restarts on each cloud (ABBA, ABBA agents with its three containers, feeds, Ask app, Postgres, MariaDB, embedding model, object store); the packs loader completed",
+        "the pod image references equal the pinned ABBA digests; the app image is v1.1.0"
       ],
       "not_checked": [
         "a workflow start and two-person approval on a cluster (the login used had no workflow grant)",
+        "approved or free-form questions answered on a cluster",
         "the screens in a browser",
-        "free-form questions on the cluster",
-        "Code risk and agents on the cluster",
-        "OCI, GCP and Azure"
+        "Code risk, agents, and the new 1.1.0 harvests and trust layer on a cluster"
       ]
     }
   ]
