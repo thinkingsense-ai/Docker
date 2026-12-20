@@ -27,6 +27,11 @@ class PairCheck(unittest.TestCase):
         abba.PAIR.write_text(json.dumps(self.pair))
         abba.SYNC.write_text(self.sync_text)
 
+    def newer(self):
+        """An app pin one patch past the repository's own pair, whatever release that pair is for."""
+        major, minor, patch = abba.vkey(self.pair["app"])[:3]
+        return "v%d.%d.%d" % (major, minor, patch + 1)
+
     def test_the_repository_is_in_step(self):
         abba.PAIR, abba.SYNC, abba.app_pin = self.saved
         self.assertEqual(abba.check(), 0)
@@ -43,7 +48,7 @@ class PairCheck(unittest.TestCase):
 
     def test_an_app_pin_ahead_of_the_pair_is_caught(self):
         self.write()
-        abba.app_pin = lambda: "v0.10.99"
+        abba.app_pin = self.newer
         self.assertEqual(abba.check(), 1)
 
     def test_a_pair_ahead_of_the_app_pin_is_caught(self):
@@ -61,12 +66,12 @@ class PairCheck(unittest.TestCase):
         self.assertTrue(abba.REF.match(abba.REGISTRY + "/abba:0.10.25-rc.1@sha256:" + "a" * 64))
 
     def test_the_pins_pr_may_merge_first_so_behind_is_only_a_warning_there(self):
-        self.write(); abba.app_pin = lambda: "v0.10.99"
+        self.write(); abba.app_pin = self.newer
         self.assertEqual(abba.check(warn_if_behind=True), 0)
         self.assertEqual(abba.check(), 1)
 
     def test_a_warning_never_hides_a_real_mismatch(self):
-        self.pair["images"]["abba"] = self.pair["images"]["abba"][:-4] + "0000"; self.write(); abba.app_pin = lambda: "v0.10.99"
+        self.pair["images"]["abba"] = self.pair["images"]["abba"][:-4] + "0000"; self.write(); abba.app_pin = self.newer
         self.assertEqual(abba.check(warn_if_behind=True), 1)
 
     def test_require_verified_needs_an_entry_for_exactly_the_pinned_images(self):
