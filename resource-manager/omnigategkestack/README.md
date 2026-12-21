@@ -86,7 +86,6 @@ Tested on 2026-12-08 in a scratch project with the `gcloud infra-manager deploym
 Know before you use it:
 - Infrastructure Manager shows the values you typed, including the password and the Anthropic key, to anyone who can view the deployment in the project. Give that access only to people who may see them.
 - The roles used (Config Agent, Compute Admin, Kubernetes Engine Admin, Service Account User) are not a least-privilege set.
-- There is no form: wrong or misspelled variable names are only caught when the plan runs.
 
 ## Prerequisites in your project
 
