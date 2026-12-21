@@ -21,9 +21,10 @@ no equivalent product that hosts a plain Terraform config behind a native Consol
 first publishing it to GCP Marketplace (a separate producer-onboarding/review process, not
 something this repo's release process currently does for the other two clouds either). Google
 Cloud's Infrastructure Manager is the closer analog in spirit (hosted state, managed
-plan/apply) but doesn't render a comparable form and would add a second thing to keep in sync on
-every release — deferred for now, plain Terraform run from Cloud Shell gets a working one-click
-deploy shipped without that extra surface area. `tutorial.md` is this stack's stand-in for
+plan/apply). It doesn't render a comparable form (you type variable names and values), so Cloud
+Shell stays the recommended path, and this stack also deploys from Infrastructure Manager (see
+[Deploy via Infrastructure Manager](#deploy-via-infrastructure-manager-second-route) below).
+`tutorial.md` is this stack's stand-in for
 `schema.yaml`: an "Open in Cloud Shell" walkthrough that pre-clones this repo and prompts through
 `terraform.tfvars` field by field, same required fields as the OCI wizard, just editor-and-terminal
 shaped instead of a form.
@@ -64,6 +65,27 @@ terraform apply
 ```
 
 First apply takes 10-15 minutes (GKE cluster creation dominates that).
+
+## Deploy via Infrastructure Manager (second route)
+
+Google's Infrastructure Manager runs this same Terraform for you from a Git source, keeps the
+state, and lets you update or delete the deployment from the Console. Source: repository
+`https://github.com/thinkingsense-ai/Docker.git`, directory `resource-manager/omnigategkestack`,
+Ref a release tag such as `gke-stack-v1.0.24`. Enter the same variables as in `terraform.tfvars`
+as keys and values (`gcp_project_id`, `omnigate_llm_api_key` and `omnigate_app_password` are
+required).
+
+What Infrastructure Manager's runner needed from this stack (found live, 2026-12-08, gke-stack-v1.0.22):
+- **No python3 in the runner.** `password-hash.tf` first failed there with "External Program Lookup Failed". It now runs `hash.sh`, which uses python3 where it exists and `openssl` 3 and `jq` where it does not; both give the same hash for the same salt.
+- **No gcloud or kubectl in the runner.** The old delete step, which removed the volume claims with gcloud and kubectl, silently did nothing there and left a 5 GB database disk billing. A Helm post-delete hook inside the cluster (`volumeCleanup.enabled`, turned on by this stack's Terraform) now removes the claims and waits for their disks to go. The Terraform step stays as the fallback for Cloud Shell.
+
+Tested on 2026-12-08 in a scratch project with the `gcloud infra-manager deployments apply` command, from a local copy of the module: deploy (the app answered, the right password signed in, a wrong one was refused), an in-place update (a changed username took effect) and a delete (cluster, network, load balancer and both data disks gone).
+
+**Not tested:** a deployment from the Git tag, a deploy with the ABBA add-ons or workflows on, the Console clicks themselves, and a delete from Cloud Shell with this change.
+
+Know before you use it:
+- Infrastructure Manager shows the values you typed, including the password and the Anthropic key, to anyone who can view the deployment in the project. Give that access only to people who may see them.
+- The roles used (Config Agent, Compute Admin, Kubernetes Engine Admin, Service Account User) are not a least-privilege set.
 
 ## Prerequisites in your project
 
