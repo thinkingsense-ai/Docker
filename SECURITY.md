@@ -16,4 +16,4 @@ https://thinkingsense-ai.github.io/security.html.
 ## How we check
 
 `.github/workflows/image-scan.yml` scans the published images for known vulnerabilities each week and on every change to a Dockerfile, and writes a software
-bill of materials for each image.
+bill of materials for each image. It scans the release this repository pins, and a run that cannot read an image fails.

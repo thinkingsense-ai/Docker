@@ -1,8 +1,12 @@
+# Scans the images of the release this repository pins (ARG OMNIGATE_RELEASE_TAG in the Dockerfile) for known vulnerabilities.
+#
+# A run that cannot read an image fails: a green run means each image was scanned. The ghcr images are private, so this
+# repository needs read access to their package: the package's settings > "Manage Actions access" > add this repository, role Read.
 name: Image scan
 
 on:
   pull_request:
-    paths: ['Dockerfile', 'docker/**', 'sidecars/**']
+    paths: ['Dockerfile', 'docker/**', 'sidecars/**', '.github/workflows/image-scan.yml']
   schedule:
     - cron: '41 5 * * 1'
   workflow_dispatch:
@@ -12,11 +16,9 @@ permissions:
 
 env:
   TRIVY_VERSION: v0.71.1
-  # a new CVE in a third-party package should not block an unrelated pull request; the weekly run fails so it gets seen
-  EXIT_CODE: ${{ github.event_name == 'schedule' && '1' || '0' }}
 
 jobs:
-  scan:
+  config:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,20 +26,52 @@ jobs:
         run: curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/$TRIVY_VERSION/contrib/install.sh | sh -s -- -b "$RUNNER_TEMP/bin" $TRIVY_VERSION
       - name: Scan the Dockerfile and configuration
         run: '"$RUNNER_TEMP/bin/trivy" config --severity HIGH,CRITICAL --exit-code 0 .'
-      - name: Scan the published server image and write its software bill of materials
+
+  image:
+    name: image (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false # one unreadable image must not hide the result of the others
+      matrix:
+        include:
+          - { name: ghcr-commercial, image: 'ghcr.io/thinkingsense-ai/server:VERSION' }
+          - { name: ghcr-free, image: 'ghcr.io/thinkingsense-ai/server:VERSION-free' }
+          - { name: cloud-free, image: 'us-docker.pkg.dev/thinkingsense/omnigate/omnigate:vVERSION' } # what GKE and AKS pull; public
+    steps:
+      - uses: actions/checkout@v4
+      - name: Work out which image to scan
+        env:
+          TEMPLATE: ${{ matrix.image }}
+        run: |
+          version=$(sed -n 's/^ARG OMNIGATE_RELEASE_TAG=v//p' Dockerfile | head -n 1)
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::no release version in the Dockerfile's ARG OMNIGATE_RELEASE_TAG"; exit 1
+          fi
+          image="${TEMPLATE/VERSION/$version}"
+          echo "scanning $image"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      - name: Install Trivy
+        run: curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/$TRIVY_VERSION/contrib/install.sh | sh -s -- -b "$RUNNER_TEMP/bin" $TRIVY_VERSION
+      - name: Sign in to ghcr
+        if: startsWith(matrix.name, 'ghcr-')
         env:
           GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Read the image and write its software bill of materials
+        # The images are arm64 only; Trivy reads them from the registry, so the runner's own architecture does not matter.
         run: |
-          IMAGE=ghcr.io/thinkingsense-ai/server:latest
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin || true
-          if docker pull "$IMAGE"; then
-            "$RUNNER_TEMP/bin/trivy" image --format cyclonedx --output server-image-sbom.json "$IMAGE"
-            "$RUNNER_TEMP/bin/trivy" image --severity HIGH,CRITICAL --ignore-unfixed --exit-code "$EXIT_CODE" "$IMAGE"
-          else
-            echo "::warning::cannot pull $IMAGE (the package is private to another repository); the image was not scanned"
-          fi
+          "$RUNNER_TEMP/bin/trivy" image --image-src remote --platform linux/arm64 --format cyclonedx --output sbom.cdx.json "$IMAGE" \
+            || { echo "::error::could not read $IMAGE, so it was NOT scanned. If access was denied, see the top of .github/workflows/image-scan.yml"; exit 1; }
+      - name: Scan the image
+        env:
+          # a new CVE in a third-party package should not block an unrelated pull request; the weekly run fails so it gets seen
+          FOUND_EXIT_CODE: ${{ github.event_name == 'schedule' && '1' || '0' }}
+        run: '"$RUNNER_TEMP/bin/trivy" image --image-src remote --platform linux/arm64 --severity HIGH,CRITICAL --ignore-unfixed --exit-code "$FOUND_EXIT_CODE" "$IMAGE"'
       - uses: actions/upload-artifact@v4
         with:
-          name: server-image-sbom
-          path: server-image-sbom.json
-          if-no-files-found: ignore
+          name: sbom-${{ matrix.name }}
+          path: sbom.cdx.json
+          if-no-files-found: error
